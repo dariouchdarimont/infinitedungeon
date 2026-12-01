@@ -330,7 +330,7 @@ function soulCard(s, selected, onClick){
     </div>
     <div class="c-foot"><span class="c-surv" title="">\u2620 ${Math.round(soulSurvivalChance(s)*100)}%</span></div>`;
   attachTip(d.querySelector('h4'), `<b style="color:${r.color}">${r.name}</b><br><span style="color:#c8c0b0">Soul rarity</span>`);
-  attachTip(d.querySelector('.c-surv'), '<b style="color:#c9a227">Survival</b><br><span style="color:#c8c0b0">Chance the soul survives if its body dies. Starts at 50%, −10% per death.</span>');
+  attachTip(d.querySelector('.c-surv'), '<b style="color:#c9a227">Survival</b><br><span style="color:#c8c0b0">Chance the soul survives if its body dies. Lower-rarity souls start safer: lame 90–100%, each rarity tier −10%, −10% per death.</span>');
   attachEffectTips(d);
   attachStatTips(d);
   const hid = d.querySelector('.sb-hidden summary');
@@ -423,8 +423,8 @@ function bodyCard(b, selected, onClick){
   return d;
 }
 
-const SOUL_VALUE = [10,40,90,160,250,360,490,640,810];
-const BODY_VALUE = [30,120,270,480,750,1080,1470,1920,2430];
+const SOUL_VALUE = [30,120,270,480,750,1080,1470,1920,2430];
+const BODY_VALUE = [10,40,90,160,250,360,490,640,810];
 const itemValue = r => Math.round(12*Math.pow((r||0)+1, 1.6));
 
 function renderTabSouls(){
@@ -491,14 +491,14 @@ function gachaBox(b){
 function renderTabShop(){
   const el = document.getElementById('tab-shop');
   const boxes = [
-    { id:'buy-soul',        what:'soul', icon:'\u2726', name:'Soul Summon',  price:50,   bias:0,   blurb:'A random soul with rolled stats.' },
-    { id:'buy-soul-adept',  what:'soul', icon:'\u2726', name:'Adept Soul',   price:200,  bias:0.8, blurb:'Better odds, fair price.' },
-    { id:'buy-soul-prem',   what:'soul', icon:'\u{1F451}', name:'Premium Soul', price:400,  bias:1.4, blurb:'Strong rarity bias. GODLY!! territory.' },
-    { id:'buy-soul-mythic', what:'soul', icon:'\u{1F31F}', name:'Mythic Soul',  price:900,  bias:2.2, blurb:'The deepest pull. GODLY!! shines here.' },
-    { id:'buy-body',        what:'body', icon:'\u2694', name:'Body Summon',  price:150,  bias:0,   blurb:'A random body. Death is definitive.' },
-    { id:'buy-body-adept',  what:'body', icon:'\u2694', name:'Adept Body',   price:450,  bias:0.8, blurb:'Better odds, fair price.' },
-    { id:'buy-body-prem',   what:'body', icon:'\u{1F451}', name:'Premium Body', price:600,  bias:1.4, blurb:'Strong rarity bias. Legendary bodies.' },
-    { id:'buy-body-mythic', what:'body', icon:'\u{1F31F}', name:'Mythic Body',  price:1200, bias:2.2, blurb:'The deepest pull. Legendary bodies live here.' },
+    { id:'buy-soul',        what:'soul', icon:'\u2726', name:'Soul Summon',  price:150,  bias:0,   blurb:'A random soul with rolled stats. Souls are forever.' },
+    { id:'buy-soul-adept',  what:'soul', icon:'\u2726', name:'Adept Soul',   price:450,  bias:0.8, blurb:'Better odds, fair price.' },
+    { id:'buy-soul-prem',   what:'soul', icon:'\u{1F451}', name:'Premium Soul', price:600,  bias:1.4, blurb:'Strong rarity bias. GODLY!! territory.' },
+    { id:'buy-soul-mythic', what:'soul', icon:'\u{1F31F}', name:'Mythic Soul',  price:1200, bias:2.2, blurb:'The deepest pull. GODLY!! shines here.' },
+    { id:'buy-body',        what:'body', icon:'\u2694', name:'Body Summon',  price:50,   bias:0,   blurb:'A random body. Death is definitive.' },
+    { id:'buy-body-adept',  what:'body', icon:'\u2694', name:'Adept Body',   price:200,  bias:0.8, blurb:'Better odds, fair price.' },
+    { id:'buy-body-prem',   what:'body', icon:'\u{1F451}', name:'Premium Body', price:400,  bias:1.4, blurb:'Strong rarity bias. Legendary bodies.' },
+    { id:'buy-body-mythic', what:'body', icon:'\u{1F31F}', name:'Mythic Body',  price:900,  bias:2.2, blurb:'The deepest pull. Legendary bodies live here.' },
   ];
   el.innerHTML = `
     <div class="shop-row">${boxes.slice(0,4).map(gachaBox).join('')}</div>

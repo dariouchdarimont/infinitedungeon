@@ -660,12 +660,14 @@ function genSoul(rarIdx){
   if (R.chance(.015 + rarIdx*.012)) stats.scale = Math.round(R.f(4, 9)*10)/10;     // % spell scaling factor
   if (R.chance(.015 + rarIdx*.012)) stats.vampirism = Math.round(R.f(2, 5)*10)/10; // % of damage dealt healed
   const traits = []; // traits are a BODY property now
+  const survival = clamp(1.0 - rarIdx*0.1 - R.f(0, .1), 0.05, 1);
   return {
     id: uid(), rarity: rarIdx,
     name: soulName(rarIdx),
     stats, traits,
     level: 1, xp: 0, // the level is carried by the soul, body to body
-    deaths: 0, // survival chance 50% -> -10% each death
+    deaths: 0, // survival chance: rolled per rarity band, -10% each death
+    survival,
   };
 }
 const SOUL_A = ['Ashen','Whispering','Starved','Gilded','Broken','Radiant','Howling','Frostbitten','Weeping','Crimson','Hollow','Thundertouched','Rotten','Silent','Burning'];
@@ -675,7 +677,15 @@ function soulName(rarIdx){
   if (rarIdx >= 6) base = R.pick(['Ancient','Primeval','Unchained','Deathless'])+' '+base;
   return base;
 }
-function soulSurvivalChance(soul){ return Math.min(0.95, Math.max(0.05, 0.5 - soul.deaths*0.1 + (soul.reviveBonus||0)/100)); }
+function soulSurvivalChance(soul){
+  // lower-rarity souls start safer: lame 90-100%, each rarity tier -10%.
+  // Older saves predate the field — roll it lazily on first read.
+  if (soul.survival === undefined){
+    const base = 1.0 - (soul.rarity||0)*0.1;
+    soul.survival = clamp(base - R.f(0, .1), 0.05, 1);
+  }
+  return clamp(soul.survival - soul.deaths*0.1 + (soul.reviveBonus||0)/100, 0.05, 1);
+}
 function rollDice(n){ let s=0; for (let i=0;i<n;i++) s += R.i(1,6); return s; }
 
 /* ------------------- Items ------------------- */
