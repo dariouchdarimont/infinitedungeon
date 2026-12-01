@@ -1706,6 +1706,32 @@ function drawMob(c, m){
   if ((m.tier||0) >= 12) drawGlow(c, px, py, r*2.6, m.color, .22 + Math.min(.25,((m.tier||12)-12)*.03));
   c.fillStyle = '#0007';
   c.beginPath(); c.ellipse(px, py+r*.8, r*.8, r*.3, 0, 0, 7); c.fill();
+  // movement ability visuals: wind-up ring, dash streaks, haste speed lines
+  if (m.dashWind > 0){
+    c.strokeStyle = m.color; c.globalAlpha = .5; c.lineWidth = 2;
+    c.beginPath(); c.arc(px, py, r*(1.2 + (1 - m.dashWind/.4)*.5), 0, 7); c.stroke();
+    c.globalAlpha = 1;
+  } else if (m.dashT > 0){
+    const a = m.dashA||0;
+    c.strokeStyle = m.color; c.globalAlpha = .45; c.lineWidth = 2;
+    for (let i=1;i<=3;i++){
+      c.beginPath();
+      c.moveTo(px - Math.cos(a)*r*(1+i*.55), py - Math.sin(a)*r*(1+i*.55));
+      c.lineTo(px - Math.cos(a)*r*(1.6+i*.55), py - Math.sin(a)*r*(1.6+i*.55));
+      c.stroke();
+    }
+    c.globalAlpha = 1;
+  } else if (m.hasteT > 0){
+    const fa2 = Math.atan2(p.y-py, p.x-px);
+    c.strokeStyle = m.color; c.globalAlpha = .35; c.lineWidth = 1.5;
+    for (const s of [-1,1]){
+      c.beginPath();
+      c.moveTo(px + Math.cos(fa2+s*2.2)*r*.9, py + Math.sin(fa2+s*2.2)*r*.9);
+      c.lineTo(px + Math.cos(fa2+s*2.2)*r*1.5, py + Math.sin(fa2+s*2.2)*r*1.5);
+      c.stroke();
+    }
+    c.globalAlpha = 1;
+  }
   const grad = (col, hi=.35, lo=-.3) => {
     const g = c.createRadialGradient(px-r*.3, py-r*.3, r*.15, px, py, r);
     g.addColorStop(0, shade(col,hi)); g.addColorStop(1, shade(col,lo)); return g;
