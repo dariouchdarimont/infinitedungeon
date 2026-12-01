@@ -212,10 +212,10 @@ S({ id:'soulrip',     name:'Soul Rip',     kind:'drain', cd:1.6, cost:{mana:14},
 /* ------------------- Expanded grimoire (v47) -------------------
    48 new spells. Every effect below uses existing combat machinery, so all of
    them genuinely work; rare ones stack several effects for crazy results. */
-S({ id:'spark',       name:'Spark',        kind:'projectile', cd:0.5, cost:{mana:5},   dmg:7,  scale:'intelligence', speed:460, size:5, color:'#ffe9a0', desc:'A crackling mote of static.' });
+S({ id:'spark',       name:'Spark',        kind:'projectile', cd:0.5, cost:{mana:5},   dmg:7,  scale:'intelligence', speed:460, size:5, color:'#ffe9a0', rar:0, desc:'A crackling mote of static.' });
 S({ id:'javelin',     name:'Javelin',      kind:'projectile', cd:0.8, cost:{endurance:5}, dmg:13, scale:'force', speed:430, size:6, knock:30, color:'#cfd8e8', desc:'A thrown spear that shoves what it skewers.' });
 S({ id:'stonefist',   name:'Stone Fist',   kind:'melee',      cd:0.8, cost:{endurance:6}, dmg:13, scale:'force', arc:1.3, reach:70, knock:44, color:'#a89878', desc:'A heavy hammering blow.' });
-S({ id:'backstep',    name:'Backstep',     kind:'dash',       cd:1.4, cost:{endurance:6}, dmg:5,  scale:'force', dashDist:190, color:'#9aa8c8', desc:'A quick defensive slide.' });
+S({ id:'backstep',    name:'Backstep',     kind:'dash',       cd:1.4, cost:{endurance:6}, dmg:5,  scale:'force', dashDist:190, color:'#9aa8c8', rar:0, desc:'A quick defensive slide.' });
 S({ id:'emberfist',   name:'Ember Fist',   kind:'melee',      cd:0.9, cost:{endurance:7}, dmg:11, scale:'force', arc:1.7, reach:78, burn:2, color:'#ff8a4a', rar:1, desc:'Burning knuckles.' });
 S({ id:'chilltouch',  name:'Chill Touch',  kind:'projectile', cd:0.7, cost:{mana:7},   dmg:9,  scale:'intelligence', speed:350, size:7, chill:1.2, color:'#9ad8ff', rar:1, desc:'A freezing fingertip of frost.' });
 S({ id:'mendwort',    name:'Mendwort',     kind:'heal',       cd:2.6, cost:{mana:10},  heal:170, scale:'intelligence', color:'#8fe88f', rar:1, desc:'A chewed herb that knits flesh.' });
@@ -263,26 +263,26 @@ S({ id:'genesis',     name:'Genesis',      kind:'heal',       cd:20,  cost:{mana
 
 /* ------------------- Expanded grimoire II (v47b): 20 per rarity, 10 godly ------------------- */
 /* ---- Ok (rar 1) ---- */
-S({ id:'glint',       name:'Glint',        kind:'projectile', cd:0.5, cost:{mana:4},   dmg:8,  scale:'intelligence', speed:520, size:4, color:'#dff2ff', rar:1, desc:'A fleck of light, faster than the eye.' });
+S({ id:'glint',       name:'Glint',        kind:'projectile', cd:0.5, cost:{mana:4},   dmg:8,  scale:'intelligence', speed:520, size:4, color:'#dff2ff', rar:0, desc:'A fleck of light, faster than the eye.' });
 S({ id:'dustdevil',   name:'Dust Devil',   kind:'cloud',      cd:2.6, cost:{mana:8},   dmg:4,  scale:'intelligence', radius:80, ticks:4, duration:2, color:'#cbb88a', rar:1, desc:'A small spinning nuisance.' });
-S({ id:'pebbletoss',  name:'Pebble Toss',  kind:'projectile', cd:0.7, cost:{endurance:4}, dmg:9, scale:'force', speed:360, size:6, knock:20, color:'#a89f8a', rar:1, desc:'It is exactly what it sounds like.' });
+S({ id:'pebbletoss',  name:'Pebble Toss',  kind:'projectile', cd:0.7, cost:{endurance:4}, dmg:9, scale:'force', speed:360, size:6, knock:20, color:'#a89f8a', rar:0, desc:'It is exactly what it sounds like.' });
 S({ id:'cinder',      name:'Cinder',       kind:'projectile', cd:0.7, cost:{mana:6},   dmg:8,  scale:'intelligence', speed:400, size:6, burn:1, color:'#ff9a5a', rar:1, desc:'A lazy ember that still smoulders on impact.' });
-S({ id:'dewdrop',     name:'Dewdrop',      kind:'heal',       cd:2.4, cost:{mana:8},   heal:120, scale:'intelligence', color:'#9fe8d8', rar:1, desc:'Cool water on a wound.' });
+S({ id:'dewdrop',     name:'Dewdrop',      kind:'heal',       cd:2.4, cost:{mana:8},   heal:120, scale:'intelligence', color:'#9fe8d8', rar:0, desc:'Cool water on a wound.' });
 S({ id:'splint',      name:'Splint',       kind:'buff',       cd:8,   cost:{endurance:7}, buff:'stoneskin', dur:3, amount:.15, color:'#b8a888', rar:1, desc:'Battlefield carpentry for your ribs.' });
 S({ id:'jog',         name:'Jog',          kind:'buff',       cd:8,   cost:{endurance:7}, buff:'haste', dur:3, amount:.2, color:'#c8e8a0', rar:1, desc:'A brisk, undignified scramble.' });
 S({ id:'chinup',      name:'Chin Up',      kind:'buff',       cd:9,   cost:{mana:7},   buff:'blessing', dur:4, amount:.1, color:'#ffe9a0', rar:1, desc:'It could be worse. Probably.' });
-S({ id:'slap',        name:'Slap',         kind:'melee',      cd:0.6, cost:{endurance:4}, dmg:8,  scale:'force', arc:1.4, reach:60, knock:30, color:'#e8c8a0', rar:1, desc:'Disrespectful, effective.' });
-S({ id:'headbutt',    name:'Headbutt',     kind:'melee',      cd:1.0, cost:{endurance:6}, dmg:10, scale:'force', arc:1.1, reach:58, stun:.3, color:'#c8a888', rar:1, desc:'The skull is a tool.' });
-S({ id:'sidestep',    name:'Sidestep',     kind:'dash',       cd:1.5, cost:{endurance:5}, dashDist:170, color:'#a8c8d8', rar:1, desc:'Not today.' });
+S({ id:'slap',        name:'Slap',         kind:'melee',      cd:0.6, cost:{endurance:4}, dmg:8,  scale:'force', arc:1.4, reach:60, knock:30, color:'#e8c8a0', rar:0, desc:'Disrespectful, effective.' });
+S({ id:'headbutt',    name:'Headbutt',     kind:'melee',      cd:1.0, cost:{endurance:6}, dmg:10, scale:'force', arc:1.1, reach:58, stun:.3, color:'#c8a888', rar:0, desc:'The skull is a tool.' });
+S({ id:'sidestep',    name:'Sidestep',     kind:'dash',       cd:1.5, cost:{endurance:5}, dashDist:170, color:'#a8c8d8', rar:0, desc:'Not today.' });
 S({ id:'vent',        name:'Vent',         kind:'nova',       cd:2.4, cost:{mana:9},   dmg:10, scale:'intelligence', radius:100, knock:30, color:'#ffb060', rar:1, desc:'A short, angry exhale of heat.' });
-S({ id:'ripple',      name:'Ripple',       kind:'nova',       cd:2.4, cost:{mana:9},   dmg:9,  scale:'intelligence', radius:105, chill:.6, color:'#8ac8e8', rar:1, desc:'A cold shiver across the floor.' });
-S({ id:'prod',        name:'Prod',         kind:'strike',     cd:1.6, cost:{mana:8},   dmg:9,  scale:'intelligence', count:1, radius:55, delay:.15, color:'#e8e0b0', rar:1, desc:'Poke. It complicates their day.' });
+S({ id:'ripple',      name:'Ripple',       kind:'nova',       cd:2.4, cost:{mana:9},   dmg:9,  scale:'intelligence', radius:105, chill:.6, color:'#8ac8e8', rar:0, desc:'A cold shiver across the floor.' });
+S({ id:'prod',        name:'Prod',         kind:'strike',     cd:1.6, cost:{mana:8},   dmg:9,  scale:'intelligence', count:1, radius:55, delay:.15, color:'#e8e0b0', rar:0, desc:'Poke. It complicates their day.' });
 S({ id:'trapjaw',     name:'Trapjaw',      kind:'mine',       cd:2.8, cost:{mana:8},   dmg:16, scale:'intelligence', radius:70, color:'#8a7a6a', rar:1, desc:'Bites the unwary.' });
 S({ id:'wispbolt',    name:'Wisp Bolt',    kind:'projectile', cd:0.8, cost:{mana:7},   dmg:10, scale:'intelligence', speed:400, size:6, color:'#b0ffd8', rar:1, desc:'A friendly little spirit with an unfriendly tip.' });
 S({ id:'hexnail',     name:'Hex Nail',     kind:'projectile', cd:0.9, cost:{mana:7},   dmg:9,  scale:'intelligence', speed:380, size:6, curse:2, color:'#a07ac8', rar:1, desc:'A rusty spike of bad luck.' });
 S({ id:'briarpatch',  name:'Briar Patch',  kind:'wall',       cd:3.4, cost:{mana:9},   segs:3, wallDur:4, dot:3, color:'#7aa84a', rar:1, desc:'Prickly landscaping.' });
 S({ id:'tithe',       name:'Tithe',        kind:'drain',      cd:1.8, cost:{mana:9},   dmg:10, scale:'intelligence', speed:300, size:8, leech:.7, color:'#c86a9a', rar:1, desc:'Ten percent, payable in blood.' });
-S({ id:'hop',         name:'Hop',          kind:'leap',       cd:2.2, cost:{endurance:6}, leapDist:180, radius:60, dmg:8, scale:'force', color:'#c8d8a8', rar:1, desc:'A small jump with a small landing.' });
+S({ id:'hop',         name:'Hop',          kind:'leap',       cd:2.2, cost:{endurance:6}, leapDist:180, radius:60, dmg:8, scale:'force', color:'#c8d8a8', rar:0, desc:'A small jump with a small landing.' });
 /* ---- nearly good (rar 2) ---- */
 S({ id:'geyser',      name:'Geyser',       kind:'nova',       cd:2.8, cost:{mana:12},  dmg:18, scale:'intelligence', radius:130, knock:40, chill:1, color:'#6ac8e8', rar:2, desc:'The floor erupts in scalding spray.' });
 S({ id:'bonfire',     name:'Bonfire',      kind:'cloud',      cd:3.0, cost:{mana:12},  dmg:9,  scale:'intelligence', radius:100, ticks:6, duration:3, burn:3, color:'#ff8a3a', rar:2, desc:'Everyone gathers around. Everyone.' });
@@ -623,7 +623,8 @@ const ELEMENT_COMBO = {
 const SPELL_ELEMENTS = {
   slash:[], cleave:[], stab:[], whirlwind:[], shieldbash:[], execution:[], charge:[],
   bullet:[], arcanemissile:[], powerbolt:[], arrowrain:[], rage:[], warcry:[], dash:[],
-  riposte:[], skewer:[], swordjump:[], bladeorbit:[], berserk:[], bladestorm:[],
+  riposte:[], skewer:[], swordjump:[], bladeorbit:[], berserk:[], bladestorm:[],
+  spark:[], backstep:[], glint:[], pebbletoss:[], dewdrop:[], slap:[], headbutt:[], sidestep:[], ripple:[], prod:[], hop:[],
   voidlance:['void'], sunlance:['life','fire'],
   fireball:['fire'], iceshard:['water'], poisonbolt:['death'], shadowbolt:['void'],
   lightning:['air','fire'], rockthrow:['earth'], venomspit:['death'], holybolt:['life'],
@@ -651,7 +652,7 @@ const SPELL_ELEMENTS = {
   stormarrow:['air','water'], skullshot:['death'], shrapnel:['earth'], darkorb:['void'],
   deadeye:['air'], mending:['life'], regenfield:['life'], sanctuary:['life'],
   flamestride:['fire'], phasedash:['time'], riftblink:['void','time'], soulrip:['death'],
-  spark:['air'], javelin:['air'], stonefist:['earth'], backstep:['air'],
+  javelin:['air'], stonefist:['earth'],
   emberfist:['fire'], chilltouch:['water'], mendwort:['life'], splashtide:['water'],
   emberwake:['fire'], thornwhip:['life'], gravemine:['death'], bulwark:['earth'],
   quicken:['time'], stonebolt:['earth'], riftstep:['void'],
@@ -665,11 +666,11 @@ const SPELL_ELEMENTS = {
   pandemonium:['void','air'], cataclysmwall:['earth','fire'], phoenixmend:['life','fire'],
   soulstorm:['death','void'], wormhole:['void','time'], godlance:['void','time'],
   legiondoom:['death'], chronozeal:['time'], armageddon:['fire','earth'], genesis:['life'],
-  glint:['air'], dustdevil:['air'], pebbletoss:['earth'], cinder:['fire'],
-  dewdrop:['water'], splint:['earth'], jog:['air'], chinup:['life'],
-  slap:['air'], headbutt:['earth'], sidestep:['air'], vent:['fire'],
-  ripple:['water'], prod:['air'], trapjaw:['death'], wispbolt:['life'],
-  hexnail:['death'], briarpatch:['life'], tithe:['death'], hop:['air'],
+  dustdevil:['air'], cinder:['fire'],
+  splint:['earth'], jog:['air'], chinup:['life'],
+  vent:['fire'],
+  trapjaw:['death'], wispbolt:['life'],
+  hexnail:['death'], briarpatch:['life'], tithe:['death'],
   geyser:['water'], bonfire:['fire'], gustslam:['air'], oakskin:['earth'],
   adrenaline:['life'], shardvolley:['water'], cindervolley:['fire'], bonestake:['death'],
   sweepkick:['air'], rolldodge:['earth'], shadowmist:['void'], gravechill:['death'],
