@@ -285,7 +285,7 @@ function healPlayer(p, amount){
 
 function applyPlayerDamage(raw, type, src){
   const p = G.player;
-  if (!p.alive || p.invulnT > 0) return;
+  if (!p.alive || p.downed || p.invulnT > 0) return;
   let dmg = raw;
   if (hasPow(p,'mana_shield') && p.mana > 0){
     const toMana = dmg*.25;
@@ -312,6 +312,8 @@ function applyPlayerDamage(raw, type, src){
       p.phoenixUsed = true; p.hp = p.stats.hp;
       toast('PHOENIX EMBER! You are reborn in flame.', 'good');
       spawnParticles(p.x, p.y, '#ff7031', 40);
+    } else if (Net.mode && !allyDownOrDead()) {
+      goDowned(); // co-op: knocked DOWN, not out — the ally can still save the run
     } else {
       playerDie();
     }
@@ -397,7 +399,7 @@ function applyRawMobDamage(mob, dmg, type, guestId){
 
 /* ------------------- Actions ------------------- */
 function tryBasicAttack(p){
-  if (p.atkCd > 0 || p.statuses.stun > 0) return;
+  if (p.downed || p.atkCd > 0 || p.statuses.stun > 0) return;
   const atk = p.body.archetype.atk;
   const aspd = 1 + (statOf(p,'atkSpeed')||0)/100;   // hidden Attack Speed stat: % faster attacks/casts
   const rrange = 1 + (statOf(p,'range')||0)/100;    // hidden Range stat: % longer reach
@@ -413,7 +415,7 @@ function tryBasicAttack(p){
 
 function tryAction(p, i){
   const a = p.actions[i];
-  if (!a || !a.spell || a.cd > 0 || p.statuses.stun > 0) return;
+  if (!a || !a.spell || a.cd > 0 || p.downed || p.statuses.stun > 0) return;
   let def = SPELLS[a.spell];
   if (!def) return;
   if (a.boon) def = applyBoonToDef(def, a.boon); // Boss Boon socketed on this slot
@@ -786,6 +788,9 @@ function spawnBoss(room){
 function updateCombat(dt){
   const p = G.player;
   const room = G.room;
+  tickDowned(dt);
+  // co-op: keep the downed ally's countdown ticking for the host's HUD
+  for (const id in Net.guests){ const g = Net.guests[id]; if (g.dead && g.reviveT) g.reviveT = Math.max(0, g.reviveT - dt); }
   // timers
   p.atkCd = Math.max(0, p.atkCd - dt);
   p.invulnT = Math.max(0, p.invulnT - dt);
@@ -806,7 +811,7 @@ function updateCombat(dt){
   // player movement
   let mx = (G.keys.d||G.keys.arrowright?1:0) - (G.keys.a||G.keys.arrowleft?1:0);
   let my = (G.keys.s||G.keys.arrowdown?1:0) - (G.keys.w||G.keys.arrowup?1:0);
-  if (p.statuses.stun>0){ mx=0; my=0; }
+  if (p.statuses.stun>0 || p.downed){ mx=0; my=0; }
   const len = Math.hypot(mx,my)||1;
   let spd = effMoveSpeed(p);
   if (G.keys.shift && p.endurance>1 && (mx||my)){ spd *= 1.55; p.endurance = Math.max(0, p.endurance - 18*dt); }
@@ -1558,6 +1563,7 @@ function handleInteractions(dt){
     p.hp = p.stats.hp; p.mana = p.stats.mana; p.endurance = p.stats.endurance;
     banner('Rest Sanctuary — fully restored');
     G.effects.push({ type:'ring', x:p.x, y:p.y, radius:60, t:0, dur:.8, color:'#6fe86f' });
+    if (Net.mode==='host') netSend({ t:'fountain' }); // the sanctuary restores the whole party
   }
   if (room.chest && !room.chest.opened && dist(p.x,p.y,room.chest.x,room.chest.y) < 40){
     openChestNow(room);

@@ -783,6 +783,22 @@ function updateHUD(){
     he.classList.toggle('hidden', !showE);
     if (showE) he.textContent = '⚔ ELITE ROOM · budget doubles';
   }
+  const hr = document.getElementById('hud-revive');
+  if (hr){
+    let revMsg = '';
+    if (p.downed) revMsg = '☠ YOU ARE DOWN — reviving in '+Math.max(0, Math.ceil(p.reviveT||0))+'s';
+    else if (Net.mode==='host'){
+      for (const id in Net.guests){
+        const g = Net.guests[id];
+        if (g.dead) revMsg = '☠ ALLY DOWN'+(g.reviveT ? ' — reviving in '+Math.ceil(g.reviveT)+'s' : '');
+      }
+    }
+    else if (Net.mode==='guest' && Net.remotePlayer && Net.remotePlayer.dead){
+      revMsg = '☠ ALLY DOWN'+(Net.remotePlayer.rev ? ' — reviving in '+Math.ceil(Net.remotePlayer.rev)+'s' : '');
+    }
+    hr.classList.toggle('hidden', !revMsg);
+    hr.textContent = revMsg;
+  }
   // cooldowns
   G.player.actions.forEach((a,i)=>{
     const d = G.slotEls[i]; if (!d) return;
@@ -1051,12 +1067,13 @@ function openLevelUpDialog(p){
   openLevelUpDialogNow(p);
 }
 function openLevelUpDialogNow(p){
-  // solo: freeze the game while choosing. In co-op the world keeps running
-  // (host-authoritative — one player pausing would freeze the other's fight).
-  if (!Net.mode && G.state==='playing'){
+  // freeze the game while choosing — in co-op BOTH sides pause in sync: this
+  // side pauses locally and the t:'lvl' message pauses the other one
+  if (G.state==='playing'){
     G.levelupPaused = true;
     G.state = 'paused';
   }
+  if (Net.mode) netSend({ t:'lvl', on:true });
   let el = document.getElementById('lvlup-dialog');
   if (!el){
     el = document.createElement('div');
@@ -1131,10 +1148,11 @@ function openLevelUpDialogNow(p){
 function closeLevelUpDialog(){
   const el = document.getElementById('lvlup-dialog');
   if (el) el.classList.add('hidden');
-  if (G.levelupPaused){
-    G.levelupPaused = false;
-    if (G.state==='paused') G.state = 'playing';
-  }
+  const wasPaused = G.levelupPaused;
+  if (G.levelupPaused) G.levelupPaused = false;
+  if (Net.mode) netSend({ t:'lvl', on:false });
+  // stay frozen while the ally is still choosing — their close resumes us
+  if (wasPaused && !G.mpLvlPause && G.state==='paused') G.state = 'playing';
   // multi-level gains: each level's pick session opens one after another
   const p = G.player;
   if (p && p.pendingLevelUps > 0){
@@ -1531,14 +1549,22 @@ function render(){
   if (Net.mode==='host'){
     for (const id in Net.guests){
       const g = Net.guests[id];
-      if (g.dead) continue;
+      if (g.dead && !g.reviveT) continue; // gone for good
       drawCharacter(c, g.x, g.y, 15, charLook(BODIES_BY_NAME[g.bodyName]||{name:'Wretch',color:'#8fa890'}), g.aim||0, g.walk||0, { aura:'#7fd4a8' });
       c.fillStyle='#a8f0c8'; c.font='10px sans-serif'; c.textAlign='center';
       c.fillText(g.name||'Ally', g.x, g.y-24);
+      if (g.dead){
+        c.fillStyle='#ffd700'; c.font='bold 11px sans-serif'; c.textAlign='center';
+        c.fillText('DOWN'+(g.reviveT ? ' '+Math.ceil(g.reviveT)+'s' : ''), g.x, g.y-38);
+      }
     }
   } else if (Net.mode==='guest' && Net.remotePlayer){
     const rp = Net.remotePlayer;
     drawCharacter(c, rp.x, rp.y, 20, charLook(BODIES_BY_NAME[rp.name]||{name:'Wretch',color:'#8fa890'}), rp.aim||0, rp.walk||0, { aura:'#c9a227' });
+    if (rp.dead){
+      c.fillStyle='#ffd700'; c.font='bold 11px sans-serif'; c.textAlign='center';
+      c.fillText('DOWN'+(rp.rev ? ' '+Math.ceil(rp.rev)+'s' : ''), rp.x, rp.y-38);
+    }
   }
 
   // projectiles (own + remote mob + mirrored co-op spells) — glowing core with a motion trail
@@ -1688,6 +1714,13 @@ function drawBossBar(c, boss){
 function drawPlayer(c, p){
   const br = p.body.rarity||0;
   drawCharacter(c, p.x, p.y, p.r*ENT_SCALE*(1 + br*0.022), charLook(p.body.archetype), p.aim, p.walk||0, { aura: p.soul ? rarColor(p.soul.rarity) : null, swing: p.atkCd>0 ? 1 - p.atkCd/0.45 : 0, rar: br, tags: p.body.archetype.tags||[] });
+  if (p.downed){
+    const pulse = .45 + Math.sin(G.time*5)*.3;
+    c.strokeStyle = 'rgba(255,215,0,'+pulse+')'; c.lineWidth = 3;
+    c.beginPath(); c.arc(p.x, p.y, p.r*ENT_SCALE + 10 + Math.sin(G.time*5)*3, 0, 7); c.stroke();
+    c.fillStyle = '#ffd700'; c.font = 'bold 13px sans-serif'; c.textAlign = 'center';
+    c.fillText('REVIVING '+Math.max(0, Math.ceil(p.reviveT||0))+'s', p.x, p.y - p.r*ENT_SCALE - 16);
+  }
 }
 
 /* ------------------- Character design system ------------------- */
@@ -3618,6 +3651,9 @@ function showShrineCards(isGuest){
         cd.innerHTML = `<div class="shrine-face" style="${j===i?'':'opacity:.45'}">${shrineCardFaceHtml(cards[j])}</div><div class="shrine-back" style="opacity:.1">◈</div>`;
       });
       applyShrineCard(card);
+      // co-op: the chosen card empowers BOTH players — mirror it on the other side
+      if (Net.mode==='host') netSend({ t:'shrine', card });
+      else if (Net.mode==='guest') netSend({ t:'shrinePick', card });
       const note = document.createElement('div');
       note.style.cssText = 'margin-top:12px';
       const btn = document.createElement('button');

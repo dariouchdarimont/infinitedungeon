@@ -15,6 +15,7 @@ const G = {
   floorRoll:0, floorCleared:0, roomsVisited:0, diffScore:0, bossPhase:null,
   floor:1,   // 1-indexed: which dungeon floor the run is on
   netSid:0, targets:[], viewFeats:null, netRoomKey:null, guestFountainUsed:false,
+  mpLvlPause:false,
   slotEls:[],
 };
 
@@ -191,6 +192,7 @@ function startRun(soul, body){
   G.gateShopOpen = false;
   G.pendingLevelUp = null;
   G.boonChoiceOpen = false;
+  G.mpLvlPause = false; G.levelupPaused = false;
   const gsEl = document.getElementById('gate-shop');
   if (gsEl) gsEl.classList.add('hidden');
   buildActionSlots();
@@ -316,6 +318,68 @@ function enterRoomWrap(x,y){
   G.deepest = Math.max(G.deepest, room.depth);
   toast((room.type===RoomType.BOSS ? bossOf().name : ROOM_LABEL[room.type]) + (room.packName ? ' · '+room.packName : '') + (room.depth>0 ? ' · depth '+room.depth : ''));
   if (room.type===RoomType.ELITE && room.state==='fighting') banner('\u2694 ELITE ROOM \u2014 the budget doubles');
+}
+
+/* ------------------- Co-op downed & revive -------------------
+   In co-op a lethal hit knocks a player DOWN instead of out: they revive after
+   a timer that grows with every death this run, and the run only truly ends
+   when BOTH players are down at once. The revive is a golden burst that hurls
+   nearby enemies back and chills them for 2 seconds. */
+function allyDownOrDead(){
+  if (Net.mode==='host'){
+    const ids = Object.keys(Net.guests);
+    return ids.length > 0 && ids.every(id=>Net.guests[id].dead);
+  }
+  if (Net.mode==='guest') return !!(Net.remotePlayer && Net.remotePlayer.dead);
+  return false;
+}
+function goDowned(){
+  const p = G.player;
+  if (p.downed) return;
+  p.downed = true;
+  p.hp = 0;
+  p.runDeaths = (p.runDeaths||0) + 1;
+  p.reviveT = Math.min(60, 20 + 12*(p.runDeaths-1)); // each fall this run takes longer to recover from
+  banner('YOU HAVE FALLEN — your soul rekindles in '+Math.ceil(p.reviveT)+'s', 4000);
+  spawnParticles(p.x, p.y, '#c9a227', 26);
+  G.effects.push({ type:'ring', x:p.x, y:p.y, radius:54, t:0, dur:.7, color:'#c9a227' });
+  G.shake = 6;
+  if (Net.mode) netSend({ t:'down', secs:Math.ceil(p.reviveT) });
+}
+function reviveBurst(x, y, authoritative){
+  G.effects.push({ type:'nova', x:Math.round(x), y:Math.round(y), radius:240, t:0, dur:.7, color:'#ffd700' });
+  spawnParticles(x, y, '#ffd700', 40);
+  G.shake = 6;
+  if (authoritative){
+    for (const m of G.mobs){
+      const d = dist(x,y,m.x,m.y);
+      if (d < 240){
+        const ang = Math.atan2(m.y-y, m.x-x);
+        m.x = clamp(m.x + Math.cos(ang)*140, CV.wall+m.r, CV.w-CV.wall-m.r);
+        m.y = clamp(m.y + Math.sin(ang)*140, CV.wall+m.r, CV.h-CV.wall-m.r);
+        m.statuses.chill = 2; // slow the scattered pack while you regroup
+      }
+    }
+  }
+}
+function revivePlayer(){
+  const p = G.player;
+  p.downed = false;
+  p.hp = Math.max(1, Math.round(p.stats.hp*.6));
+  p.invulnT = 1.5;
+  addText(p.x, p.y-34, 'REVIVED!', '#ffd700', 16, true);
+  banner('You rise again!', 2500);
+  reviveBurst(p.x, p.y, Net.mode!=='guest');
+  if (Net.mode==='host') netSend({ t:'up' });
+  else if (Net.mode==='guest') netSend({ t:'revive' }); // host applies the knockback around our body
+}
+function tickDowned(dt){
+  const p = G.player;
+  if (!p || !p.downed) return;
+  if (Net.mode && allyDownOrDead()){ playerDie(); return; } // both down: the run truly ends
+  p.reviveT -= dt;
+  if (R.chance(dt*10)) spawnParticles(p.x+R.f(-p.r,p.r), p.y+R.f(-4,4), '#ffd700', 1);
+  if (p.reviveT <= 0) revivePlayer();
 }
 
 function playerDie(abandoned){

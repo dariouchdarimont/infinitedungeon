@@ -139,8 +139,37 @@ function netHostData(peerId, d){
       enterFloor(G.floor+1);
     }
   }
-  else if (d.t==='dead'){ const g = Net.guests[peerId]; if (g) g.dead = true; toast('Your friend has fallen.'); }
-  else if (d.t==='notready'){ toast('Your friend has no soul & body selected yet.', 'bad'); }
+  else if (d.t==='dead'){
+    const g = Net.guests[peerId];
+    if (g) g.dead = true;
+    if (G.player && G.player.downed) playerDie(); // both down: the run truly ends
+    else toast('Your friend has fallen.');
+  }
+  else if (d.t==='down'){
+    const g = Net.guests[peerId];
+    if (g){ g.dead = true; g.reviveT = d.secs||20; }
+    if (G.player && G.player.downed) playerDie(); // both down at once: definitive death
+    else toast('Your ally has fallen — reviving in '+Math.ceil(d.secs||20)+'s');
+  }
+  else if (d.t==='revive'){
+    const g = Net.guests[peerId];
+    if (g){ g.dead = false; g.reviveT = 0; reviveBurst(g.x, g.y, true); }
+    toast('Your ally rises again!');
+  }
+  else if (d.t==='shrinePick'){ applyShrineCard(d.card); }
+  else if (d.t==='fountain'){
+    const p = G.player;
+    if (p && p.alive && !p.downed){ p.hp = p.stats.hp; p.mana = p.stats.mana; p.endurance = p.stats.endurance; banner('Rest Sanctuary — fully restored'); }
+  }
+  else if (d.t==='lvl'){
+    if (d.on){
+      G.mpLvlPause = true;
+      if (G.state==='playing'){ G.state = 'paused'; banner('Your ally is ascending…', 4000); }
+    } else {
+      G.mpLvlPause = false;
+      if (G.state==='paused' && !G.levelupPaused && !G.boonPaused && !G.socketPaused) G.state = 'playing';
+    }
+  }
   else if (d.t==='fx'){ netFxMirror(d); }
 }
 
@@ -179,6 +208,7 @@ function netHostTick(){
   const msg = {
     t:'state', roomKey:room.key, depth:room.depth, roomType:room.type, doors:room.doors, roomState:room.state, seed:room.seed,
     mobs: G.mobs.map(m=>({ sid:m.sid, x:Math.round(m.x), y:Math.round(m.y), hp:Math.round(m.hp), maxHp:Math.round(m.maxHp),
+      r:Math.round(m.r*10)/10,
       def:m.def, elite:!!m.elite, name:m.name, magic:!!m.magic, armor:Math.round(m.armor), marmor:Math.round(m.marmor),
       speed:Math.round(m.speed), dmg:Math.round(m.dmg), xp:m.xpGain, rar:m.rar||0, flash:m.flash>0, boss:!!m.isBoss, sig:m.bossSig||null,
       tier:m.tier||null, theme:m.theme||null, role:m.role||null, sp:m.special?m.special.kind:null,
@@ -199,7 +229,8 @@ function netHostTick(){
     fc: G.floorCleared||0, roll: G.floorRoll||0, rv: G.roomsVisited||0, ds: G.diffScore||0,
     players: [{ x:Math.round(G.player.x), y:Math.round(G.player.y), aim:Math.round(G.player.aim*100)/100,
       walk:Math.round((G.player.walk||0)*10)/10, hp:Math.round(G.player.hp), maxHp:Math.round(G.player.stats.hp),
-      level:G.player.level, name:G.player.body.archetype.name }],
+      level:G.player.level, name:G.player.body.archetype.name,
+      dead:!!G.player.downed, rev:G.player.downed ? Math.max(0, Math.ceil(G.player.reviveT||0)) : 0 }],
   };
   // explored-map sync for the guest's minimap & room looks — only when something changed
   const mapSig = netHostMapSig();
@@ -266,7 +297,14 @@ function netGuestData(d){
   if (!d || typeof d !== 'object') return;
   if (d.t==='ack') return;
   if (d.t==='state'){
-    Net.hostState = d; G.viewFeats = d.feats; Net.remotePlayer = (d.players && d.players[0]) || null;
+    Net.hostState = d; G.viewFeats = d.feats;
+    const prevP = Net.remotePlayer;
+    Net.remotePlayer = (d.players && d.players[0]) || null;
+    if (Net.remotePlayer){
+      const wasDown = !!(prevP && prevP.dead);
+      if (Net.remotePlayer.dead && !wasDown) toast('Your ally has fallen — reviving in '+Math.max(1, Math.ceil(Net.remotePlayer.rev||20))+'s');
+      else if (!Net.remotePlayer.dead && wasDown) toast('Your ally rises again!');
+    }
     // drops: mirror the host's floor items (renderer reads item.kind/rarity, pickup uses id)
     G.drops = (d.drops||[]).map(dr=>({ id:dr.id, x:dr.x, y:dr.y, t:dr.t||0, own:dr.own||null,
       item:{ kind:dr.kind, ptype:dr.ptype, rarity:dr.rar||0 } }));
@@ -317,6 +355,22 @@ function netGuestData(d){
   else if (d.t==='eliteboon'){ showBoonChoice('elite'); }
   else if (d.t==='roll'){ G.floorRoll = d.n; if (d.b && FLOOR_BOSSES[d.b]) G.boss = FLOOR_BOSSES[d.b]; toast('🎲 The dice decree: '+d.n+' rooms before '+(G.boss?G.boss.name:'the boss')); }
   else if (d.t==='victory'){ guestVictory(); }
+  else if (d.t==='up'){ toast('Your ally rises again!'); }
+  else if (d.t==='down'){ banner('Your ally has fallen — reviving in '+Math.ceil(d.secs||20)+'s', 4000); }
+  else if (d.t==='lvl'){
+    if (d.on){
+      G.mpLvlPause = true;
+      if (G.state==='playing'){ G.state = 'paused'; banner('Your ally is ascending…', 4000); }
+    } else {
+      G.mpLvlPause = false;
+      if (G.state==='paused' && !G.levelupPaused && !G.boonPaused && !G.socketPaused) G.state = 'playing';
+    }
+  }
+  else if (d.t==='shrine'){ applyShrineCard(d.card); }
+  else if (d.t==='fountain'){
+    const p = G.player;
+    if (p && p.alive && !p.downed){ p.hp = p.stats.hp; p.mana = p.stats.mana; p.endurance = p.stats.endurance; banner('Rest Sanctuary — fully restored'); }
+  }
   else if (d.t==='fx'){ netFxMirror(d); }
   else if (d.t==='dead'){
     if (G.state==='playing'){
@@ -406,7 +460,7 @@ function syncRemoteMobs(list){
       const bd = FLOOR_BOSSES[s.def] || MOBS_BY_ID[s.def];
       m = { sid:s.sid, def:s.def, name:s.name, elite:s.elite, magic:s.magic, remote:true, rar:s.rar||0,
         isBoss:!!s.boss, bossSig:s.sig||null,
-        x:s.x, y:s.y, tx:s.x, ty:s.y, r:bd?bd.r*(s.boss?1:((s.elite?1.25:1)*(1+(s.rar||0)*0.04))):12,
+        x:s.x, y:s.y, tx:s.x, ty:s.y, r:s.r || (bd?bd.r*(s.boss?1:((s.elite?1.25:1)*(1+(s.rar||0)*0.04))):12),
         hp:s.hp, maxHp:s.maxHp, armor:s.armor||0, marmor:s.marmor||0, speed:s.speed||100, dmg:s.dmg||5,
         xpGain:s.xp||5, goldBase:[0,0], color:bd?bd.color:'#888',
         tier:s.tier||null, theme:s.theme||null, role:s.role||null,
@@ -415,6 +469,7 @@ function syncRemoteMobs(list){
       G.mobs.push(m);
     }
     m.tx = s.x; m.ty = s.y; m.hp = s.hp; m.maxHp = s.maxHp; m.rar = s.rar||0;
+    if (s.r) m.r = s.r;
     if (s.mv){ m.dashWind = s.mv.w ? .15 : 0; m.dashT = s.mv.w ? 0 : .2; m.dashA = s.mv.a||m.dashA||0; m.hasteT = s.mv.h ? .3 : 0; }
     else { m.dashWind = 0; m.dashT = 0; m.hasteT = 0; }
     if (s.flash) m.flash = .12;
@@ -430,6 +485,7 @@ function syncRemoteMobs(list){
 
 function updateCombatGuest(dt){
   const p = G.player;
+  tickDowned(dt);
   p.atkCd = Math.max(0, p.atkCd-dt);
   p.invulnT = Math.max(0, p.invulnT-dt);
   for (const a of p.actions) a.cd = Math.max(0, a.cd-dt);
@@ -446,7 +502,7 @@ function updateCombatGuest(dt){
   // movement
   let mx = (G.keys.d||G.keys.arrowright?1:0) - (G.keys.a||G.keys.arrowleft?1:0);
   let my = (G.keys.s||G.keys.arrowdown?1:0) - (G.keys.w||G.keys.arrowup?1:0);
-  if (p.statuses.stun>0){ mx=0; my=0; }
+  if (p.statuses.stun>0 || p.downed){ mx=0; my=0; }
   const len = Math.hypot(mx,my)||1;
   let spd = effMoveSpeed(p);
   if (G.keys.shift && p.endurance>1 && (mx||my)){ spd *= 1.55; p.endurance = Math.max(0, p.endurance - 18*dt); }
@@ -534,6 +590,7 @@ function updateCombatGuest(dt){
       G.guestFountainUsed = true;
       p.hp = p.stats.hp; p.mana = p.stats.mana; p.endurance = p.stats.endurance;
       banner('Rest Sanctuary — fully restored');
+      netSend({ t:'fountain' }); // the sanctuary restores the whole party
     }
     if (G.viewFeats.chest && !G.viewFeats.chest.opened && dist(p.x,p.y,480,320) < 40) netSend({ t:'chest' });
     if (G.viewFeats.bossChest && !G.viewFeats.bossChest.opened && dist(p.x,p.y,480,320) < 44) netSend({ t:'chest' });
