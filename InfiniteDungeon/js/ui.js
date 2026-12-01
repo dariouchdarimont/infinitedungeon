@@ -775,35 +775,132 @@ function refreshSlotCosts(){
     } else c.textContent = '';
   });
 }
+function hashStr(s){ let h = 2166136261; for (let i=0;i<s.length;i++){ h ^= s.charCodeAt(i); h = Math.imul(h, 16777619); } return h>>>0; }
+function mulberry32(seed){ let a = seed>>>0; return function(){ a|=0; a = (a + 0x6D2B79F5)|0; let t = Math.imul(a ^ (a>>>15), 1|a); t = (t + Math.imul(t ^ (t>>>7), 61|t)) ^ t; return ((t ^ (t>>>14))>>>0)/4294967296; }; }
+function star4(c,x,y,s){ c.beginPath(); c.moveTo(x,y-s); c.quadraticCurveTo(x,y,x+s,y); c.quadraticCurveTo(x,y,x,y+s); c.quadraticCurveTo(x,y,x-s,y); c.quadraticCurveTo(x,y,x,y-s); c.fill(); }
 function drawSpellIcon(cv, def){
   const c = cv.getContext('2d');
+  const rnd = mulberry32(hashStr(def.id || def.name || 'spell'));
+  const rar = def.rar||0, k = def.kind;
   c.clearRect(0,0,52,52);
   c.fillStyle = '#171329'; c.fillRect(0,0,52,52);
-  c.strokeStyle = def.color; c.lineWidth = 2;
-  const k = def.kind;
-  c.fillStyle = def.color;
-  // high-rarity spells glow
-  const glow = (def.rar||0) >= 5;
-  if (glow){ c.shadowColor = def.color; c.shadowBlur = 8; }
-  if (k==='melee'){ c.beginPath(); c.moveTo(14,38); c.lineTo(34,14); c.lineTo(38,18); c.lineTo(18,42); c.fill(); }
-  else if (k==='projectile'){ c.beginPath(); c.arc(26,26,8,0,7); c.fill(); c.beginPath(); c.moveTo(26,26); c.lineTo(44,10); c.stroke(); }
-  else if (k==='nova'){ for(let i=1;i<=3;i++){ c.globalAlpha=1/i; c.beginPath(); c.arc(26,26,i*7,0,7); c.stroke(); } c.globalAlpha=1; }
-  else if (k==='heal'){ c.fillRect(22,10,8,32); c.fillRect(10,22,32,8); }
-  else if (k==='buff'){ c.beginPath(); c.moveTo(26,8); c.lineTo(34,26); c.lineTo(26,44); c.lineTo(18,26); c.fill(); }
-  else if (k==='dash'||k==='blink'){ c.beginPath(); c.moveTo(10,26); c.lineTo(30,26); c.lineTo(30,16); c.lineTo(44,26); c.lineTo(30,36); c.lineTo(30,26); c.fill(); }
-  else if (k==='summon'){ c.beginPath(); c.arc(18,30,8,0,7); c.fill(); c.globalAlpha=.6; c.beginPath(); c.arc(34,22,8,0,7); c.fill(); c.globalAlpha=1; }
-  else if (k==='cloud'||k==='drain'){ c.beginPath(); c.arc(20,24,9,0,7); c.arc(30,28,9,0,7); c.arc(26,18,9,0,7); c.fill(); }
-  else if (k==='strike'){ // bolt from the sky onto a marked circle
-    c.beginPath(); c.arc(26,36,9,0,7); c.stroke();
-    c.beginPath(); c.moveTo(30,6); c.lineTo(20,24); c.lineTo(27,24); c.lineTo(18,40); c.lineTo(34,20); c.lineTo(27,20); c.lineTo(34,6); c.closePath(); c.fill();
+  c.save();
+  c.strokeStyle = def.color; c.fillStyle = def.color; c.lineWidth = 2;
+  if (rar>=4){ c.shadowColor = def.color; c.shadowBlur = 9; }
+  // seeded jitter: every spell's sigil is tilted, scaled and detailed by its id
+  c.translate(26,23);
+  c.rotate((rnd()-0.5)*0.5);
+  const sc = 0.9 + rnd()*0.25;
+  c.scale(sc,sc);
+  if (k==='melee'){
+    const a = (rnd()-0.5)*0.5;
+    c.beginPath(); c.moveTo(-11,13); c.lineTo(11*Math.cos(a-1.05), 13*Math.sin(a-1.05)-2); c.stroke();
+    c.lineWidth = 3; c.beginPath(); c.moveTo(-8,6); c.lineTo(8,12); c.stroke(); c.lineWidth = 2;
+  } else if (k==='projectile'){
+    const a = rnd()*Math.PI*2, dx = Math.cos(a), dy = Math.sin(a);
+    c.beginPath(); c.arc(2,-2,6.5,0,7); c.fill();
+    c.beginPath(); c.moveTo(2-dx*4,-2-dy*4); c.lineTo(2-dx*17,-2-dy*17); c.stroke();
+  } else if (k==='nova'){
+    for (let i=1;i<=3;i++){ c.globalAlpha = 1/i; c.beginPath(); c.arc(0,0,i*4.5,0,7); c.stroke(); }
+    c.globalAlpha = 1;
+    const n = 3 + Math.floor(rnd()*3), off = rnd()*Math.PI;
+    for (let i=0;i<n;i++){ const a = off + i*Math.PI*2/n;
+      c.beginPath(); c.moveTo(Math.cos(a)*6, Math.sin(a)*6); c.lineTo(Math.cos(a)*13, Math.sin(a)*13); c.stroke(); }
+  } else if (k==='heal'){
+    c.fillRect(-3,-13,6,26); c.fillRect(-13,-3,26,6);
+  } else if (k==='buff'){
+    c.beginPath(); c.moveTo(0,-13); c.lineTo(9,0); c.lineTo(0,13); c.lineTo(-9,0); c.fill();
+    c.fillStyle = '#171329'; c.fillRect(-1.5,-7,3,14); c.fillStyle = def.color;
+  } else if (k==='dash' || k==='blink'){
+    c.lineWidth = 3;
+    c.beginPath(); c.moveTo(-12,-9); c.lineTo(-1,0); c.lineTo(-12,9); c.stroke();
+    c.beginPath(); c.moveTo(-4,-9); c.lineTo(7,0); c.lineTo(-4,9); c.stroke();
+    c.lineWidth = 2;
+    if (k==='blink'){ const a = rnd()*Math.PI*2;
+      for (let i=0;i<3;i++){ c.globalAlpha = 1 - i*0.28;
+        c.beginPath(); c.arc(Math.cos(a)*(13+i*3.4), Math.sin(a)*(13+i*3.4), 2, 0, 7); c.fill(); }
+      c.globalAlpha = 1; }
+  } else if (k==='summon'){
+    c.beginPath(); c.arc(-3,3,7.5,0,7); c.fill();
+    const n = 2 + Math.floor(rnd()*3), off = rnd()*Math.PI;
+    for (let i=0;i<n;i++){ const a = off + i*Math.PI*2/n, r = 12 + rnd()*3;
+      c.beginPath(); c.arc(Math.cos(a)*r, Math.sin(a)*r, 2.6, 0, 7); c.fill(); }
+  } else if (k==='cloud' || k==='drain'){
+    const n = 3 + Math.floor(rnd()*2);
+    for (let i=0;i<n;i++){ const a = rnd()*Math.PI*2, r = rnd()*7;
+      c.beginPath(); c.arc(Math.cos(a)*r, Math.sin(a)*r - 2, 6.5 - i, 0, 7); c.fill(); }
+    if (k==='drain'){ c.beginPath(); c.moveTo(0,6); c.lineTo(0,14); c.stroke(); }
+  } else if (k==='strike'){
+    c.beginPath(); c.arc(0,9,8,0,7); c.stroke();
+    c.beginPath(); c.moveTo(2,-14); c.lineTo(-6,-3); c.lineTo(0,-3); c.lineTo(-5,7); c.lineTo(6,-6); c.lineTo(0,-6); c.closePath(); c.fill();
+  } else if (k==='wall'){
+    const n = 3 + Math.floor(rnd()*3), w = 30/n;
+    for (let i=0;i<n;i++){ c.fillRect(-15 + i*w, -12 + (i%2)*5, w - 1.5, 12); }
+  } else if (k==='leap'){
+    c.beginPath(); c.arc(0,7,13,Math.PI,0); c.stroke();
+    c.beginPath(); c.moveTo(13,-5); c.lineTo(4,-9); c.lineTo(9,-1); c.closePath(); c.fill();
+    c.fillRect(-16,11,9,4);
+  } else if (k==='chain'){
+    const n = 3 + Math.floor(rnd()*2);
+    let x = -14, y = -10 + rnd()*4;
+    c.beginPath(); c.moveTo(x,y);
+    for (let i=0;i<n;i++){ x += 26/n; y = (i%2 ? -6 : 6) + (rnd()-0.5)*5; c.lineTo(x,y); }
+    c.stroke();
+    c.beginPath(); c.arc(x,y,4.5,0,7); c.fill();
+  } else if (k==='orbit'){
+    c.beginPath(); c.arc(0,0,11,0,7); c.stroke();
+    const n = 3 + Math.floor(rnd()*4), off = rnd()*Math.PI;
+    for (let i=0;i<n;i++){ const a = off + i*Math.PI*2/n;
+      c.beginPath(); c.arc(Math.cos(a)*11, Math.sin(a)*11, 3.2, 0, 7); c.fill(); }
+  } else if (k==='mine'){
+    c.beginPath(); c.arc(0,2,8.5,0,7); c.fill();
+    const n = 4 + Math.floor(rnd()*3), off = rnd()*Math.PI;
+    for (let i=0;i<n;i++){ const a = off + i*Math.PI*2/n;
+      c.beginPath(); c.moveTo(Math.cos(a)*8, 2+Math.sin(a)*8); c.lineTo(Math.cos(a)*15, 2+Math.sin(a)*15); c.stroke(); }
+  } else {
+    c.beginPath(); c.arc(0,0,10,0,7); c.stroke();
   }
-  else if (k==='wall'){ for(let i=0;i<3;i++){ c.fillRect(12+i*11, 14+(i%2)*4, 7, 24); } }
-  else if (k==='leap'){ c.beginPath(); c.arc(26,34,14,Math.PI,0); c.stroke(); c.beginPath(); c.moveTo(36,20); c.lineTo(44,18); c.lineTo(40,26); c.fill(); c.fillRect(12,36,8,6); }
-  else if (k==='chain'){ c.beginPath(); c.moveTo(8,14); c.lineTo(20,26); c.lineTo(14,30); c.lineTo(28,40); c.stroke(); c.beginPath(); c.arc(32,38,5,0,7); c.fill(); }
-  else if (k==='orbit'){ c.beginPath(); c.arc(26,26,12,0,7); c.stroke(); for(let i=0;i<3;i++){ const a=i*2.09; c.beginPath(); c.arc(26+Math.cos(a)*12,26+Math.sin(a)*12,4,0,7); c.fill(); } }
-  else if (k==='mine'){ c.beginPath(); c.arc(26,28,9,0,7); c.fill(); for(let i=0;i<4;i++){ const a=i*1.57+.78; c.beginPath(); c.moveTo(26+Math.cos(a)*9,28+Math.sin(a)*9); c.lineTo(26+Math.cos(a)*16,28+Math.sin(a)*16); c.stroke(); } }
-  c.shadowBlur = 0;
-  c.fillStyle = '#fff'; c.font = '9px sans-serif'; c.textAlign='center';
+  // ---- rarity layers: the rarer the spell, the more ornate the sigil ----
+  if (rar>=2){
+    const n = 1 + Math.min(3, rar-1), off = rnd()*Math.PI*2;
+    for (let i=0;i<n;i++){ const a = off + i*Math.PI*2/n, x = Math.cos(a)*17.5, y = Math.sin(a)*17.5;
+      c.beginPath(); c.moveTo(x,y-2.6); c.lineTo(x+2.6,y); c.lineTo(x,y+2.6); c.lineTo(x-2.6,y); c.fill(); }
+  }
+  if (rar>=3){
+    const n = 2 + Math.floor(rnd()*2);
+    for (let i=0;i<n;i++){ const a = rnd()*Math.PI*2, r = 8 + rnd()*4;
+      c.globalAlpha = .85; star4(c, Math.cos(a)*r, Math.sin(a)*r, 2.2); c.globalAlpha = 1; }
+  }
+  if (rar>=4){ c.globalAlpha = .45; c.beginPath(); c.arc(0,0,19,0,7); c.stroke(); c.globalAlpha = 1; }
+  if (rar>=5){
+    const a0 = rnd()*Math.PI*2;
+    c.globalAlpha = .7;
+    c.beginPath(); c.arc(0,0,21,a0,a0+1.2); c.stroke();
+    c.beginPath(); c.arc(0,0,21,a0+Math.PI,a0+Math.PI+1.2); c.stroke();
+    c.globalAlpha = 1;
+  }
+  if (rar>=6){
+    c.globalAlpha = .55;
+    const off = rnd()*Math.PI;
+    for (let i=0;i<6;i++){ const a = off + i*Math.PI/3;
+      c.beginPath(); c.moveTo(Math.cos(a)*15, Math.sin(a)*15); c.lineTo(Math.cos(a)*22, Math.sin(a)*22); c.stroke(); }
+    c.globalAlpha = 1;
+  }
+  if (rar>=7){
+    c.globalAlpha = .6; c.setLineDash([3,3]); c.beginPath(); c.arc(0,0,22.8,0,7); c.stroke(); c.setLineDash([]); c.globalAlpha = 1;
+    for (const [cx,cy] of [[-18,-16],[18,-16],[-18,15],[18,15]]){ c.globalAlpha = .8; star4(c,cx,cy,2.6); c.globalAlpha = 1; }
+  }
+  if (rar>=8){
+    c.globalAlpha = .5; c.beginPath(); c.arc(0,0,10,0,7); c.stroke(); c.globalAlpha = 1;
+    const off = rnd()*Math.PI*2;
+    for (let i=0;i<4;i++){ const a = off + i*Math.PI/2; star4(c, Math.cos(a)*14, Math.sin(a)*14, 3.2); }
+    c.globalAlpha = .55;
+    for (let i=0;i<6;i++){ const a = rnd()*Math.PI*2, r = 6 + rnd()*14;
+      c.beginPath(); c.arc(Math.cos(a)*r, Math.sin(a)*r, 1.2, 0, 7); c.fill(); }
+    c.globalAlpha = 1;
+  }
+  c.restore();
+  c.fillStyle = '#fff'; c.font = '9px sans-serif'; c.textAlign = 'center';
   c.fillText(def.name.slice(0,7).toUpperCase(), 26, 50);
 }
 

@@ -209,6 +209,58 @@ S({ id:'riftblink',   name:'Rift Blink',   kind:'blink', cd:3,  cost:{mana:16}, 
 /* drains */
 S({ id:'soulrip',     name:'Soul Rip',     kind:'drain', cd:1.6, cost:{mana:14}, dmg:18, scale:'intelligence', speed:280, size:11, leech:.9, color:'#c03090' });
 
+/* ------------------- Expanded grimoire (v47) -------------------
+   48 new spells. Every effect below uses existing combat machinery, so all of
+   them genuinely work; rare ones stack several effects for crazy results. */
+S({ id:'spark',       name:'Spark',        kind:'projectile', cd:0.5, cost:{mana:5},   dmg:7,  scale:'intelligence', speed:460, size:5, color:'#ffe9a0', desc:'A crackling mote of static.' });
+S({ id:'javelin',     name:'Javelin',      kind:'projectile', cd:0.8, cost:{endurance:5}, dmg:13, scale:'force', speed:430, size:6, knock:30, color:'#cfd8e8', desc:'A thrown spear that shoves what it skewers.' });
+S({ id:'stonefist',   name:'Stone Fist',   kind:'melee',      cd:0.8, cost:{endurance:6}, dmg:13, scale:'force', arc:1.3, reach:70, knock:44, color:'#a89878', desc:'A heavy hammering blow.' });
+S({ id:'backstep',    name:'Backstep',     kind:'dash',       cd:1.4, cost:{endurance:6}, dmg:5,  scale:'force', dashDist:190, color:'#9aa8c8', desc:'A quick defensive slide.' });
+S({ id:'emberfist',   name:'Ember Fist',   kind:'melee',      cd:0.9, cost:{endurance:7}, dmg:11, scale:'force', arc:1.7, reach:78, burn:2, color:'#ff8a4a', rar:1, desc:'Burning knuckles.' });
+S({ id:'chilltouch',  name:'Chill Touch',  kind:'projectile', cd:0.7, cost:{mana:7},   dmg:9,  scale:'intelligence', speed:350, size:7, chill:1.2, color:'#9ad8ff', rar:1, desc:'A freezing fingertip of frost.' });
+S({ id:'mendwort',    name:'Mendwort',     kind:'heal',       cd:2.6, cost:{mana:10},  heal:170, scale:'intelligence', color:'#8fe88f', rar:1, desc:'A chewed herb that knits flesh.' });
+S({ id:'splashtide',  name:'Splash Tide',  kind:'nova',       cd:2.6, cost:{mana:13},  dmg:15, scale:'intelligence', radius:135, knock:50, color:'#5aa8d8', rar:2, desc:'A ring of water that hurls enemies back.' });
+S({ id:'emberwake',   name:'Ember Wake',   kind:'cloud',      cd:3.0, cost:{mana:14},  dmg:8,  scale:'intelligence', radius:95, ticks:5, duration:2.6, burn:3, color:'#ff9a4a', rar:2, desc:'A patch of smouldering embers.' });
+S({ id:'thornwhip',   name:'Thorn Whip',   kind:'chain',      cd:1.8, cost:{mana:11},  dmg:13, scale:'intelligence', jumps:3, color:'#7fc832', rar:2, desc:'A lash of brambles that leaps between foes.' });
+S({ id:'gravemine',   name:'Grave Mine',   kind:'mine',       cd:3.0, cost:{mana:12},  dmg:24, scale:'intelligence', radius:95, chill:1.5, color:'#8a9ab8', rar:2, desc:'A burial trap that freezes trespassers.' });
+S({ id:'bulwark',     name:'Bulwark',      kind:'buff',       cd:9,   cost:{endurance:10}, buff:'stoneskin', dur:6, amount:0.4, color:'#b8c8d8', rar:2, desc:'Skin like granite for a while.' });
+S({ id:'quicken',     name:'Quicken',      kind:'buff',       cd:9,   cost:{endurance:10}, buff:'haste', dur:5, amount:0.35, color:'#ffe95a', rar:2, desc:'Your feet barely touch the ground.' });
+S({ id:'stonebolt',   name:'Stone Bolt',   kind:'projectile', cd:0.9, cost:{mana:9},   dmg:17, scale:'intelligence', speed:310, size:9, stun:0.5, color:'#b8a888', rar:2, desc:'A slab of rock that dazes on impact.' });
+S({ id:'riftstep',    name:'Rift Step',    kind:'blink',      cd:2.2, cost:{mana:12},  blinkDist:360, color:'#a08ad8', rar:2, desc:'Fold space and step through.' });
+S({ id:'stormlance',  name:'Storm Lance',  kind:'projectile', cd:1.1, cost:{mana:13},  dmg:22, scale:'intelligence', speed:500, size:9, pierce:1, jumps:1, critBonus:10, color:'#ffe95a', rar:3, desc:'A lightning spear that pierces and leaps.' });
+S({ id:'hexburst',    name:'Hex Burst',    kind:'nova',       cd:3.0, cost:{mana:15},  dmg:15, scale:'intelligence', radius:125, curse:4, fear:1, color:'#c04ad8', rar:3, desc:'A wave of dread that curses all it touches.' });
+S({ id:'blightwall',  name:'Blight Wall',  kind:'wall',       cd:5,   cost:{mana:18},  dmg:8,  scale:'intelligence', segs:8, wallDur:6, dot:6, dotDur:3, block:true, color:'#7fc832', rar:3, desc:'A hedge of poison thorns enemies cannot cross.' });
+S({ id:'phantomleap', name:'Phantom Leap', kind:'leap',       cd:2.4, cost:{endurance:13}, dmg:20, scale:'force', radius:105, leapDist:300, fear:1.5, color:'#b08ae8', rar:3, desc:'Pounce like a ghost; the landing terrifies.' });
+S({ id:'soulrend',    name:'Soul Rend',    kind:'drain',      cd:1.5, cost:{mana:13},  dmg:19, scale:'intelligence', speed:300, size:11, leech:1.0, color:'#c03090', rar:3, desc:'Tear spirit from body and drink it.' });
+S({ id:'rimetrap',     name:'Rime Trap',    kind:'mine',       cd:3.0, cost:{mana:14},  dmg:20, scale:'intelligence', radius:115, chill:2, stun:1, color:'#7ad8ff', rar:3, desc:'A rime trap that locks legs in ice.' });
+S({ id:'holynova',    name:'Holy Nova',    kind:'nova',       cd:4.0, cost:{mana:20},  dmg:24, scale:'intelligence', radius:150, selfHeal:15, color:'#ffe9a0', rar:3, desc:'Radiant burst that mends its caster.' });
+S({ id:'twinfangs',   name:'Twin Fangs',   kind:'projectile', cd:0.9, cost:{mana:12},  dmg:11, scale:'intelligence', speed:390, size:7, count:2, spread:0.18, color:'#d86a9a', rar:3, desc:'Two serpentine bolts, side by side.' });
+S({ id:'rimechain',    name:'Rime Chain',   kind:'chain',      cd:2.2, cost:{mana:17},  dmg:24, scale:'intelligence', jumps:5, chill:2, color:'#7ad8ff', rar:4, desc:'Cold that hops from foe to foe.' });
+S({ id:'meteorshower',name:'Meteor Shower',kind:'strike',     cd:3.4, cost:{mana:22},  dmg:26, scale:'intelligence', radius:95, count:3, delay:0.6, burn:4, color:'#ff8a3a', rar:4, desc:'Three burning stones fall around the mark.' });
+S({ id:'voidmaelstrom',name:'Void Maelstrom',kind:'cloud',    cd:4.5, cost:{mana:24},  dmg:14, scale:'intelligence', radius:130, ticks:8, duration:3.5, curse:3, dot:8, dotDur:4, color:'#d84aff', rar:4, desc:'A rift-rot squall that curses and poisons.' });
+S({ id:'aegiswall',   name:'Aegis Wall',   kind:'wall',       cd:6,   cost:{mana:20},  dmg:5,  scale:'intelligence', segs:10, wallDur:8, block:true, color:'#8fb0c8', rar:4, desc:'A long shining barricade.' });
+S({ id:'spectralarchers',name:'Spectral Archers',kind:'summon',cd:10,  cost:{mana:34},  summon:'skel_archer', count:2, color:'#d8c8a8', rar:4, desc:'Two grave-bone bowmen at your side.' });
+S({ id:'tempest',     name:'Tempest',      kind:'nova',       cd:5,   cost:{mana:24},  dmg:30, scale:'intelligence', radius:175, stun:1, knock:70, color:'#9adcff', rar:4, desc:'A storm ring that flings and stuns.' });
+S({ id:'vampiricblade',name:'Vampiric Blade',kind:'melee',     cd:1.4, cost:{endurance:15}, dmg:24, scale:'force', arc:2.1, reach:84, leech:0.5, selfHeal:8, crit:true, color:'#c03090', rar:4, desc:'Each strike drinks.' });
+S({ id:'fenmire',     name:'Fen Mire',     kind:'cloud',      cd:4,   cost:{mana:20},  dmg:10, scale:'intelligence', radius:140, ticks:7, duration:3, chill:2.5, color:'#6a9a6a', rar:4, desc:'Freezing bogwater spreads over the floor.' });
+S({ id:'dragonbreath',name:'Dragon Breath',kind:'nova',       cd:6,   cost:{mana:28},  dmg:34, scale:'intelligence', radius:195, burn:6, fear:2, color:'#ff7031', rar:5, desc:'Exhale a furnace; lesser hearts flee.' });
+S({ id:'stormcaller', name:'Storm Caller', kind:'strike',     cd:4,   cost:{mana:26},  dmg:40, scale:'intelligence', radius:110, count:3, stun:0.8, delay:0.4, color:'#ffe95a', rar:5, desc:'Three thunderbolts answer your call.' });
+S({ id:'voidreaver',  name:'Void Reaver',  kind:'projectile', cd:1.8, cost:{mana:24},  dmg:36, scale:'intelligence', speed:560, size:12, pierce:4, jumps:2, crit:true, trail:true, color:'#d84aff', rar:5, desc:'A screaming rift-lance that pierces a rank and rebounds.' });
+S({ id:'plaguewind',  name:'Plague Wind',  kind:'cloud',      cd:5,   cost:{mana:28},  dmg:16, scale:'intelligence', radius:155, ticks:10, duration:4, dot:12, dotDur:5, curse:4, color:'#9ad84a', rar:5, desc:'A miasma of plague and weakness.' });
+S({ id:'wolfpack',    name:'Wolf Pack',    kind:'summon',     cd:11,  cost:{mana:36},  summon:'wolf_minion', count:2, color:'#8fa8c8', rar:5, desc:'Two starved wolves answer the horn.' });
+S({ id:'timewarp',    name:'Time Warp',    kind:'buff',       cd:12,  cost:{endurance:16}, buff:'haste', dur:8, amount:0.5, color:'#c8e8ff', rar:5, desc:'Steal speed from the seconds around you.' });
+S({ id:'apocalypse', name:'Apocalypse',   kind:'nova',       cd:14,  cost:{mana:60},  dmg:55, scale:'intelligence', radius:240, burn:8, stun:1.5, fear:3, curse:5, shake:8, color:'#ff4a2a', rar:6, desc:'The arena ends, briefly, around you.' });
+S({ id:'pandemonium', name:'Pandemonium',  kind:'chain',      cd:4,   cost:{mana:32},  dmg:45, scale:'intelligence', jumps:8, stun:1, fear:2, curse:4, color:'#e84a8a', rar:6, desc:'Chaos arcs through eight bodies.' });
+S({ id:'cataclysmwall',name:'Cataclysm Wall',kind:'wall',      cd:7,   cost:{mana:30},  dmg:20, scale:'intelligence', segs:14, wallDur:10, burn:6, block:true, color:'#ff5a2a', rar:6, desc:'A continent-spanning rampart of fire.' });
+S({ id:'phoenixmend', name:'Phoenix Mend', kind:'heal',       cd:12,  cost:{mana:40},  heal:900, scale:'intelligence', hot:60, hotDur:5, color:'#ff9a4a', rar:6, desc:'Ash to feathers: a huge mend that keeps healing.' });
+S({ id:'soulstorm',   name:'Soul Storm',   kind:'orbit',      cd:9,   cost:{mana:30},  dmg:22, scale:'intelligence', count:6, radius:95, duration:8, color:'#b06aff', rar:6, desc:'Six spirit blades whirl a full eight seconds.' });
+S({ id:'wormhole',    name:'Wormhole',     kind:'blink',      cd:1.6, cost:{mana:18},  blinkDist:520, color:'#8a6aff', rar:6, desc:'Across the arena in a single thought.' });
+S({ id:'godlance',    name:'Godlance',     kind:'projectile', cd:3,   cost:{mana:40},  dmg:60, scale:'intelligence', speed:700, size:14, pierce:8, jumps:3, crit:true, execBonus:1, trueDmg:0.25, trail:true, projLife:3, color:'#ffd700', rar:7, desc:'The sky itself is thrown. Nothing in a line survives.' });
+S({ id:'legiondoom',  name:'Legion of Doom',kind:'summon',    cd:16,  cost:{mana:55},  summon:'grave_brute', count:2, minionDmgMult:1.3, color:'#9a5ad8', rar:7, desc:'Two grave brutes, hungry and enlarged.' });
+S({ id:'chronozeal',  name:'Chrono Zeal',  kind:'dash',       cd:10,  cost:{mana:30},  dashDist:300, invuln:2.5, dmg:20, stun:1.5, scale:'force', color:'#c8e8ff', rar:7, desc:'Fight outside time: untouchable for seconds.' });
+S({ id:'armageddon',  name:'Armageddon',   kind:'mine',       cd:8,   cost:{mana:45},  dmg:70, scale:'intelligence', radius:150, stun:1.5, burn:8, fear:2, color:'#ff3a1a', rar:8, desc:'Bury a piece of the apocalypse.' });
+S({ id:'genesis',     name:'Genesis',      kind:'heal',       cd:20,  cost:{mana:70},  heal:1500, scale:'intelligence', hot:120, hotDur:8, buff:'blessing', buffDur:8, color:'#7dffb0', rar:8, desc:'A word of creation. You simply do not die.' });
+
 /* ------------------- Spell descriptions (shown in every tooltip) -------------------
    One short line per spell. Only used when the def itself has no desc. */
 const SPELL_DESC = {
@@ -431,6 +483,20 @@ const SPELL_ELEMENTS = {
   stormarrow:['air','water'], skullshot:['death'], shrapnel:['earth'], darkorb:['void'],
   deadeye:['air'], mending:['life'], regenfield:['life'], sanctuary:['life'],
   flamestride:['fire'], phasedash:['time'], riftblink:['void','time'], soulrip:['death'],
+  spark:['air'], javelin:['air'], stonefist:['earth'], backstep:['air'],
+  emberfist:['fire'], chilltouch:['water'], mendwort:['life'], splashtide:['water'],
+  emberwake:['fire'], thornwhip:['life'], gravemine:['death'], bulwark:['earth'],
+  quicken:['time'], stonebolt:['earth'], riftstep:['void'],
+  stormlance:['air','fire'], hexburst:['death','void'], blightwall:['death'],
+  phantomleap:['void'], soulrend:['death'], rimetrap:['water'], holynova:['life','fire'],
+  twinfangs:['death'], rimechain:['water','air'], meteorshower:['fire','earth'],
+  voidmaelstrom:['void'], aegiswall:['earth','life'], spectralarchers:['death'],
+  tempest:['air','water'], vampiricblade:['death'], fenmire:['water','death'],
+  dragonbreath:['fire'], stormcaller:['air'], voidreaver:['void'], plaguewind:['death','air'],
+  wolfpack:['life'], timewarp:['time'], apocalypse:['fire','death'],
+  pandemonium:['void','air'], cataclysmwall:['earth','fire'], phoenixmend:['life','fire'],
+  soulstorm:['death','void'], wormhole:['void','time'], godlance:['void','time'],
+  legiondoom:['death'], chronozeal:['time'], armageddon:['fire','earth'], genesis:['life'],
 };
 function elementComboOf(els){
   if (!els || els.length < 2) return null;
@@ -707,7 +773,8 @@ const ITEM_NAMES = {
 };
 const ITEM_PREFIX = ['Cracked','Plain','Sturdy','Fine','Enchanted','Runed','Accursed','Godforged','Doomtouched'];
 /* spells that high-rarity "spellwoven" items can carry as a bonus action */
-const BONUS_SPELL_POOL = ['cleave','whirlwind','execution','charge','fireball','iceshard','lightning','shadowbolt','voidlance','arcanemissile','rockthrow','meteor','arrowrain','plaguecloud','frostnova','firenova','holyburst','shockwave','wail','greaterheal','regen','lifedrain','rage','haste','stoneskin','warcry','blink','shadowstep','summon_wolf','summon_imp','summon_golem','skyfall','icecomet','holypillar','chainlightning','bladeorbit','firemine','flamewave','tidalwave','swordjump','seismicleap','firewall','voidnova','blizzard','emberstorm','sunlance','deadeye','riftblink','soulrip','spiritorbit'];
+const BONUS_SPELL_POOL = ['cleave','whirlwind','execution','charge','fireball','iceshard','lightning','shadowbolt','voidlance','arcanemissile','rockthrow','meteor','arrowrain','plaguecloud','frostnova','firenova','holyburst','shockwave','wail','greaterheal','regen','lifedrain','rage','haste','stoneskin','warcry','blink','shadowstep','summon_wolf','summon_imp','summon_golem','skyfall','icecomet','holypillar','chainlightning','bladeorbit','firemine','flamewave','tidalwave','swordjump','seismicleap','firewall','voidnova','blizzard','emberstorm','sunlance','deadeye','riftblink','soulrip','spiritorbit',
+  'spark','javelin','stonefist','backstep','emberfist','chilltouch','mendwort','splashtide','emberwake','thornwhip','gravemine','bulwark','quicken','stonebolt','riftstep','stormlance','hexburst','blightwall','phantomleap','soulrend','rimetrap','holynova','twinfangs','rimechain','meteorshower','voidmaelstrom','aegiswall','spectralarchers','tempest','vampiricblade','fenmire','dragonbreath','stormcaller','voidreaver','plaguewind','wolfpack','timewarp','apocalypse','pandemonium','cataclysmwall','phoenixmend','soulstorm','wormhole','godlance','legiondoom','chronozeal','armageddon','genesis'];
 function genItem(rarIdx){
   const rar = RARITIES[rarIdx];
   const slot = R.pick(ITEM_SLOTS);
