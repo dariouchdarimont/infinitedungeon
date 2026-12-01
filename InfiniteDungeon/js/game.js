@@ -8,7 +8,7 @@ const G = {
   ctx:null, room:null,
   player:null,
   mobs:[], projectiles:[], fxProjectiles:[], clouds:[], effects:[], texts:[], particles:[], drops:[], minions:[], decals:[],
-  strikes:[], walls:[], orbits:[], mines:[],
+  strikes:[], walls:[], orbits:[], mines:[], blinkstorms:[],
   keys:{}, mouse:{ x:0, y:0, worldX:0, worldY:0, down:false },
   gold:0, inventory:[], potions:{},
   difficulty:1, diffGoldMult:1, deepest:0, inspected:null,

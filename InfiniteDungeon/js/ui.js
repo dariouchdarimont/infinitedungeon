@@ -212,11 +212,11 @@ function attachStatTips(container){
     }
     if (k==='crit' && (parseFloat(row.dataset.v)||0) > 100){
       const v = parseFloat(row.dataset.v);
-      extra = '<br><span style="color:#9a92b8">Real total: '+v+'% → capped at 100%, overflow +'+(Math.round(critOverflowBonus(v)*1000)/10)+'% crit damage (+0.2% per point, halving every 100)</span>';
+      extra = '<br><span style="color:#9a92b8">Real total: '+v+'% → capped at 100%, overflow +'+(Math.round(critOverflowBonus(v)*1000)/10)+'% crit damage (+0.5% per point, halving every 500, total capped at 500%)</span>';
     }
     if (k==='critDmg'){
       const v = parseFloat(row.dataset.v)||0, ov = critOverflowBonus(parseFloat(row.dataset.crit)||0);
-      extra = '<br><span style="color:#9a92b8">Base 150% + bonus '+(Math.round(v*100))+'% + crit overflow '+(Math.round(ov*100))+'% = crits deal '+Math.round((1.5+v+ov)*100)+'% of normal damage</span>';
+      extra = '<br><span style="color:#9a92b8">Base 150% + bonus '+(Math.round(v*100))+'% + crit overflow '+(Math.round(ov*100))+'% = crits deal '+Math.round(Math.min(5,1.5+v+ov)*100)+'% of normal damage (max 500%)</span>';
     }
     attachTip(row, `<b style="color:#e8c04a">${STAT_LABEL[k]||k}</b><br><span style="color:#c8c0b0">${desc}</span>${extra}`);
   });
@@ -811,12 +811,12 @@ function drawSpellIcon(cv, def){
   } else if (k==='buff'){
     c.beginPath(); c.moveTo(0,-13); c.lineTo(9,0); c.lineTo(0,13); c.lineTo(-9,0); c.fill();
     c.fillStyle = '#171329'; c.fillRect(-1.5,-7,3,14); c.fillStyle = def.color;
-  } else if (k==='dash' || k==='blink'){
+  } else if (k==='dash' || k==='blink' || k==='blinkstorm'){
     c.lineWidth = 3;
     c.beginPath(); c.moveTo(-12,-9); c.lineTo(-1,0); c.lineTo(-12,9); c.stroke();
     c.beginPath(); c.moveTo(-4,-9); c.lineTo(7,0); c.lineTo(-4,9); c.stroke();
     c.lineWidth = 2;
-    if (k==='blink'){ const a = rnd()*Math.PI*2;
+    if (k!=='dash'){ const a = rnd()*Math.PI*2;
       for (let i=0;i<3;i++){ c.globalAlpha = 1 - i*0.28;
         c.beginPath(); c.arc(Math.cos(a)*(13+i*3.4), Math.sin(a)*(13+i*3.4), 2, 0, 7); c.fill(); }
       c.globalAlpha = 1; }

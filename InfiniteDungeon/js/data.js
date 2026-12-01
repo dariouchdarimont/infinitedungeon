@@ -420,6 +420,17 @@ S({ id:'heavenfall',  name:'Heavenfall',   kind:'cloud',      cd:6.5, cost:{mana
 S({ id:'godwrath',    name:'Godwrath',     kind:'chain',      cd:4.0, cost:{mana:48},  dmg:50, scale:'intelligence', jumps:10, selfHeal:200, color:'#ffe95a', rar:8, desc:'Ten judgments, hopping across the whole floor. You are paid in full.' });
 S({ id:'antimat',     name:'Antimatter',   kind:'projectile', cd:2.2, cost:{mana:50},  dmg:45, scale:'intelligence', count:10, spread:.4, speed:500, size:9, pierce:6, trueDmg:.25, trail:1, color:'#c8a8ff', rar:8, desc:'Ten annihilation darts that refuse to stop.' });
 S({ id:'finalword',   name:'Final Word',   kind:'melee',      cd:2.6, cost:{endurance:40}, dmg:110, scale:'force', arc:6.3, reach:200, knock:200, stun:1.2, color:'#ffd700', rar:8, desc:'A full-circle verdict. The argument ends here.' });
+S({ id:'aeonstorm',    name:'Aeonstorm',     kind:'cloud',      cd:7.0, cost:{mana:55},  dmg:40, scale:'intelligence', radius:460, duration:25, ticks:25, stun:.4, chill:1, color:'#9adcff', rar:7, desc:'A quarter-minute tempest that floods the floor with chained light and cold.' });
+S({ id:'singularity',  name:'Singularity',   kind:'cloud',      cd:8.0, cost:{mana:65},  dmg:25, scale:'intelligence', radius:480, duration:12, ticks:12, pull:240, maxHpDmg:.045, color:'#4a2a7a', rar:8, desc:'A wound in the world: it drags everything in and shaves a tithe of existence from whatever holds on.' });
+S({ id:'bladetempest', name:'Bladetempest',  kind:'orbit',      cd:8.0, cost:{mana:55},  dmg:30, scale:'force', count:8, radius:140, duration:20, bleed:.01, bleedDur:4, color:'#c8d8e8', rar:7, desc:'Eight blades circle you for twenty seconds, opening wounds that feed on flesh.' });
+S({ id:'phasefrenzy',  name:'Phase Frenzy',  kind:'blinkstorm', cd:9.0, cost:{mana:50},  dmg:55, scale:'intelligence', count:6, interval:.8, radius:130, burn:4, color:'#b88aff', rar:7, desc:'Six wild blinks you do not choose: every arrival and departure detonates.' });
+S({ id:'thornspire',   name:'Thorn Spire',   kind:'summon',     cd:10,  cost:{mana:26},  summon:'thorn_spire', count:2, lifeBonus:10, color:'#6ab84a', rar:5, desc:'Two rooted sentinels that spear the unwary from afar and never move.' });
+S({ id:'wallofsouls',  name:'Wall of Souls', kind:'wall',       cd:9.0, cost:{mana:40},  dmg:16, scale:'intelligence', segs:12, wallDur:18, pull:170, dot:8, color:'#a88ad8', rar:6, desc:'A rampart of the unquiet dead that drags the living toward it.' });
+S({ id:'lavarift',     name:'Lava Rift',     kind:'cloud',      cd:8.0, cost:{mana:42},  dmg:20, scale:'intelligence', radius:150, duration:20, ticks:20, burn:6, minion:'imp_minion', minionEvery:5, color:'#ff5a2a', rar:6, desc:'A crack into the furnace: imps crawl out every few seconds while the ground burns.' });
+S({ id:'cometstorm',   name:'Cometstorm',    kind:'cloud',      cd:10,  cost:{mana:70},  dmg:110, scale:'intelligence', radius:380, duration:30, ticks:10, burn:8, boom:5, color:'#ff8a3a', rar:8, desc:'Armageddon on a timer: a comet lands every three seconds for half a minute.' });
+S({ id:'leviathanwave',name:'Leviathan Wave',kind:'projectile', cd:7.0, cost:{mana:38},  dmg:60, scale:'water', size:46, speed:250, pierce:99, knock:150, chill:2, selfHeal:250, color:'#5aa8d8', rar:6, desc:'A moving piece of ocean: it sweeps enemies along and mends allies in its wake.' });
+S({ id:'windingroot',  name:'Winding Root',  kind:'projectile', cd:8.0, cost:{mana:28},  dmg:8, scale:'life', speed:300, size:14, pierce:99, stun:3.5, dot:8, trail:1, color:'#7fc832', rar:5, desc:'A seeking root that snakes across the floor, holding everything it passes for seconds.' });
+S({ id:'cindercone',   name:'Cindercone',    kind:'projectile', cd:4.5, cost:{mana:26},  dmg:16, scale:'fire', count:8, spread:.5, speed:430, size:8, pierce:1, burn:7, color:'#ff8a4a', rar:5, desc:'A fan of molten shards that clings and keeps burning.' });
 
 /* ------------------- Spell descriptions (shown in every tooltip) -------------------
    One short line per spell. Only used when the def itself has no desc. */
@@ -564,7 +575,7 @@ for (const id in SPELLS){ const d = SPELLS[id]; if (!d.desc && SPELL_DESC[id]) d
    A spell's rarity is intrinsic: the more effect stats it has (burn, stun, pierce,
    summons, big raw power...), the rarer it is. Rarer spells also cost more.
    Scrolls inherit their spell's rarity, so rarity shows everywhere a spell does. */
-const SPELL_EFFECT_KEYS = ['burn','chill','stun','fear','curse','dot','hot','pierce','count','leech','buff','summon','invuln','execBonus','critBonus','critDmgAdd','novaStun','blinkDist','radius','duration','jumps','knock','wallDur','segs','selfHeal','healCloud','block','trail'];
+const SPELL_EFFECT_KEYS = ['burn','chill','stun','fear','curse','dot','hot','pierce','count','leech','buff','summon','invuln','execBonus','critBonus','critDmgAdd','novaStun','blinkDist','radius','duration','jumps','knock','wallDur','segs','selfHeal','healCloud','block','trail','pull','maxHpDmg','bleed','minion','interval'];
 for (const id in SPELLS){
   const d = SPELLS[id];
   if (d.rar === undefined){
@@ -574,19 +585,6 @@ for (const id in SPELLS){
     if (d.dmg >= 30 || (d.heal||0) >= 700) score += 2;      // raw power counts too
     else if (d.dmg >= 18 || (d.heal||0) >= 400) score += 1;
     d.rar = clamp(score, 0, RARITIES.length-1);
-  }
-  const costMult = 1 + d.rar * 0.05;
-  if (d.cost.mana) d.cost.mana = Math.round(d.cost.mana * costMult);
-  if (d.cost.endurance) d.cost.endurance = Math.round(d.cost.endurance * costMult);
-}
-/* high-rarity mana surge: top-tier spells are a serious investment —
-   GODLY spells land around 250-500 and rarities 6-7 scale up hard too */
-const COST_SURGE = [1,1,1,1,1,1,2,3,5];
-for (const id in SPELLS){
-  const d = SPELLS[id], surge = COST_SURGE[clamp(d.rar||0,0,8)];
-  if (surge > 1){
-    if (d.cost.mana) d.cost.mana = Math.round(d.cost.mana * surge);
-    if (d.cost.endurance) d.cost.endurance = Math.round(d.cost.endurance * surge);
   }
 }
 
@@ -705,6 +703,10 @@ const SPELL_ELEMENTS = {
   omegapoint:['void'], ragnarok:['fire'], worldserpent:['earth'], eternity:['life'],
   lightyears:['time'], blackhole:['void'], heavenfall:['life'], godwrath:['life'],
   antimat:['void'], finalword:['void'],
+  aeonstorm:['air','water'], singularity:['void'], bladetempest:['air','death'],
+  phasefrenzy:['void','fire'], thornspire:['life'], wallofsouls:['death'],
+  lavarift:['fire'], cometstorm:['fire','air'], leviathanwave:['water','life'],
+  windingroot:['life','earth'], cindercone:['fire'],
 };
 function elementComboOf(els){
   if (!els || els.length < 2) return null;
@@ -712,8 +714,7 @@ function elementComboOf(els){
   return ELEMENT_COMBO[key] || null;
 }
 /* element pass: assign elements, promote elemental lame spells to Ok, and
-   retune the cheap tiers — low-rarity spells cost little (3-15) but crawl on
-   a long cooldown. */
+   retune the cheap tiers — low-rarity spells are cheap (2-20) and cast quickly. */
 for (const id in SPELLS){
   const d = SPELLS[id];
   d.elements = SPELL_ELEMENTS[id] || [];
@@ -722,10 +723,34 @@ for (const id in SPELLS){
   if ((d.rar||0) <= 1){
     if (d.cost.mana) d.cost.mana = Math.round(clamp(d.cost.mana, 3, 15));
     if (d.cost.endurance) d.cost.endurance = Math.round(clamp(d.cost.endurance, 3, 15));
-    d.cd = Math.round(d.cd * (d.rar === 0 ? 1.9 : 1.6) * 100)/100;   // cheap but sluggish
+    d.cd = Math.round(d.cd * (d.rar === 0 ? 0.85 : 0.95) * 100)/100;   // cheap AND quick
     const combo = elementComboOf(d.elements);
     if (combo) d.color = combo.color;   // two elements bend the spell's look
   }
+}
+
+/* final cost banding: every spell's mana is clamped into its rarity's band,
+   keeping each spell's relative position within its tier (cheapest in tier
+   lands at the bottom of the band, priciest at the top) */
+const RAR_COST_BANDS = [[2,10],[10,20],[20,30],[30,50],[50,80],[80,120],[120,200],[200,300],[300,500]];
+const _costSnap = {};
+for (const id in SPELLS) _costSnap[id] = { m: SPELLS[id].cost.mana||0, e: SPELLS[id].cost.endurance||0 };
+const _tiers = {};
+for (const id in SPELLS){
+  const sn = _costSnap[id];
+  if (!sn.m) continue;
+  const r = clamp(SPELLS[id].rar||0,0,8);
+  if (!_tiers[r]) _tiers[r] = [Infinity, -Infinity];
+  _tiers[r][0] = Math.min(_tiers[r][0], sn.m);
+  _tiers[r][1] = Math.max(_tiers[r][1], sn.m);
+}
+for (const id in SPELLS){
+  const d = SPELLS[id], sn = _costSnap[id];
+  const band = RAR_COST_BANDS[clamp(d.rar||0,0,8)];
+  const tier = _tiers[clamp(d.rar||0,0,8)] || [sn.m || 1, sn.m || 1];
+  const map = (v) => { const t = tier[1] > tier[0] ? clamp((v - tier[0]) / (tier[1] - tier[0]), 0, 1) : .5; return Math.round(band[0] + t * (band[1] - band[0])); };
+  if (d.cost.mana) d.cost.mana = map(sn.m);
+  if (d.cost.endurance) d.cost.endurance = map(sn.e);
 }
 
 /* ------------------- Minions -------------------
@@ -741,6 +766,7 @@ const MINIONS = {
   fen_wisp:     { name:'Marsh Wisp',   hp:85,  dmg:31, speed:190, r:8,  color:'#7ad8a0', life:20, scaleWith:'intelligence', hpScaleWith:'endurance', dmgScaleWith:'intelligence', atkInt:1.4, attack:'spell',  spell:'iceshard' },
   grave_brute:  { name:'Grave Brute',  hp:500, dmg:50, speed:85,  r:15, color:'#8a7a9a', life:26, scaleWith:'endurance',   hpScaleWith:'endurance', dmgScaleWith:'force',        atkInt:1.1 },
   void_bat:     { name:'Voidling',     hp:70,  dmg:22, speed:270, r:6,  color:'#6b4a9a', life:14, scaleWith:'intelligence', hpScaleWith:'endurance', dmgScaleWith:'intelligence', atkInt:.6,  attack:'spell',  spell:'shadowbolt' },
+  thorn_spire:  { name:'Thorn Spire',   hp:200, dmg:24, speed:0,   r:12, color:'#6ab84a', life:30, scaleWith:'intelligence', hpScaleWith:'endurance', dmgScaleWith:'intelligence', atkInt:1.2, attack:'ranged', stationary:true },
 };
 /* stat-scaling strength of a summon spell by its rarity: low-rarity summon
    spells scale less with the caster's stat, high rarity (4+) scales fully */
@@ -983,7 +1009,9 @@ const ITEM_PREFIX = ['Cracked','Plain','Sturdy','Fine','Enchanted','Runed','Accu
 /* spells that high-rarity "spellwoven" items can carry as a bonus action */
 const BONUS_SPELL_POOL = ['cleave','whirlwind','execution','charge','fireball','iceshard','lightning','shadowbolt','voidlance','arcanemissile','rockthrow','meteor','arrowrain','plaguecloud','frostnova','firenova','holyburst','shockwave','wail','greaterheal','regen','lifedrain','rage','haste','stoneskin','warcry','blink','shadowstep','summon_wolf','summon_imp','summon_golem','skyfall','icecomet','holypillar','chainlightning','bladeorbit','firemine','flamewave','tidalwave','swordjump','seismicleap','firewall','voidnova','blizzard','emberstorm','sunlance','deadeye','riftblink','soulrip','spiritorbit',
   'spark','javelin','stonefist','backstep','emberfist','chilltouch','mendwort','splashtide','emberwake','thornwhip','gravemine','bulwark','quicken','stonebolt','riftstep','stormlance','hexburst','blightwall','phantomleap','soulrend','rimetrap','holynova','twinfangs','rimechain','meteorshower','voidmaelstrom','aegiswall','spectralarchers','tempest','vampiricblade','fenmire','dragonbreath','stormcaller','voidreaver','plaguewind','wolfpack','timewarp','apocalypse','pandemonium','cataclysmwall','phoenixmend','soulstorm','wormhole','godlance','legiondoom','chronozeal','armageddon','genesis',
-  'glint','dustdevil','pebbletoss','cinder','dewdrop','splint','jog','chinup','slap','headbutt','sidestep','vent','ripple','prod','trapjaw','wispbolt','hexnail','briarpatch','tithe','hop','geyser','bonfire','gustslam','oakskin','adrenaline','shardvolley','cindervolley','bonestake','sweepkick','rolldodge','shadowmist','gravechill','thornmine','sparkwall','mudwall','spiritsnap','staticleap','soulpull','aegisring','windstep','thunderpike','lavaburst','avalanche','bonewall','mirrormist','bloodritual','cryptcall','fenpipers','soulcleave','glacierspike','staticfield','warhorn','gravewalk','sunflare','venomring','icepivot','hexchain','bastion','nightmare','mendfield','sawstorm','wyrmfire','glaciersurge','quakestamp','thornprison','ravenousmist','ghoulpack','stormbrand','voidstep','crimsonedge','cyclonelance','sanctifiedground','runeshield','frenzy','cometfall','webveil','spectrallance','ironmaiden','maelstromcage','ashenleap','drakonid','judgment','oblivionlance','bloodnova','tempestcage','winternight','wildhunt','stormcrown','risenlegion','godfist','eclipse','infernogate','timestutter','lifebloom','soulpyre','gravitywell','trollblood','voidrain','miragestep','crusade','sunwrath','voidtide','bedlam','worldtree','frostrequiem','infernalswarm','chronoclasm','divinewall','soulforge','bloodfeast','entropyveil','titanleap','lightningcrown','plaguespreader','eternalflame','lastjudgment','mirrorblade','voidmaw','angelsbreath','timestrike','olympus','voiddevourer','bloodlegion','glacialera','sunscourge','wyrmtail','doomherald','aeonprison','reaperharvest','godhand','nightfall','titansblood','angelchoir','voidrift','stormborn','hellrift','bonereaper','gravitycrush','timewraiths','executioner','omegapoint','ragnarok','worldserpent','eternity','lightyears','blackhole','heavenfall','godwrath','antimat','finalword'];
+  'glint','dustdevil','pebbletoss','cinder','dewdrop','splint','jog','chinup','slap','headbutt','sidestep','vent','ripple','prod','trapjaw','wispbolt','hexnail','briarpatch','tithe','hop','geyser','bonfire','gustslam','oakskin','adrenaline','shardvolley','cindervolley','bonestake','sweepkick','rolldodge','shadowmist','gravechill','thornmine','sparkwall','mudwall','spiritsnap','staticleap','soulpull','aegisring','windstep','thunderpike','lavaburst','avalanche','bonewall','mirrormist','bloodritual','cryptcall','fenpipers','soulcleave','glacierspike','staticfield','warhorn','gravewalk','sunflare','venomring','icepivot','hexchain','bastion','nightmare','mendfield','sawstorm','wyrmfire','glaciersurge','quakestamp','thornprison','ravenousmist','ghoulpack','stormbrand','voidstep','crimsonedge','cyclonelance','sanctifiedground','runeshield','frenzy','cometfall','webveil','spectrallance','ironmaiden','maelstromcage','ashenleap','drakonid','judgment','oblivionlance','bloodnova','tempestcage','winternight','wildhunt','stormcrown','risenlegion','godfist','eclipse','infernogate','timestutter','lifebloom','soulpyre','gravitywell','trollblood','voidrain','miragestep','crusade','sunwrath','voidtide','bedlam','worldtree','frostrequiem','infernalswarm','chronoclasm','divinewall','soulforge','bloodfeast','entropyveil','titanleap','lightningcrown','plaguespreader','eternalflame','lastjudgment','mirrorblade','voidmaw','angelsbreath','timestrike','olympus','voiddevourer','bloodlegion','glacialera','sunscourge','wyrmtail','doomherald','aeonprison','reaperharvest','godhand','nightfall','titansblood','angelchoir','voidrift','stormborn','hellrift','bonereaper','gravitycrush','timewraiths','executioner','omegapoint','ragnarok','worldserpent','eternity','lightyears','blackhole','heavenfall','godwrath','antimat','finalword',
+  'aeonstorm','singularity','bladetempest','phasefrenzy','thornspire',
+  'wallofsouls','lavarift','cometstorm','leviathanwave','windingroot','cindercone'];
 function genItem(rarIdx){
   const rar = RARITIES[rarIdx];
   const slot = R.pick(ITEM_SLOTS);
