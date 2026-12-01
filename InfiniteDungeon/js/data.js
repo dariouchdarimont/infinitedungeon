@@ -19,6 +19,16 @@ const rollRarity = (bias=0) => R.weighted(RARITIES.map((r,i)=>[i, r.weight * (bi
 /* rarity odds (bias 0) in percent — shown in the gacha tab */
 const RARITY_ODDS = (()=>{ const tot = RARITIES.reduce((s,r)=>s+r.weight,0); return RARITIES.map(r=>Math.round(r.weight/tot*1000)/10); })();
 
+/* gacha pulls use their OWN weight table (mob rarity still uses RARITIES weights):
+   lame gets the biggest boost, nearly good and not bad are up too, and everything
+   above not bad is noticeably harder. The premium/mythic boxes add a hard
+   guaranteed-GODLY chance on top (gachaRarity). */
+const GACHA_WEIGHTS = [40, 22, 24, 18, 5, 2.6, 1.4, 0.7, 0.35];
+function gachaRarity(bias, godChance){
+  if (godChance && R.chance(godChance)) return 8; // guaranteed GODLY!! pull
+  return R.weighted(RARITIES.map((r,i)=>[i, GACHA_WEIGHTS[i] * (bias>0 ? 1+bias*i*0.35 : 1)]));
+}
+
 /* enemy rarity: deeper rooms, luck and uncovered rooms tilt the roll; rare mobs hit harder and loot better */
 function rollMobRarity(depth, luck, rooms){
   // tuned DOWN: rare bloodlines should be genuinely uncommon — depth, luck and

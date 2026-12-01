@@ -472,10 +472,12 @@ function renderTabBodies(){
   attachStatTips(el);
 }
 
-function gachaOddsHtml(bias){
-  const w = RARITIES.map((r,i)=> r.weight * (bias>0 ? 1+bias*i*0.35 : 1));
+function gachaOddsHtml(bias, godChance){
+  const w = RARITIES.map((r,i)=> GACHA_WEIGHTS[i] * (bias>0 ? 1+bias*i*0.35 : 1));
   const tot = w.reduce((a,b)=>a+b,0);
-  return RARITIES.map((r,i)=>`<span style="color:${r.color}">${r.name} ${(w[i]/tot*100).toFixed(1)}%</span>`).join(' · ');
+  let out = RARITIES.map((r,i)=>`<span style="color:${r.color}">${r.name} ${(w[i]/tot*100).toFixed(1)}%</span>`).join(' · ');
+  if (godChance) out += `<br><span style="color:#ffd700">+ ${Math.round(godChance*100)}% guaranteed GODLY!!</span>`;
+  return out;
 }
 
 function gachaBox(b){
@@ -484,7 +486,7 @@ function gachaBox(b){
     <div class="g-price">${b.price}g</div>
     <div class="g-blurb">${b.blurb}</div>
     <button id="${b.id}">Summon</button>
-    <details class="g-odds"><summary>Odds ▾</summary><div>${gachaOddsHtml(b.bias)}</div></details>
+    <details class="g-odds"><summary>Odds ▾</summary><div>${gachaOddsHtml(b.bias, b.god)}</div></details>
   </div>`;
 }
 
@@ -492,22 +494,22 @@ function renderTabShop(){
   const el = document.getElementById('tab-shop');
   const boxes = [
     { id:'buy-soul',        what:'soul', icon:'\u2726', name:'Soul Summon',  price:150,  bias:0,   blurb:'A random soul with rolled stats. Souls are forever.' },
-    { id:'buy-soul-adept',  what:'soul', icon:'\u2726', name:'Adept Soul',   price:450,  bias:0.8, blurb:'Better odds, fair price.' },
-    { id:'buy-soul-prem',   what:'soul', icon:'\u{1F451}', name:'Premium Soul', price:600,  bias:1.4, blurb:'Strong rarity bias. GODLY!! territory.' },
-    { id:'buy-soul-mythic', what:'soul', icon:'\u{1F31F}', name:'Mythic Soul',  price:1200, bias:2.2, blurb:'The deepest pull. GODLY!! shines here.' },
+    { id:'buy-soul-adept',  what:'soul', icon:'\u2726', name:'Adept Soul',   price:1000, bias:0.8, blurb:'Better odds, serious price.' },
+    { id:'buy-soul-prem',   what:'soul', icon:'\u{1F451}', name:'Premium Soul', price:3000, bias:1.4, god:0.04, blurb:'4% guaranteed GODLY!! chance.' },
+    { id:'buy-soul-mythic', what:'soul', icon:'\u{1F31F}', name:'Mythic Soul',  price:10000, bias:2.2, god:0.10, blurb:'10% guaranteed GODLY!! chance. The deepest pull.' },
     { id:'buy-body',        what:'body', icon:'\u2694', name:'Body Summon',  price:50,   bias:0,   blurb:'A random body. Death is definitive.' },
-    { id:'buy-body-adept',  what:'body', icon:'\u2694', name:'Adept Body',   price:200,  bias:0.8, blurb:'Better odds, fair price.' },
-    { id:'buy-body-prem',   what:'body', icon:'\u{1F451}', name:'Premium Body', price:400,  bias:1.4, blurb:'Strong rarity bias. Legendary bodies.' },
-    { id:'buy-body-mythic', what:'body', icon:'\u{1F31F}', name:'Mythic Body',  price:900,  bias:2.2, blurb:'The deepest pull. Legendary bodies live here.' },
+    { id:'buy-body-adept',  what:'body', icon:'\u2694', name:'Adept Body',   price:1000, bias:0.8, blurb:'Better odds, serious price.' },
+    { id:'buy-body-prem',   what:'body', icon:'\u{1F451}', name:'Premium Body', price:3000, bias:1.4, god:0.04, blurb:'4% guaranteed GODLY!! chance.' },
+    { id:'buy-body-mythic', what:'body', icon:'\u{1F31F}', name:'Mythic Body',  price:10000, bias:2.2, god:0.10, blurb:'10% guaranteed GODLY!! chance. Legendary bodies live here.' },
   ];
   el.innerHTML = `
     <div class="shop-row">${boxes.slice(0,4).map(gachaBox).join('')}</div>
     <div class="shop-row">${boxes.slice(4).map(gachaBox).join('')}</div>
     <div class="gacha-result" id="gacha-result"></div>`;
   for (const b of boxes){
-    el.querySelector('#'+b.id).onclick = ()=>buy(b.what, b.price, b.bias);
+    el.querySelector('#'+b.id).onclick = ()=>buy(b.what, b.price, b.bias, b.god);
     const box = el.querySelector('#box-'+b.id);
-    attachTip(box.querySelector('h3'), `<div style="max-width:230px"><b style="color:#c9a227">Rarity odds</b><br>${gachaOddsHtml(b.bias)}</div>`);
+    attachTip(box.querySelector('h3'), `<div style="max-width:230px"><b style="color:#c9a227">Rarity odds</b><br>${gachaOddsHtml(b.bias, b.god)}</div>`);
   }
 }
 
@@ -584,14 +586,14 @@ function playGachaAnimation(results, done){
   setTimeout(finish, 1500);
 }
 
-function buy(what, cost, bias){
+function buy(what, cost, bias, godChance){
   if (SAVE.gold < cost){ toast('Not enough gold', 'bad'); return; }
   SAVE.gold -= cost;
   const results = [];
   if (what==='soul'){
-    const s = genSoul(rollRarity(bias)); SAVE.souls.push(s); s.__type='soul'; results.push(s);
+    const s = genSoul(gachaRarity(bias, godChance)); SAVE.souls.push(s); s.__type='soul'; results.push(s);
   } else if (what==='body'){
-    const b = rollBody(rollRarity(bias)); SAVE.bodies.push(b); b.__type='body'; results.push(b);
+    const b = rollBody(gachaRarity(bias, godChance)); SAVE.bodies.push(b); b.__type='body'; results.push(b);
   }
   saveGame(); renderHub();
   if (results.length) playGachaAnimation(results); else gachaResultCards(results);
