@@ -730,6 +730,12 @@ function spawnBoss(room){
     maxEndurance: 40 + 12*G.floor, endurance: 40 + 12*G.floor,
     manaRegen: 1 + G.floor*0.25, endRegen: 1.5 + G.floor*0.3,
   };
+  // archetype kit: identity, skills, movement spells — stable per boss
+  const kit = bossKitFor(b.id, G.floor);
+  m.arch = kit.arch; m.archLabel = kit.label; m.moveStyle = kit.style;
+  m.skills = kit.skills; m.moves = kit.moves; m.pending = []; m.dashT = 0; m.dashA = 0;
+  m.bossSeed = kit.seed;
+  m.speed = Math.round(m.speed * kit.speedMult);
   G.mobs.push(m);
   return m;
 }
@@ -1076,6 +1082,9 @@ function bossAI(b, dt, d, ang){
   const newPhase = hpFrac>.66?1:hpFrac>.33?2:3;
   if (newPhase!==b.phase){
     b.phase=newPhase; banner(b.name+' PHASE '+b.phase); b.patternT = 0;
+    // enrage: a weakening champion shortens every cooldown it owns
+    for (const s of b.skills||[]) s.t = Math.min(s.t, 1.2);
+    for (const mv of b.moves||[]) mv.t = Math.min(mv.t, 1);
     // life-threshold call: crossing into a new phase may raise a small, capped
     // burst of adds — this one is free, but never more than the room allows
     const cap = G.floor===1 ? 2 : 4;
@@ -1086,8 +1095,12 @@ function bossAI(b, dt, d, ang){
       addText(b.x, b.y-24, '!!', b.color, 14);
     }
   }
-  // slow chase
-  b.x += Math.cos(ang)*b.speed*dt; b.y += Math.sin(ang)*b.speed*dt;
+  // delayed telegraphed attacks (skyfall, eruptions) land here
+  for (const a of [...(b.pending||[])]){
+    a.t -= dt;
+    if (a.t<=0){ b.pending.splice(b.pending.indexOf(a),1); runBossPending(b, a); }
+  }
+  bossMovement(b, dt, d, ang);
   // contact damage (all players)
   if (d < b.r + 13 + 2){
     b.touchT = (b.touchT||0) - dt;
@@ -1100,36 +1113,167 @@ function bossAI(b, dt, d, ang){
       if (dist(b.x,b.y,p.x,p.y) < b.r + p.r + 2) applyPlayerDamage(b.dmg, 'phys', b);
     }
   }
-  b.patternT += dt;
-  b.atkCd -= dt;
-  if (b.patternT > (b.phase===1?2.2:b.phase===2?1.6:1.1)){
-    b.patternT = 0;
-    const roll = R.i(0,2);
-    if (roll===0){ // radial burst
-      const n = 10 + b.phase*4;
-      for (let i=0;i<n;i++){
-        const a = (i/n)*Math.PI*2 + b.wobble;
-        G.projectiles.push({ x:b.x, y:b.y, vx:Math.cos(a)*230, vy:Math.sin(a)*230, dmg:b.dmg*.8, type:'magic', color:'#ffd75a', size:9, pierce:0, hits:new Set(), from:'mob', life:3, magic:true, payload:{} });
-      }
-    } else if (roll===1){ // call its children — paid from the summoning reserves
-      const cap = G.floor===1 ? 2 : 4;
-      const n = Math.min(b.phase, 2, cap - addsAlive());
-      const endCost = 16*n, manaCost = 10*n;
-      // the first floor's champions never summon on a whim; deeper ones must
-      // have the reserves for it — a broke boss falls back to its slam
-      if (n > 0 && G.floor>1 && b.endurance >= endCost && b.mana >= manaCost){
-        b.endurance -= endCost; b.mana -= manaCost;
-        const pool = mobPoolFor(Math.max(10, G.room.depth));
-        for (let i=0;i<n;i++) spawnMob(G.room, MOBS_BY_ID[R.pick(pool)], false);
-        banner(b.name+' calls its children');
-        addText(b.x, b.y-24, '!!', b.color, 14);
-      } else {
-        bossSlam(b, p);
-      }
-    } else { // slam nova
-      bossSlam(b, p);
+  // archetype kit: every skill and movement spell ticks its own cooldown;
+  // weakening phases squeeze those cooldowns (1 / .85 / .7)
+  const cdMult = b.phase===1?1:b.phase===2?.85:.7;
+  for (const s of b.skills||[]){
+    s.t -= dt;
+    if (s.t<=0 && bossSkillReady(b, s.id, d, hpFrac)){
+      s.t = BOSS_SKILL_DEFS[s.id].cd * cdMult * R.f(.9,1.15);
+      bossCastSkill(b, s.id, p, d);
     }
   }
+  for (const mv of b.moves||[]){
+    mv.t -= dt;
+    if (mv.t<=0 && b.dashT<=0){
+      mv.t = BOSS_MOVE_DEFS[mv.id].cd * cdMult * R.f(.85,1.2);
+      bossUseMove(b, mv.id, p);
+    }
+  }
+}
+// movement personality: chasers run you down, nightblades weave, sorcerers
+// keep their distance, wardens hold ground and artillery backs away
+function bossMovement(b, dt, d, ang){
+  if (b.dashT > 0){
+    b.dashT -= dt;
+    b.x += Math.cos(b.dashA)*b.speed*4.2*dt;
+    b.y += Math.sin(b.dashA)*b.speed*4.2*dt;
+    if (R.chance(.6)) spawnParticles(b.x, b.y, b.color, 1);
+    return;
+  }
+  const spd = b.speed * (b.statuses.chill>0?.5:1);
+  let a = ang;
+  if (b.moveStyle==='zigzag') a += Math.sin(b.wobble*1.6)*.7;
+  else if (b.moveStyle==='kite'){
+    if (d < 200) a += Math.PI;
+    else if (d < 300) a += Math.PI/2;
+  } else if (b.moveStyle==='orbit'){
+    a += d > 240 ? .5 : -.5;
+  } else if (b.moveStyle==='still'){
+    if (d < 140) a += Math.PI;
+    else if (d <= 360) return;
+  }
+  b.x += Math.cos(a)*spd*dt;
+  b.y += Math.sin(a)*spd*dt;
+}
+function bossUseMove(b, id, p){
+  if (id==='dash' || id==='stomp'){
+    const away = b.moveStyle==='kite' && dist(b.x,b.y,p.x,p.y) < 260;
+    b.dashA = Math.atan2(p.y-b.y, p.x-b.x) + (away ? Math.PI : 0);
+    b.dashT = id==='stomp' ? .2 : .3;
+    if (id==='stomp') G.shake = Math.max(G.shake||0, 5);
+    bossSay(b, '—');
+  } else if (id==='blink'){
+    spawnParticles(b.x, b.y, b.color, 14);
+    const ba = R.f(0, Math.PI*2), bd = 110 + R.f(0,60);
+    b.x = clamp(p.x + Math.cos(ba)*bd, CV.wall+b.r, CV.w-CV.wall-b.r);
+    b.y = clamp(p.y + Math.sin(ba)*bd, CV.wall+b.r, CV.h-CV.wall-b.r);
+    spawnParticles(b.x, b.y, b.color, 14);
+    G.effects.push({ type:'ring', x:b.x, y:b.y, radius:b.r+8, t:0, dur:.35, color:b.color });
+    bossSay(b, String.fromCharCode(10022));
+  }
+}
+function bossSay(b, txt){ addText(b.x, b.y-b.r-14, txt, b.color, 12); }
+function bossSkillReady(b, id, d, hpFrac){
+  if (id==='nova' || id==='spikes') return d < 320;
+  if (id==='drain') return d < 250;
+  if (id==='heal') return hpFrac < 0.8;
+  if (id==='summon') return addsAlive() < (G.floor===1?2:4);
+  return true;
+}
+function bossCastSkill(b, id, p, d){
+  const col = b.color, dmg = b.dmg;
+  bossSay(b, BOSS_SKILL_DEFS[id].name.toUpperCase());
+  if (id==='nova'){ bossSlam(b, p); return; }
+  if (id==='ring'){
+    const n = 10 + G.floor*2 + (b.phase-1)*3;
+    for (let i=0;i<n;i++){
+      const a = (i/n)*Math.PI*2 + b.wobble*.3;
+      G.projectiles.push({ x:b.x, y:b.y, vx:Math.cos(a)*215, vy:Math.sin(a)*215, dmg:dmg*.75, type:'magic', color:col, size:8, pierce:0, hits:new Set(), from:'mob', life:3.2, magic:true, payload:{} });
+    }
+    G.effects.push({ type:'ring', x:b.x, y:b.y, radius:b.r+14, t:0, dur:.3, color:col });
+    return;
+  }
+  if (id==='fan'){
+    const base = Math.atan2(p.y-b.y, p.x-b.x);
+    for (let i=-2;i<=2;i++){
+      const a = base + i*.19;
+      G.projectiles.push({ x:b.x, y:b.y, vx:Math.cos(a)*300, vy:Math.sin(a)*300, dmg:dmg*.7, type:'magic', color:col, size:7, pierce:0, hits:new Set(), from:'mob', life:2.4, magic:true, payload:{} });
+    }
+    return;
+  }
+  if (id==='snipe'){
+    const base = Math.atan2(p.y-b.y, p.x-b.x);
+    G.projectiles.push({ x:b.x, y:b.y, vx:Math.cos(base)*520, vy:Math.sin(base)*520, dmg:dmg*1.5, type:'magic', color:'#fff2c0', size:12, pierce:0, hits:new Set(), from:'mob', life:2, magic:true, payload:{} });
+    G.effects.push({ type:'ring', x:b.x, y:b.y, radius:26, t:0, dur:.25, color:'#fff2c0' });
+    return;
+  }
+  if (id==='summon'){
+    const cap = G.floor===1 ? 2 : 4;
+    const n = Math.min(b.phase, 2, cap - addsAlive());
+    const endCost = 16*n, manaCost = 10*n;
+    if (n > 0 && G.floor>1 && b.endurance >= endCost && b.mana >= manaCost){
+      b.endurance -= endCost; b.mana -= manaCost;
+      const pool = mobPoolFor(Math.max(10, G.room.depth));
+      for (let i=0;i<n;i++) spawnMob(G.room, MOBS_BY_ID[R.pick(pool)], false);
+      banner(b.name+' calls its children');
+      addText(b.x, b.y-24, '!!', b.color, 14);
+    } else bossCastSkill(b, 'fan', p, d);
+    return;
+  }
+  if (id==='heal'){
+    const amt = Math.round(b.maxHp*.06);
+    b.hp = Math.min(b.maxHp, b.hp + amt);
+    for (const m of G.mobs){ if (!m.isBoss) m.hp = Math.min(m.maxHp, m.hp + Math.round(m.maxHp*.25)); }
+    G.effects.push({ type:'nova', x:b.x, y:b.y, radius:120, t:0, dur:.5, color:'#7dff9a' });
+    addText(b.x, b.y-b.r-24, '+'+amt, '#7dff9a', 13);
+    return;
+  }
+  if (id==='meteor'){
+    for (let i=0;i<2+(b.phase>1?1:0);i++){
+      const sx = p.x + R.f(-130,130), sy = p.y + R.f(-130,130);
+      bossTelegraph(b, { type:'strike', x:Math.round(sx), y:Math.round(sy), radius:70, delay:.9, dur:1.3, color:col });
+      b.pending.push({ t:.9, kind:'boom', x:sx, y:sy, r:70, dmg:dmg*1.25, type:'magic' });
+    }
+    return;
+  }
+  if (id==='spikes'){
+    bossTelegraph(b, { type:'strike', x:Math.round(b.x), y:Math.round(b.y), radius:200, delay:.75, dur:1.15, color:col });
+    b.pending.push({ t:.75, kind:'boom', x:b.x, y:b.y, r:200, dmg:dmg*1.2, type:'phys', shake:12 });
+    return;
+  }
+  if (id==='drain'){
+    G.effects.push({ type:'chain', pts:[{x:Math.round(b.x),y:Math.round(b.y)},{x:Math.round(p.x),y:Math.round(p.y)}], dur:.4, color:col });
+    if (dist(b.x,b.y,p.x,p.y) < 260 + p.r){
+      applyPlayerDamage(dmg*1.1, 'magic', b);
+      b.hp = Math.min(b.maxHp, b.hp + dmg*.6);
+      addText(b.x, b.y-b.r-24, '+'+Math.round(dmg*.6), '#7dff9a', 11);
+    }
+    for (const id2 in Net.guests){
+      const g = Net.guests[id2];
+      if (!g.dead && dist(b.x,b.y,g.x,g.y) < 260+17){
+        netSendTo(id2, { t:'dmg', amount:Math.round(dmg*1.1), type:'magic' });
+        b.hp = Math.min(b.maxHp, b.hp + dmg*.4);
+      }
+    }
+    return;
+  }
+}
+function bossTelegraph(b, e){
+  G.effects.push(Object.assign({ t:0 }, e));
+  if (Net.mode) netSend({ t:'fx', k:'fx', e:e });
+}
+function runBossPending(b, a){
+  if (a.kind!=='boom') return;
+  G.effects.push({ type:'nova', x:a.x, y:a.y, radius:a.r, t:0, dur:.45, color:b.color });
+  if (Net.mode) netSend({ t:'fx', k:'fx', e:{ type:'nova', x:Math.round(a.x), y:Math.round(a.y), radius:a.r, dur:.45, color:b.color } });
+  const p = G.player;
+  if (dist(a.x,a.y,p.x,p.y) < a.r + p.r) applyPlayerDamage(a.dmg, a.type, b);
+  for (const id in Net.guests){
+    const g = Net.guests[id];
+    if (!g.dead && dist(a.x,a.y,g.x,g.y) < a.r + 17) netSendTo(id, { t:'dmg', amount:Math.round(a.dmg), type:a.type });
+  }
+  if (a.shake) G.shake = Math.max(G.shake||0, a.shake);
 }
 // how many non-boss mobs are up right now (the boss's add cap reads this)
 function addsAlive(){
@@ -1137,6 +1281,7 @@ function addsAlive(){
 }
 function bossSlam(b, p){
   G.effects.push({ type:'nova', x:b.x, y:b.y, radius:170, t:0, dur:.5, color:'#ff5030' });
+  if (Net.mode) netSend({ t:'fx', k:'fx', e:{ type:'nova', x:Math.round(b.x), y:Math.round(b.y), radius:170, dur:.5, color:'#ff5030' } });
   if (dist(b.x,b.y,p.x,p.y) < 170+p.r) applyPlayerDamage(b.dmg*1.4, 'phys', b);
   for (const id in Net.guests){
     const g = Net.guests[id];
