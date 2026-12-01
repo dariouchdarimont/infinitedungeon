@@ -543,13 +543,14 @@ function refreshSlotCosts(){
     const d = G.slotEls[i]; if (!d) return;
     const c = d.querySelector('.cost');
     if (a.spell){
-      const def = SPELLS[a.spell];
-      c.textContent = def.cost.mana ? def.cost.mana+'m' : def.cost.endurance+'e';
+      let def = SPELLS[a.spell];
       if (a.boon && BOONS_BY_ID[a.boon]){
+        def = applyBoonToDef(def, a.boon);
         const b = BOONS_BY_ID[a.boon];
         const bl = '<br><span style="color:'+rarColor(b.rarity)+'">⟡ '+b.name+'</span><br><span style="color:#c8c0b0">'+b.desc+'</span>';
         attachTip2(d, spellTipHtml(def,false)+bl, spellTipHtml(def,true)+bl);
       } else attachSpellTip(d, def);
+      c.textContent = def.cost.mana ? def.cost.mana+'m' : def.cost.endurance+'e';
     } else c.textContent = '';
   });
 }
@@ -949,6 +950,7 @@ function renderCharSheet(){
         <span style="color:#8878aa;font-size:12px"> · Lv ${p.level} · ${arch.atk.kind} · <span style="color:${br.color}">${br.name}</span></span></div>
       <div style="font-size:11px;color:#9a92b5;margin-top:2px">Soul: <span style="color:${s?RARITIES[s.rarity].color:'#665a80'}">${s?s.name:'—'}</span>${s && (s.traits||[]).length ? ` <span style="color:#665a80">· traits: ${(s.traits||[]).map(t=>`<span class="cs-trait" data-trait="${t}" style="color:#c9a227;border-bottom:1px dotted #665a80;cursor:help">${(SOUL_TRAITS.find(x=>x.id===t)||{name:t}).name}</span>`).join(', ')}</span>`:''}</div>
       ${(b.effects||[]).length ? `<div style="font-size:11px;color:#9a92b5;margin-top:2px">Body effects: ${(b.effects||[]).map(id=>`<span class="cs-trait" data-trait="${id}" style="color:#8ab8d8;border-bottom:1px dotted #665a80;cursor:help">${(SOUL_TRAITS.find(x=>x.id===id)||{name:id}).name}</span>`).join(', ')}</div>`:''}
+      <div style="font-size:11px;color:#9a92b5;margin-top:2px">Attunement: ${(b.elements||[]).length ? (b.elements||[]).map(e=>`<span style="color:${ELEMENT_INFO[e].color};border-bottom:1px dotted #665a80" title="${ELEMENT_INFO[e].desc}">${ELEMENT_INFO[e].icon} ${ELEMENT_INFO[e].name}</span>`).join(' + ') : '<span style="color:#665a80">Elementless — every spell fits</span>'}</div>
     </div>
     <button id="cs-close" style="cursor:pointer;background:#2a2344;color:#ccc;border:1px solid #554a77;border-radius:6px;padding:4px 12px">✕ close</button>
   </div>`;
@@ -1005,13 +1007,19 @@ function renderCharSheet(){
     const d = document.createElement('div');
     d.style.cssText = 'display:flex;align-items:center;gap:10px;background:#1a1530;border:1px solid #332b52;border-radius:8px;padding:6px 10px;font-size:12px';
     if (a.spell){
-      const def = SPELLS[a.spell];
+      const rawDef = SPELLS[a.spell];
+      const def = (a.boon && BOONS_BY_ID[a.boon]) ? applyBoonToDef(rawDef, a.boon) : rawDef;
       const sr = RARITIES[def.rar||0];
       const cost = def.cost.mana ? def.cost.mana+' mana' : def.cost.endurance+' endurance';
       const from = a.bonus ? ' <span style="color:#c9a227;font-size:9px">(from item)</span>' : '';
+      const els = def.elements||[];
+      const elsHtml = els.length
+        ? els.map(e=>`<span style="color:${ELEMENT_INFO[e].color}" title="${ELEMENT_INFO[e].desc}">${ELEMENT_INFO[e].icon} ${ELEMENT_INFO[e].name}</span>`).join(' + ')
+        : '<span style="color:#665a80">Elementless</span>';
       d.innerHTML = `<span style="color:#8878aa;width:16px">${i+1}.</span>${rarNameHtml(def.rar||0, '<b>'+def.name+'</b>')}${from}`+
         `<span style="color:${sr.color};font-size:10px;letter-spacing:1px">${sr.name.toUpperCase()}</span>`+
-        `<span style="color:#69f">${cost}</span><span style="color:#8878aa">cd ${def.cd}s · scales ${def.scale}</span>`;
+        `<span style="color:#69f">${cost}</span><span style="color:#8878aa">cd ${def.cd}s · scales ${def.scale}</span>`+
+        `<span style="font-size:10px">${elsHtml}</span>`;
       const ic = document.createElement('canvas');
       ic.width = 52; ic.height = 52;
       ic.style.cssText = 'width:30px;height:30px;border:1px solid #332b52;border-radius:4px';
@@ -3072,20 +3080,25 @@ function spellTipHtml(def, shift){
     const p = G.player;
     const lvl = p ? p.level : 1;
     const swVal = p ? statOf(p, sw) : 0;
-    const hp = Math.round(md.hp*(1+lvl*.15) + swVal*18);
-    const dmg = Math.round(md.dmg*(1+lvl*.12) + swVal*3.2);
+    const sf = summonScaleFactor(def.rar);
+    const hp = Math.round((md.hp*(1+lvl*.15) + swVal*18*sf) * (def.minionHpMult||1));
+    const dmg = Math.round((md.dmg*(1+lvl*.12) + swVal*3.2*sf) * (def.minionDmgMult||1));
+    const atkInt = Math.round((md.atkInt||.8)/((def.minionAtkMult||1))*100)/100;
     const atkDesc = md.attack==='spell' ? 'casts '+(SPELLS[md.spell]?SPELLS[md.spell].name:'a spell')
       : md.attack==='ranged' ? 'ranged attacker' : 'melee attacker';
+    const hpF = (sf<1?' ×'+sf+' (spell rarity)':'')+((def.minionHpMult||1)!==1?' ×'+def.minionHpMult+' (boon)':'');
+    const dmgF = (sf<1?' ×'+sf+' (spell rarity)':'')+((def.minionDmgMult||1)!==1?' ×'+def.minionDmgMult+' (boon)':'');
+    const spdF = ((def.minionAtkMult||1)!==1?' (boon: ×'+def.minionAtkMult+' attack speed)':'');
     if (shift){
       bits.push('Summons ×'+(def.count||1)+' '+md.name+' ('+atkDesc+')');
-      bits.push('HP: '+md.hp+' base ×(1+lvl×0.15) + '+swVal+' '+STAT_LABEL[sw]+'×18 = <b>'+hp+'</b>');
-      bits.push('Damage: '+md.dmg+' base ×(1+lvl×0.12) + '+swVal+' '+STAT_LABEL[sw]+'×3.2 = <b>'+dmg+'</b>');
-      bits.push('Speed '+md.speed+' · attacks every '+(md.atkInt||.8)+'s · lasts '+md.life+'s — all fixed');
+      bits.push('HP: '+md.hp+' base ×(1+lvl×0.15) + '+swVal+' '+STAT_LABEL[sw]+'×18'+hpF+' = <b>'+hp+'</b>');
+      bits.push('Damage: '+md.dmg+' base ×(1+lvl×0.12) + '+swVal+' '+STAT_LABEL[sw]+'×3.2'+dmgF+' = <b>'+dmg+'</b>');
+      bits.push('Speed '+md.speed+' · attacks every '+atkInt+'s'+spdF+' · lasts '+md.life+'s');
       bits.push('Crit: '+(md.critWith==='crit' ? '= your Crit stat' : '5% (fixed)'));
       bits.push('Count never scales with stats (future altars may raise it)');
     } else {
       bits.push('Summons ×'+(def.count||1)+' '+md.name+' ('+atkDesc+')');
-      bits.push('HP '+hp+' · Damage '+dmg+' · attacks every '+(md.atkInt||.8)+'s · lasts '+md.life+'s');
+      bits.push('HP '+hp+' · Damage '+dmg+' · attacks every '+atkInt+'s'+spdF+' · lasts '+md.life+'s');
       bits.push('Crit '+(md.critWith==='crit' ? 'your crit' : '5%')+' · scales with your '+STAT_LABEL[sw]);
     }
   }
@@ -3997,25 +4010,68 @@ function showBoonChoice(){
   el.classList.remove('hidden');
 }
 
-/* ------------------- Boon HUD strip -------------------
-   Every boon a soul has taken this run shows as a chip at the top of the screen,
-   so you always know what your soul carries. Lives on the soul: survives body death. */
-function renderBoonHud(){
-  let el = document.getElementById('boon-hud');
+/* ------------------- Boon menu -------------------
+   A small counter button at the top of the screen; clicking it or pressing B
+   opens a panel listing every boon the soul has taken this run, with the effect
+   and the action slot the boon is tied to. Lives on the soul: survives body death. */
+function ensureBoonMenu(){
+  let btn = document.getElementById('boon-menu-btn');
+  if (!btn){
+    btn = document.createElement('div');
+    btn.id = 'boon-menu-btn';
+    btn.style.cssText = 'position:absolute;top:52px;left:50%;transform:translateX(-50%);z-index:31;'+
+      'pointer-events:auto;cursor:pointer;font-size:10px;letter-spacing:1px;color:#c9a227;'+
+      'background:rgba(11,9,22,.85);border:1px solid #554a77;border-radius:6px;padding:2px 9px;'+
+      'font-family:sans-serif;display:none;user-select:none';
+    btn.onclick = toggleBoonMenu;
+    document.getElementById('game').appendChild(btn);
+  }
+  let el = document.getElementById('boon-menu');
   if (!el){
     el = document.createElement('div');
-    el.id = 'boon-hud';
-    el.style.cssText = 'position:absolute;top:52px;left:50%;transform:translateX(-50%);z-index:30;'+
-      'pointer-events:none;display:flex;gap:6px;flex-wrap:wrap;justify-content:center;max-width:70%;font-family:sans-serif';
+    el.id = 'boon-menu';
+    el.classList.add('hidden');
+    el.style.cssText = 'position:absolute;top:76px;left:50%;transform:translateX(-50%);z-index:30;'+
+      'pointer-events:auto;width:330px;max-height:60%;overflow-y:auto;font-family:sans-serif;'+
+      'background:rgba(11,9,22,.95);border:1px solid #554a77;border-radius:10px;padding:10px 12px;'+
+      'color:#e8e0d0;font-size:11px;box-shadow:0 0 30px rgba(0,0,0,.8)';
     document.getElementById('game').appendChild(el);
   }
+  return { btn, el };
+}
+function toggleBoonMenu(){
+  const { el } = ensureBoonMenu();
+  if (el.classList.contains('hidden')){ renderBoonMenu(); el.classList.remove('hidden'); }
+  else el.classList.add('hidden');
+}
+function renderBoonMenu(){
+  const el = document.getElementById('boon-menu');
+  if (!el) return;
   const p = G.player;
   const boons = (p && p.soul && p.soul.boons) || [];
-  el.innerHTML = boons.map(b=>{
+  const used = new Set();
+  const rows = boons.map(b=>{
     const r = RARITIES[clamp(b.rarity||0,0,8)] || RARITIES[0];
-    return `<span style="font-size:10px;color:${r.color};background:rgba(11,9,22,.85);border:1px solid ${r.color};border-radius:6px;padding:2px 7px">⟡ ${b.name}</span>`;
+    let tie = b.kind==='spell' ? 'not socketed on any action yet' : 'soul passive — always active';
+    if (b.kind==='spell' && p){
+      const a = p.actions.find(a => a.spell && a.boon && BOONS_BY_ID[a.boon] && BOONS_BY_ID[a.boon].name===b.name && !used.has(a));
+      if (a){ used.add(a); tie = 'tied to '+SPELLS[a.spell].name+' (slot '+(p.actions.indexOf(a)+1)+')'; }
+    }
+    return '<div style="padding:7px 8px;margin:4px 0;background:#141024;border:1px solid #332b52;border-left:3px solid '+r.color+';border-radius:6px">'+
+      '<b style="color:'+r.color+'">⟡ '+b.name+'</b> <span style="color:'+r.color+';font-size:9px;letter-spacing:1px">'+r.name.toUpperCase()+'</span><br>'+
+      '<span style="color:#c8c0b0">'+(b.desc||'')+'</span><br>'+
+      '<span style="color:#8878aa;font-size:10px">'+tie+'</span></div>';
   }).join('');
-  el.style.display = boons.length ? 'flex' : 'none';
+  el.innerHTML = '<div style="font-size:10px;color:#c9a227;letter-spacing:2px;margin-bottom:4px">BOONS OF THIS RUN <span style="color:#665a80;letter-spacing:0">(B or click ⟡ Boons to close)</span></div>'+rows;
+}
+function renderBoonHud(){
+  const { btn, el } = ensureBoonMenu();
+  const p = G.player;
+  const boons = (p && p.soul && p.soul.boons) || [];
+  btn.textContent = '⟡ Boons '+boons.length;
+  btn.style.display = boons.length ? 'block' : 'none';
+  if (!boons.length) el.classList.add('hidden');
+  else if (!el.classList.contains('hidden')) renderBoonMenu();
 }
 
 /* ------------------- Gate Bazaar: the pre-boss shop ------------------- */

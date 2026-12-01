@@ -448,16 +448,20 @@ for (const id in SPELLS){
    Minions have their own HP pool and a lifetime (life, in seconds); they follow
    the player from room to room until they die or their time runs out. */
 const MINIONS = {
-  skel_minion:  { name:'Skeleton',     hp:264, dmg:54, speed:150, r:9,  color:'#d8d2c4', life:20, scaleWith:'intelligence', atkInt:.8 },
-  wolf_minion:  { name:'Spirit Wolf',  hp:216, dmg:66, speed:230, r:9,  color:'#8fa8c8', life:18, scaleWith:'endurance',   atkInt:.7 },
-  golem_minion: { name:'Golem',        hp:720, dmg:84, speed:90,  r:14, color:'#a08a68', life:24, scaleWith:'endurance',    atkInt:1.2 },
-  imp_minion:   { name:'Imp',          hp:168, dmg:60, speed:200, r:8,  color:'#ff7031', life:16, scaleWith:'intelligence', atkInt:1.5, attack:'spell',  spell:'fireball' },
-  bat_minion:   { name:'Bat',          hp:96,  dmg:30, speed:260, r:6,  color:'#6b5a7a', life:12, scaleWith:'intelligence', atkInt:.5 },
-  skel_archer:  { name:'Bone Archer',  hp:200, dmg:48, speed:160, r:9,  color:'#d8c8a8', life:22, scaleWith:'intelligence', atkInt:1.3, attack:'ranged', critWith:'crit' },
-  fen_wisp:     { name:'Marsh Wisp',   hp:150, dmg:55, speed:190, r:8,  color:'#7ad8a0', life:20, scaleWith:'intelligence', atkInt:1.4, attack:'spell',  spell:'iceshard' },
-  grave_brute:  { name:'Grave Brute',  hp:900, dmg:90, speed:85,  r:15, color:'#8a7a9a', life:26, scaleWith:'endurance',    atkInt:1.1 },
-  void_bat:     { name:'Voidling',     hp:120, dmg:40, speed:270, r:6,  color:'#6b4a9a', life:14, scaleWith:'intelligence', atkInt:.6,  attack:'spell',  spell:'shadowbolt' },
+  skel_minion:  { name:'Skeleton',     hp:150, dmg:30, speed:150, r:9,  color:'#d8d2c4', life:20, scaleWith:'intelligence', atkInt:.8 },
+  wolf_minion:  { name:'Spirit Wolf',  hp:125, dmg:38, speed:230, r:9,  color:'#8fa8c8', life:18, scaleWith:'endurance',   atkInt:.7 },
+  golem_minion: { name:'Golem',        hp:400, dmg:48, speed:90,  r:14, color:'#a08a68', life:24, scaleWith:'endurance',    atkInt:1.2 },
+  imp_minion:   { name:'Imp',          hp:95,  dmg:34, speed:200, r:8,  color:'#ff7031', life:16, scaleWith:'intelligence', atkInt:1.5, attack:'spell',  spell:'fireball' },
+  bat_minion:   { name:'Bat',          hp:55,  dmg:17, speed:260, r:6,  color:'#6b5a7a', life:12, scaleWith:'intelligence', atkInt:.5 },
+  skel_archer:  { name:'Bone Archer',  hp:115, dmg:27, speed:160, r:9,  color:'#d8c8a8', life:22, scaleWith:'intelligence', atkInt:1.3, attack:'ranged', critWith:'crit' },
+  fen_wisp:     { name:'Marsh Wisp',   hp:85,  dmg:31, speed:190, r:8,  color:'#7ad8a0', life:20, scaleWith:'intelligence', atkInt:1.4, attack:'spell',  spell:'iceshard' },
+  grave_brute:  { name:'Grave Brute',  hp:500, dmg:50, speed:85,  r:15, color:'#8a7a9a', life:26, scaleWith:'endurance',    atkInt:1.1 },
+  void_bat:     { name:'Voidling',     hp:70,  dmg:22, speed:270, r:6,  color:'#6b4a9a', life:14, scaleWith:'intelligence', atkInt:.6,  attack:'spell',  spell:'shadowbolt' },
 };
+/* stat-scaling strength of a summon spell by its rarity: low-rarity summon
+   spells scale less with the caster's stat, high rarity (4+) scales fully */
+const SUMMON_SCALE_BY_RARITY = [.7,.7,.75,.85,1,1];
+function summonScaleFactor(rar){ return SUMMON_SCALE_BY_RARITY[clamp(rar||0,0,5)]; }
 
 /* ------------------- Body archetypes (54) -------------------
    B(name, rarityFloor, atk, stats, growth, spells, color, desc)
@@ -710,7 +714,12 @@ function rollDiffGain(floor){
 /* difficulty score → enemy tier (1-20). Floor 1 ends around score 35 (tier ~2),
    floor 2 stacks up to ~120 (tier ~7), floor 3 to ~295 (tier ~17) — the cap is
    hit on floor 4, and deeper floors keep throwing tier-20 designs at you. */
-function diffTierFor(score){ return clamp(1 + Math.floor((score||0)/18), 1, 20); }
+function diffTierFor(score){
+  const s = score||0;
+  if (s < 4) return 0.2;
+  if (s < 9) return 0.5;
+  return clamp(1 + Math.floor(s/18), 1, 20);
+}
 /* distinct designs per tier: 100 at tier 1 … 5 at tier 20 */
 function enemyCountForTier(t){ return 105 - 5*t; }
 
@@ -924,6 +933,28 @@ function genEnemyCatalog(){
       }
     });
   }
+  [[0.2, .12, .16, 6], [0.5, .3, .36, 8]].forEach(([t, hpF, dmgF, need]) => {
+    const th = MOB_THEMES[0];
+    for (let i=0;i<need;i++){
+      const base = th.bases[i % th.bases.length];
+      const epi = th.epithets[Math.floor(i/th.bases.length) % th.epithets.length];
+      const role = MOB_ROLES[base.role];
+      const slug = base.n.toLowerCase().replace(/[^a-z0-9]+/g,'_');
+      const id = th.id+'_'+slug+'_'+t+'_'+i;
+      const size = (base.s||1) * th.size;
+      const hp = Math.max(6, Math.round(110 * hpF * role.hp * cf(.9,1.1)));
+      const dmg = Math.max(1, Math.round(30 * dmgF * role.dmg * cf(.9,1.1)));
+      const speed = Math.round(role.speed * 1.15 * cf(.9,1.1));
+      const r = Math.round(clamp(9*size, 6, 26)*10)/10;
+      const xp = t < 0.5 ? 2 : 3;
+      defs.push({ id, name: epi+' '+base.n, theme:th.id, themeName:th.name, themeDesc:th.desc,
+        diff:t, role:base.role, hp, dmg, speed, r, color:th.colors[i%th.colors.length],
+        behavior:role.behavior, magic:!!role.magic, resist:null, immune:null, special:null,
+        projSpeed: role.behavior==='shooter' ? 250+t*8 : null,
+        projColor: role.behavior==='shooter' ? th.colors[i%th.colors.length] : null,
+        xp, gold:[1,2], aura:false, desc: th.name+' \u00b7 difficulty '+t+' \u00b7 '+role.label });
+    }
+  });
   return defs;
 }
 const MOBS = genEnemyCatalog();

@@ -409,6 +409,7 @@ function bindInput(){
     const k = e.key.toLowerCase();
     if (k==='tab'){ e.preventDefault(); if (G.state==='playing'||G.state==='paused') toggleInventory(); return; }
     if (k==='c'){ if (G.state==='playing'||G.state==='paused') toggleCharSheet(); return; }
+    if (k==='b'){ if (G.state==='playing'||G.state==='paused') toggleBoonMenu(); return; }
     if (k==='escape'){ if (G.state==='playing') togglePause(); else if (G.state==='paused') togglePause(); return; }
     if (G.state!=='playing') return;
     G.keys[k] = true;
