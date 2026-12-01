@@ -352,7 +352,7 @@ for (const id in SPELLS){ const d = SPELLS[id]; if (!d.desc && SPELL_DESC[id]) d
    A spell's rarity is intrinsic: the more effect stats it has (burn, stun, pierce,
    summons, big raw power...), the rarer it is. Rarer spells also cost more.
    Scrolls inherit their spell's rarity, so rarity shows everywhere a spell does. */
-const SPELL_EFFECT_KEYS = ['burn','chill','stun','fear','curse','dot','hot','pierce','count','leech','buff','summon','invuln','execBonus','critBonus','novaStun','blinkDist','radius','duration','jumps','knock','wallDur','segs','selfHeal','healCloud','block','trail'];
+const SPELL_EFFECT_KEYS = ['burn','chill','stun','fear','curse','dot','hot','pierce','count','leech','buff','summon','invuln','execBonus','critBonus','critDmgAdd','novaStun','blinkDist','radius','duration','jumps','knock','wallDur','segs','selfHeal','healCloud','block','trail'];
 for (const id in SPELLS){
   const d = SPELLS[id];
   if (d.rar === undefined){
@@ -480,7 +480,7 @@ const BODIES = [];
 function B(name, atk, stats, growth, spells, color, desc, tags){
   BODIES.push({ name, atk, stats, growth, spells, color, desc, tags: tags||[] });
 }
-const st = (o) => Object.assign({hp:0,force:0,mana:0,intelligence:0,endurance:0,armor:0,magicArmor:0,crit:0,armorPen:0,magicPen:0,manaRegen:0,healthRegen:0,enduranceRegen:0,luck:0}, o);
+const st = (o) => Object.assign({hp:0,force:0,mana:0,intelligence:0,endurance:0,armor:0,magicArmor:0,crit:0,critDmg:0,armorPen:0,magicPen:0,manaRegen:0,healthRegen:0,enduranceRegen:0,luck:0}, o);
 const gr = (o) => st(o);
 
 B('Warrior',       {kind:'melee'}, st({hp:120,force:14,endurance:12,armor:8,crit:5,manaRegen:1,healthRegen:.5,enduranceRegen:6}), gr({hp:9,force:1.8,armor:.8,endurance:.5}), ['slash','shieldbash'], '#c88a4a', 'A honest blade and a thick skull.', ['phys']);
@@ -604,7 +604,7 @@ const SOUL_POINT_RANGES = [
   [3200,13000], // MOTHERFUCKER
   [8000,32000], // GODLY!!
 ];
-const ROLLABLE = STAT_KEYS.filter(k => !['hp','luck','speed','atkSpeed','range','scale','vampirism'].includes(k)); // hidden stats are NOT rolled normally: very rare
+const ROLLABLE = STAT_KEYS.filter(k => !['hp','luck','speed','atkSpeed','range','scale','vampirism','critDmg'].includes(k)); // hidden stats are NOT rolled normally: very rare
 const LAME_BODIES = ['Wretch'];
 for (const a of BODIES){
   a.xpMult = 0.9 + ((a.name.length*7) % 25)/100;             // 0.90 - 1.14 xp curve
@@ -757,15 +757,111 @@ function genScroll(luck){
   return { id: uid(), kind:'scroll', rarity: SPELLS[spell] ? (SPELLS[spell].rar||0) : 0, spell, name:'Spell Scroll' };
 }
 
-/* ------------------- Shrine relics: activatable charms with 1-5 uses ------------------- */
+/* ------------------- Shrine relics: activatable charms with 1-5 uses -------------------
+   Fifty activatable charms. Each declares its effect as one or more steps (eff):
+   steps touching the mobs (RELIC_MOB_ACTS in combat.js) are host-authoritative in
+   co-op, the rest apply to whoever activates the relic. */
 const RELICS = {
-  stopwatch: { name:'Zodiac Stopwatch', icon:'⌛', desc:'Freezes every enemy in the room for 5 seconds.' },
-  pyre:      { name:'Chamber Pyre',     icon:'🔥', desc:'A fire nova engulfs the entire arena, burning everything it touches.' },
-  colossus:  { name:'Colossus Idol',    icon:'🗿', desc:'Summons a gigantic stone ally that fights at your side for 45 seconds.' },
-  titanwall: { name:'Titan Tablet',     icon:'🧱', desc:'Raises a colossal wall that splits the arena in two for 12 seconds.' },
-  veil:      { name:'Phantom Veil',     icon:'👻', desc:'You become untouchable for 4 seconds.' },
-  storm:     { name:'Storm Sigil',      icon:'⚡', desc:'Lightning strikes every enemy in the room.' },
-  chalice:   { name:'Silver Chalice',   icon:'🏆', desc:'Fully restores your health, mana and endurance.' },
+  stopwatch:  { name:'Zodiac Stopwatch',   icon:'⌛', desc:'Freezes every enemy in the room for 5 seconds.',
+    eff:[{ act:'stunAll', t:5, ring:520, color:'#8ad8e8', txt:'TIME STOPS' }] },
+  pyre:       { name:'Chamber Pyre',       icon:'🔥', desc:'A fire nova engulfs the entire arena, burning everything it touches.',
+    eff:[{ act:'dmgAll', burn:4, ring:560, shake:10, color:'#ff7031' }] },
+  colossus:   { name:'Colossus Idol',      icon:'🗿', desc:'Summons a gigantic stone ally that fights at your side for 1-3 minutes.',
+    eff:[{ act:'colossus' }] },
+  titanwall:  { name:'Titan Tablet',       icon:'🧱', desc:'Raises a colossal wall that splits the arena in two for 12 seconds.',
+    eff:[{ act:'wall', dir:'v', life:12, block:true, color:'#a08a68' }] },
+  veil:       { name:'Phantom Veil',       icon:'👻', desc:'You become untouchable for 4 seconds.',
+    eff:[{ act:'invuln', t:4, color:'#b8a8e8', txt:'UNTOUCHABLE' }] },
+  storm:      { name:'Storm Sigil',        icon:'⚡', desc:'Lightning strikes every enemy in the room.',
+    eff:[{ act:'storm', color:'#e8e86a' }] },
+  chalice:    { name:'Silver Chalice',     icon:'🏆', desc:'Fully restores your health, mana and endurance.',
+    eff:[{ act:'restore', hp:1, mana:1, end:1, color:'#7fd4a8', txt:'RENEWED' }] },
+  frostheart: { name:'Heart of Winter',    icon:'❄️', desc:'A wave of killing frost chills every enemy for 4 seconds.',
+    eff:[{ act:'dmgAll', chill:4, color:'#7ad8ff', ring:560 }] },
+  quake:      { name:'Quake Totem',        icon:'🌋', desc:'The floor erupts: every enemy is hurled away and battered.',
+    eff:[{ act:'knock', dist:170, dmg:true, color:'#c88a4a' }] },
+  banshee:    { name:'Banshee Wail',       icon:'😱', desc:'A dreadful scream fills the arena; every enemy flees for 3 seconds.',
+    eff:[{ act:'dmgAll', fear:3, dmgMult:.5, color:'#b8a8e8' }] },
+  hexcloth:   { name:'Witch’s Hexcloth',   icon:'🕯️', desc:'Curses every enemy: they deal 30% less damage for 4 seconds.',
+    eff:[{ act:'dmgAll', curse:4, dmgMult:.3, color:'#c878ff' }] },
+  plague:     { name:'Plague Jar',         icon:'☠️', desc:'Shatters into miasma that poisons every enemy for 4 seconds.',
+    eff:[{ act:'dmgAll', dot:12, dotDur:4, dmgMult:.3, color:'#8fd86a' }] },
+  gale:       { name:'Gale Horn',          icon:'🌪️', desc:'A hurricane gust hurls every enemy across the arena.',
+    eff:[{ act:'knock', dist:260, dmg:false, color:'#9ad8e8' }] },
+  sunburst:   { name:'Sunburst Lens',      icon:'☀️', desc:'Focused sunlight scorches the entire arena.',
+    eff:[{ act:'dmgAll', dmgMult:1.4, shake:8, color:'#fff2b0' }] },
+  moonveil:   { name:'Moonlight Aegis',    icon:'🌙', desc:'Untouchable for 2.5 seconds, and moonlight mends 30% of your health.',
+    eff:[{ act:'invuln', t:2.5, color:'#c8d8ff' }, { act:'restore', hp:.3, color:'#c8d8ff' }] },
+  hearth:     { name:'Traveler’s Hearth',  icon:'🏕️', desc:'The warmth of a distant home restores 60% of your health.',
+    eff:[{ act:'restore', hp:.6, color:'#e8a86a' }] },
+  spring:     { name:'Crystal Spring',     icon:'💧', desc:'Living water refills your mana completely.',
+    eff:[{ act:'restore', mana:1, color:'#5a8fd8' }] },
+  feast:      { name:'Goblin Feast',       icon:'🍗', desc:'A phantom banquet: endurance fully restored, 30% health back.',
+    eff:[{ act:'restore', end:1, hp:.3, color:'#c8d86a' }] },
+  chrono:     { name:'Chrono Glass',       icon:'⏳', desc:'Time bends around you: +30% movement speed for 8 seconds.',
+    eff:[{ act:'buff', buffs:[{ b:'haste', t:8, a:.3 }], color:'#ffe95a' }] },
+  bloodfang:  { name:'Bloodfang Idol',     icon:'🐺', desc:'Bestial fury: +30% Force for 8 seconds.',
+    eff:[{ act:'buff', buffs:[{ b:'rage', t:8, a:.3 }], color:'#d85a5a' }] },
+  bulwark:    { name:'Bulwark Rune',       icon:'🛡️', desc:'Stone-skin: +30% Armor for 8 seconds.',
+    eff:[{ act:'buff', buffs:[{ b:'stoneskin', t:8, a:.3 }], color:'#8a9ab8' }] },
+  aegis:      { name:'High Aegis',         icon:'✨', desc:'A holy ward: +30% Armor and Magic Armor for 8 seconds.',
+    eff:[{ act:'buff', buffs:[{ b:'blessing', t:8, a:.3 }], color:'#fff2b0' }] },
+  drum:       { name:'Drum of Tempo',      icon:'🥁', desc:'A warbeat: +30% speed for 5 seconds, endurance fully restored.',
+    eff:[{ act:'buff', buffs:[{ b:'haste', t:5, a:.3 }], end:1, color:'#e8c04a' }] },
+  wolfpack:   { name:'Wolf Pack Totem',    icon:'🐾', desc:'Two spirit wolves fight beside you for 30 seconds.',
+    eff:[{ act:'summon', key:'wolf_minion', n:2, life:30, hpMult:2.2, dmgMult:2, color:'#8fa8c8' }] },
+  voidswarm:  { name:'Voidling Swarm',     icon:'🕸️', desc:'Three voidlings slip out of the shard and hunt for 25 seconds.',
+    eff:[{ act:'summon', key:'void_bat', n:3, life:25, hpMult:2, dmgMult:2, color:'#6b4a9a' }] },
+  trumpet:    { name:'Bone Trumpet',       icon:'🎺', desc:'Two skeleton archers rise from the ground and fight for 30 seconds.',
+    eff:[{ act:'summon', key:'skel_archer', n:2, life:30, hpMult:2.2, dmgMult:2, color:'#d8c8a8' }] },
+  golemcore:  { name:'Golem Core',         icon:'🪨', desc:'A mighty golem rises to guard you for 60 seconds.',
+    eff:[{ act:'summon', key:'golem_minion', n:1, life:60, hpMult:3, dmgMult:2.2, r:26, color:'#a08a68' }] },
+  comet:      { name:'Falling Comet',      icon:'☄️', desc:'A comet levels the arena and stuns everything for 1 second.',
+    eff:[{ act:'dmgAll', dmgMult:1.8, stun:1, shake:12, color:'#ffb04a' }] },
+  voidwell:   { name:'Void Well',          icon:'🕳️', desc:'Tears the void open: every enemy loses 25% of its maximum health.',
+    eff:[{ act:'execute', pct:.25, color:'#d84aff' }] },
+  guillotine: { name:'Phantom Guillotine', icon:'⚔️', desc:'Executes the wounded: 40% max health to anything below half.',
+    eff:[{ act:'execute', pct:.4, belowHalf:true, color:'#ff3355' }] },
+  earthsplit: { name:'Earthsplitter',      icon:'🌍', desc:'A fissure crosses the arena, walling it in half for 10 seconds.',
+    eff:[{ act:'wall', dir:'h', life:10, block:true, color:'#a08a68' }] },
+  labyrinth:  { name:'Labyrinth Stone',    icon:'🧩', desc:'Twin walls rise, carving the arena into three lanes for 10 seconds.',
+    eff:[{ act:'wall', dir:'two', life:10, block:true, color:'#8a7a9a' }] },
+  mirror:     { name:'Mirror Shard',       icon:'🪞', desc:'Untouchable for 1.5 seconds, then the shard explodes around you.',
+    eff:[{ act:'invuln', t:1.5, color:'#b8e8e8' }, { act:'novaAround', radius:280, dmgMult:1.2, color:'#b8e8e8' }] },
+  beacon:     { name:'Warden’s Beacon',    icon:'🚨', desc:'A piercing light stuns every enemy for 2 seconds.',
+    eff:[{ act:'stunAll', t:2, ring:480, color:'#ffe95a' }, { act:'dmgAll', dmgMult:.4, color:'#ffe95a' }] },
+  warhorn:    { name:'War Horn',           icon:'📢', desc:'Your force swells (+25% for 6s) and enemies are thrown back.',
+    eff:[{ act:'buff', buffs:[{ b:'rage', t:6, a:.25 }] }, { act:'knock', dist:110, dmg:false, color:'#c88a4a' }] },
+  sanguine:   { name:'Sanguine Cup',       icon:'🩸', desc:'Drinks deep: restores 50% of your health.',
+    eff:[{ act:'restore', hp:.5, color:'#d85a6a' }] },
+  phoenix:    { name:'Phoenix Ash',        icon:'🕊️', desc:'Flames scour the arena while the ash mends 40% of your health.',
+    eff:[{ act:'dmgAll', burn:3, color:'#ff9a4a' }, { act:'restore', hp:.4, color:'#ff9a4a' }] },
+  glacier:    { name:'Glacier Seed',       icon:'🧊', desc:'Plants a glacier: every enemy is chilled for 6 seconds.',
+    eff:[{ act:'statusAll', chill:6, color:'#7ad8ff', ring:560 }] },
+  bramble:    { name:'Bramble Crown',      icon:'🌵', desc:'Thorns erupt beneath every enemy, wounding and slowing them.',
+    eff:[{ act:'dmgAll', dmgMult:.6, chill:2, color:'#8fd86a' }] },
+  lamp:       { name:'Ember Lamp',         icon:'🪔', desc:'Sets every enemy ablaze for 6 seconds.',
+    eff:[{ act:'statusAll', burn:6, color:'#ff7031', ring:560 }] },
+  cyclone:    { name:'Twin Cyclone',       icon:'💠', desc:'Two cyclones sweep the arena, tossing and chilling enemies.',
+    eff:[{ act:'knock', dist:150, dmg:false, color:'#9ad8e8' }, { act:'statusAll', chill:2, color:'#7ad8ff' }] },
+  starfall:   { name:'Starfall Chart',     icon:'⭐', desc:'Stars fall on every enemy in the room.',
+    eff:[{ act:'storm', dmgMult:1.3, color:'#fff2b0' }] },
+  eclipse:    { name:'Eclipse Seal',       icon:'🌑', desc:'Untouchable for 3 seconds while every enemy cowers in fear for 2.',
+    eff:[{ act:'invuln', t:3, color:'#6b5a7a' }, { act:'statusAll', fear:2, color:'#6b5a7a' }] },
+  ledger:     { name:'Bandit’s Ledger',    icon:'💰', desc:'A settled debt: a pouch of gold rains into your purse.',
+    eff:[{ act:'gold', base:40, scale:.06 }] },
+  anchor:     { name:'Kraken Anchor',      icon:'⚓', desc:'The anchor drops: every enemy is stunned for 3 seconds and dragged.',
+    eff:[{ act:'stunAll', t:3, ring:480, color:'#5a8fd8' }, { act:'knock', dist:90, dmg:false, color:'#5a8fd8' }] },
+  crown:      { name:'Tyrant’s Crown',     icon:'👑', desc:'Commanding presence: +25% Force and +25% speed for 6 seconds.',
+    eff:[{ act:'buff', buffs:[{ b:'rage', t:6, a:.25 }, { b:'haste', t:6, a:.25 }], color:'#e8c04a' }] },
+  fairy:      { name:'Fairy Dust',         icon:'🧚', desc:'You shimmer with otherworldly speed for 10 seconds.',
+    eff:[{ act:'buff', buffs:[{ b:'haste', t:10, a:.35 }], color:'#ffb0d8' }] },
+  powder:     { name:'Powder Keg',         icon:'🧨', desc:'A deafening blast ravages the entire arena.',
+    eff:[{ act:'dmgAll', dmgMult:1.6, shake:12, color:'#ff8a4a' }] },
+  toadstool:  { name:'Spore Crown',        icon:'🍄', desc:'Toxic spores poison (8/s for 4s) and chill every enemy.',
+    eff:[{ act:'dmgAll', dot:8, dotDur:4, chill:2, dmgMult:.4, color:'#a8d86a' }] },
+  tome:       { name:'Grimoire of Echoes', icon:'📕', desc:'Restores all mana and lashes every enemy with arcane force.',
+    eff:[{ act:'restore', mana:1 }, { act:'dmgAll', dmgMult:.8, color:'#8ad8ff' }] },
 };
 function genRelic(rarIdx){
   const key = R.pick(Object.keys(RELICS));
@@ -773,7 +869,6 @@ function genRelic(rarIdx){
   const d = RELICS[key];
   return { id: uid(), kind:'relic', relic:key, rarity:rarIdx, uses, name:d.name };
 }
-
 /* ============================================================
    MOBS — difficulty score, thematic categories, enemy catalog
    ============================================================
@@ -1307,6 +1402,7 @@ const SPELL_BOON_MODS = [
   { key:'jump',   pre:'Arcing',         kinds:['projectile','chain'], ev:1,  bv:2,  m:'jumpsAdd',      d:v=>'Bounces +'+v },
   { key:'speed',  pre:'Accelerated',    kinds:['projectile','drain'], ev:1.4, bv:2, m:'projSpeedMult', d:v=>'Projectile speed ×'+v },
   { key:'crit',   pre:'Sundering',      kinds:['projectile','drain','chain'], ev:10, bv:22, m:'critAdd',       d:v=>'+'+v+'% crit chance (grants crit)' },
+  { key:'critdmg', pre:'Cruel',         kinds:['melee','projectile','strike','chain','nova','drain','mine'], ev:.04, bv:.1, m:'critDmgAdd', d:v=>'+'+Math.round(v*100)+'% crit damage (grants crit)' },
   { key:'mncount',pre:'Legion',         kinds:['summon'], ev:0, bv:1, m:'countAdd',       d:v=>'Summons +'+v+' extra unit' },
   { key:'mndmg',  pre:'Bloodlust Pact', kinds:['summon'], ev:1.35, bv:1.8,  m:'minionDmgMult', d:v=>'Minion damage ×'+v },
   { key:'mnhp',   pre:'Stout Pact',     kinds:['summon'], ev:1.4,  bv:2,    m:'minionHpMult',  d:v=>'Minion HP ×'+v },

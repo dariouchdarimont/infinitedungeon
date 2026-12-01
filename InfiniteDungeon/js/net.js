@@ -170,7 +170,7 @@ function netHostData(peerId, d){
   else if (d.t==='shrinePick'){ applyShrineCard(d.card); }
   else if (d.t==='fountain'){
     const p = G.player;
-    if (p && p.alive && !p.downed){ p.hp = p.stats.hp; p.mana = p.stats.mana; p.endurance = p.stats.endurance; banner('Rest Sanctuary — fully restored'); }
+    if (p && p.alive && !p.downed){ p.hp = p.stats.hp; p.mana = p.stats.mana; p.endurance = p.stats.endurance; banner('Rest Sanctuary — fully restored'); sanctuaryCritBlessing(p); }
   }
   else if (d.t==='lvl'){
     if (d.on){
@@ -397,7 +397,7 @@ function netGuestData(d){
   else if (d.t==='shrine'){ applyShrineCard(d.card); }
   else if (d.t==='fountain'){
     const p = G.player;
-    if (p && p.alive && !p.downed){ p.hp = p.stats.hp; p.mana = p.stats.mana; p.endurance = p.stats.endurance; banner('Rest Sanctuary — fully restored'); }
+    if (p && p.alive && !p.downed){ p.hp = p.stats.hp; p.mana = p.stats.mana; p.endurance = p.stats.endurance; banner('Rest Sanctuary — fully restored'); sanctuaryCritBlessing(p); }
   }
   else if (d.t==='fx'){ netFxMirror(d); }
   else if (d.t==='dead'){
@@ -619,6 +619,7 @@ function updateCombatGuest(dt){
       G.guestFountainUsed = true;
       p.hp = p.stats.hp; p.mana = p.stats.mana; p.endurance = p.stats.endurance;
       banner('Rest Sanctuary — fully restored');
+      sanctuaryCritBlessing(p);
       netSend({ t:'fountain' }); // the sanctuary restores the whole party
     }
     if (G.viewFeats.chest && !G.viewFeats.chest.opened && dist(p.x,p.y,480,320) < 40) netSend({ t:'chest' });

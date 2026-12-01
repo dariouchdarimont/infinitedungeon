@@ -102,6 +102,7 @@ const SVG_STAT_ICONS = {
   armor:'<path fill="#8a9ab8" d="M12 2 4 5v6c0 5 3.4 9.4 8 11 4.6-1.6 8-6 8-11V5l-8-3z"/>',
   magicArmor:'<path fill="#b08ae8" d="M12 2 4 5v6c0 5 3.4 9.4 8 11 4.6-1.6 8-6 8-11V5l-8-3z"/><path fill="#fff" d="m12 7 1.2 2.5 2.8.4-2 2 .5 2.8L12 13.4l-2.5 1.3.5-2.8-2-2 2.8-.4L12 7z"/>',
   crit:'<circle cx="12" cy="12" r="6.5" fill="none" stroke="#ff8a5a" stroke-width="2"/><path stroke="#ff8a5a" stroke-width="2" stroke-linecap="round" d="M12 2.5v4M12 17.5v4M2.5 12h4M17.5 12h4"/><circle cx="12" cy="12" r="1.8" fill="#ff8a5a"/>',
+  critDmg:'<circle cx="12" cy="12" r="6.5" fill="none" stroke="#e8c04a" stroke-width="2"/><path stroke="#e8c04a" stroke-width="2" stroke-linecap="round" d="M12 2.5v4M12 17.5v4M2.5 12h4M17.5 12h4"/><circle cx="12" cy="12" r="1.8" fill="#e8c04a"/>',
   armorPen:'<path fill="#d8b06a" d="M10.5 3 4 5.8v5.4c0 4.6 2.6 8.7 6.5 10.2V3z"/><path fill="#d8b06a" opacity=".45" d="M13 3.2 12 9l2.5 1.5L11 13l1 8c4-1.6 7-5.7 7-10.3V5.5L13 3.2z"/><path fill="#d8b06a" d="m13.5 15.5 7-7v3.6h-3.4v3.4h-3.6z"/>',
   magicPen:'<path fill="#c88ae8" d="m3 21 11-11 1.5 1.5L4.5 22.5 3 21z"/><path fill="#c88ae8" d="m17 2.5 1 2.3 2.3 1-2.3 1-1 2.2-1-2.2-2.3-1 2.3-1 1-2.3z"/><path fill="#c88ae8" d="m20.5 10 .6 1.4 1.4.6-1.4.6-.6 1.4-.6-1.4-1.4-.6 1.4-.6.6-1.4z"/>',
   manaRegen:'<path fill="#5a8fd8" opacity=".8" d="M12 2.5C8.5 7.5 6 11 6 14.5a6 6 0 0 0 12 0C18 11 15.5 7.5 12 2.5z"/><path fill="#fff" d="M11.2 10.5h1.6v2.2H15v1.6h-2.2v2.2h-1.6v-2.2H9v-1.6h2.2v-2.2z"/>',
@@ -149,8 +150,8 @@ function statBars(stats, base, fate){
   // plain stat row: icon + label ... value (no bar)
   const numRow = k => {
     const v = stats[k]||0;
-    const main = (k==='armorPen'||k==='magicPen') ? fmt(penEff(v))+'%' : fmt(v)+(k==='crit'?'%':'');
-    return `<div class="sb-row" data-stat="${k}" style="padding:0 2px">`+
+    const main = (k==='armorPen'||k==='magicPen') ? fmt(penEff(v))+'%' : k==='critDmg' ? Math.round((0.5+v)*100)+'%' : fmt(v)+(k==='crit'?'%':'');
+    return `<div class="sb-row" data-stat="${k}" data-v="${v}" style="padding:0 2px">`+
       `<span class="sb-l" style="width:auto;flex:1;text-align:left"><span class="sb-ic">${STAT_ICONS[k]||''}</span> ${STAT_LABEL[k]}${star(k)}</span>`+
       `<span class="sb-v" style="width:auto;color:${v?'#e8e0d0':'#55506a'}">${main}${eqTag(k)}${fateTag(k)}${baseTag(k)}</span></div>`;
   };
@@ -162,7 +163,7 @@ function statBars(stats, base, fate){
   html += poolRow('endurance','enduranceRegen',20,'#c9a227');
   html += '<div style="font-size:9px;color:#665a80;letter-spacing:1px;margin:4px 0 2px">OFFENSE & DEFENSE</div>';
   for (const k of ['force','intelligence','armor','magicArmor','crit','armorPen','magicPen']) html += numRow(k);
-  const hiddenStats = ['luck','speed','atkSpeed','range','scale','vampirism'];
+  const hiddenStats = ['luck','speed','atkSpeed','range','scale','vampirism','critDmg'];
   const hiddenOwned = hiddenStats.filter(k=>(stats[k]||0));
   html += `<details class="sb-hidden"><summary>Hidden characteristics ✦${hiddenOwned.length?' ('+hiddenOwned.length+')':''}</summary>`;
   for (const k of hiddenStats) html += numRow(k);
@@ -175,7 +176,8 @@ const STAT_DESC = {
   intelligence:'Boosts spell damage and how strongly spells scale with your stats.',
   armor:'Reduces physical damage taken.',
   magicArmor:'Reduces magic damage taken.',
-  crit:'Chance to strike for critical bonus damage.',
+  crit:'Chance to strike for critical bonus damage. Caps at 100% — beyond it each point converts into critical damage.',
+  critDmg:'Critical strikes deal 100% + this bonus of normal damage. Base 50%; Rest Sanctuaries and Cruel boons raise it.',
   armorPen:'Pierces enemy Armor on a curve: the more you have, the less each point adds — it never reaches 100%.',
   magicPen:'Pierces enemy Magic Armor on a curve: the more you have, the less each point adds — it never reaches 100%.',
   luck:'Better loot: rarity rolls, drop chance and richer spell scrolls.',
@@ -193,6 +195,7 @@ const STAT_TIPS = {
   range:'<b style="color:#e8c04a">Range</b> — a hidden characteristic. Each point extends your melee reach, spell radii, dashes and blinks by 1%. Very rare.',
   scale:'<b style="color:#e8c04a">Scale</b> — a hidden characteristic. Each point makes your spells\' stat scaling 1% stronger. Very rare.',
   vampirism:'<b style="color:#e8c04a">Vampirism</b> — a hidden characteristic. Each point heals you for 1% of the damage you deal. Very rare.',
+  critDmg:'<b style="color:#e8c04a">Crit Dmg</b> — a hidden characteristic. Critical strikes deal 150% damage at base; this raises the multiplier. Rest Sanctuaries and Cruel boons grant it.',
 };
 function attachStatTips(container){
   if (!container) return;
@@ -204,6 +207,10 @@ function attachStatTips(container){
     if (k==='armorPen'||k==='magicPen'){
       const v = parseFloat(row.dataset.v)||0;
       extra = '<br><span style="color:#9a92b8">Real total: '+(Math.round(v*10)/10)+' → effective '+(Math.round(penEff(v)*10)/10)+'%</span>';
+    }
+    if (k==='crit' && (parseFloat(row.dataset.v)||0) > 100){
+      const v = parseFloat(row.dataset.v);
+      extra = '<br><span style="color:#9a92b8">Real total: '+v+'% → capped at 100%, overflow +'+(Math.round(critOverflowBonus(v)*1000)/10)+'% crit damage</span>';
     }
     attachTip(row, `<b style="color:#e8c04a">${STAT_LABEL[k]||k}</b><br><span style="color:#c8c0b0">${desc}</span>${extra}`);
   });
@@ -851,6 +858,7 @@ function updateInspect(){
 
 /* ------------------- Inventory ------------------- */
 function renderInventory(){
+  updateRelicBar();
   const p = G.player;
   const eq = document.getElementById('equip-slots');
   eq.innerHTML = '';
@@ -959,7 +967,32 @@ function toggleBackpackBig(){
   if (el && !el.classList.contains('hidden')) el.classList.add('hidden');
   else openBackpackBig();
 }
+/* bottom-right quick-activate bar: one slot per owned relic */
+function updateRelicBar(){
+  let bar = document.getElementById('relic-bar');
+  if (!bar){
+    bar = document.createElement('div');
+    bar.id = 'relic-bar';
+    const game = document.getElementById('game');
+    if (game) game.appendChild(bar);
+  }
+  if (!bar) return;
+  const relics = (G.inventory||[]).filter(it=>it.kind==='relic');
+  if (!relics.length){ bar.classList.add('hidden'); bar.innerHTML = ''; return; }
+  bar.classList.remove('hidden');
+  bar.innerHTML = '';
+  for (const it of relics){
+    const d = document.createElement('div');
+    d.className = 'relic-slot';
+    const rel = RELICS[it.relic]||{};
+    d.innerHTML = `<span class="rl-ic">${rel.icon||'⚱'}</span><span class="rl-uses">${it.uses}</span>`;
+    attachTip(d, ()=>itemTipHtml(it));
+    d.onclick = ()=>activateRelic(it);
+    bar.appendChild(d);
+  }
+}
 function refreshBackpackBig(){
+  updateRelicBar();
   const el = document.getElementById('backpack-big');
   if (el && !el.classList.contains('hidden')) openBackpackBig();
 }
@@ -3437,7 +3470,7 @@ const EFFECT_EXPLAIN = {
   selfHeal: 'Also heals you when it hits',
   healCloud: 'Standing inside regenerates your health',
   leech: 'Heals you for a share of the damage dealt',
-  crit: 'Can crit: rolls your Crit stat for double damage',
+  crit: 'Can crit: rolls your Crit stat for critical damage (1.5× at base)',
   rage: 'Rage buff: +30% Force while active',
   blessing: 'Blessing buff: +30% Armor & Magic Armor',
   stoneskin: 'Stoneskin buff: +30% Armor',

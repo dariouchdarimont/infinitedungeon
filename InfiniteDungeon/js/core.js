@@ -49,10 +49,10 @@ function saveGame(){
 // The 13 core stats
 /* bodies are drawn this much larger than their collision radius (mobs, player, minions) */
 const ENT_SCALE = 1.3;
-const STAT_KEYS = ['hp','force','mana','intelligence','endurance','armor','magicArmor','crit','armorPen','magicPen','manaRegen','healthRegen','enduranceRegen','luck','speed','atkSpeed','range','scale','vampirism'];
+const STAT_KEYS = ['hp','force','mana','intelligence','endurance','armor','magicArmor','crit','critDmg','armorPen','magicPen','manaRegen','healthRegen','enduranceRegen','luck','speed','atkSpeed','range','scale','vampirism'];
 const STAT_LABEL = {
   hp:'HP', force:'Force', mana:'Mana', intelligence:'Intelligence', endurance:'Endurance',
-  armor:'Armor', magicArmor:'Magic Armor', crit:'Crit %', armorPen:'Armor Pen %', magicPen:'Magic Pen %',
+  armor:'Armor', magicArmor:'Magic Armor', crit:'Crit %', critDmg:'Crit Dmg', armorPen:'Armor Pen %', magicPen:'Magic Pen %',
   manaRegen:'Mana Regen', healthRegen:'HP Regen', enduranceRegen:'Endurance Regen', luck:'Luck',
   speed:'Speed', atkSpeed:'Attack Speed', range:'Range', scale:'Scale', vampirism:'Vampirism',
 };
@@ -78,6 +78,15 @@ function computeStats(bodyInst, soul, level){
    saved soul — the character sheet lists them as their own "fate" tag. */
 function addRunBonus(p, k, amt){
   if (!p.runBonus) p.runBonus = {};
-  p.runBonus[k] = Math.round(((p.runBonus[k]||0)+amt)*10)/10;
+  const prec = k==='critDmg' ? 1000 : 10; // crit damage moves in small steps
+  p.runBonus[k] = Math.round(((p.runBonus[k]||0)+amt)*prec)/prec;
   if (!p.runBonus[k]) delete p.runBonus[k];
+}
+/* the Rest Sanctuary also teaches the soul where to strike: a small permanent
+   (run-scoped) critical damage blessing that grows with the dungeon's difficulty */
+function sanctuaryCritBlessing(p){
+  const amt = Math.round((0.01 + Math.min(0.04, (G.diffScore||0)*0.00002))*1000)/1000;
+  p.stats.critDmg = (p.stats.critDmg||0) + amt;
+  addRunBonus(p, 'critDmg', amt);
+  toast('Sanctuary blessing: +'+(Math.round(amt*1000)/10)+'% crit damage', 'good');
 }
