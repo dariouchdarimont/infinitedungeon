@@ -548,7 +548,7 @@ function refreshSlotCosts(){
         def = applyBoonToDef(def, a.boon);
         const b = BOONS_BY_ID[a.boon];
         const bl = '<br><span style="color:'+rarColor(b.rarity)+'">⟡ '+b.name+'</span><br><span style="color:#c8c0b0">'+b.desc+'</span>';
-        attachTip2(d, spellTipHtml(def,false)+bl, spellTipHtml(def,true)+bl);
+        attachTip2(d, ()=>spellTipHtml(def,false)+bl, ()=>spellTipHtml(def,true)+bl);
       } else attachSpellTip(d, def);
       c.textContent = def.cost.mana ? def.cost.mana+'m' : def.cost.endurance+'e';
     } else c.textContent = '';
@@ -675,7 +675,7 @@ function renderInventory(){
       const r = RARITIES[it.rarity];
       d.style.borderLeftColor = r.color;
       d.innerHTML = `<div class="tag">${slot}</div><b>${it.name}</b> <span style="color:${r.color}">(${r.name})</span><br>${statLine(it.bonus)}`;
-      attachTip(d, itemTipHtml(it));
+      attachTip(d, ()=>itemTipHtml(it));
       d.onclick = ()=>{ unequip(slot); renderInventory(); };
     } else {
       d.innerHTML = `<div class="tag">${slot}</div><span style="color:#555">— empty —</span>`;
@@ -717,13 +717,13 @@ function renderInventory(){
     d.style.borderLeftColor = r.color;
     if (it.kind==='item'){
       d.innerHTML = `<b>${it.name}</b> <span style="color:${r.color}">(${r.name} ${it.slot})</span><br>${statLine(it.bonus)}<div class="use">click: equip · shift-click: sell +${itemValue(it.rarity)}g</div>`;
-      attachTip(d, itemTipHtml(it));
+      attachTip(d, ()=>itemTipHtml(it));
       d.onclick = (e)=>{ if (e.shiftKey) sellItem(it); else equipItem(it); };
     } else if (it.kind==='scroll'){
       const sdef = SPELLS[it.spell];
       const sr = RARITIES[sdef.rar||0];
       d.innerHTML = `<b>${it.name}</b> <span style="color:${sr.color}">(${sr.name} scroll)</span><br>Teaches: ${rarNameHtml(sdef.rar||0, sdef.name)}<div class="use">click: study · shift-click: sell +${Math.round(itemValue(it.rarity||0)/2)}g</div>`;
-      attachTip(d, itemTipHtml(it));
+      attachTip(d, ()=>itemTipHtml(it));
       d.onclick = (e)=>{
         if (e.shiftKey){ sellItem(it, Math.round(itemValue(it.rarity||0)/2)); return; }
         openLearnDialog(it);
@@ -731,14 +731,14 @@ function renderInventory(){
     } else if (it.kind==='boon'){
       const b = BOONS_BY_ID[it.boon];
       d.innerHTML = `<b style="color:${rarColor(b.rarity)}">${b.name}</b> <span style="color:${rarColor(b.rarity)};font-size:9px">${RARITIES[b.rarity].name} BOON</span><br>${b.desc}<div class="use">click: bless an action · shift-click: sell</div>`;
-      attachTip(d, itemTipHtml(it));
+      attachTip(d, ()=>itemTipHtml(it));
       d.onclick = (e)=>{
         if (e.shiftKey){ sellItem(it, Math.round(itemValue(b.rarity)/2)); return; }
         openBoonSocketDialog(it);
       };
     } else if (it.kind==='potion'){
       d.innerHTML = `<b>${it.name}</b> <div class="use">click: drink · shift-click: sell +10g</div>`;
-      attachTip(d, itemTipHtml(it));
+      attachTip(d, ()=>itemTipHtml(it));
       d.onclick = (e)=>{
         if (e.shiftKey){ sellItem(it, 10); return; }
         drinkPotionEffect(it.heal||0, it.mana||0, it.ptype==='heal'?'#6fe86f':'#46f');
@@ -992,7 +992,7 @@ function renderCharSheet(){
       const r = RARITIES[it.rarity];
       d.style.borderLeftColor = r.color;
       d.innerHTML = `<div class="tag">${slot}</div><b>${it.name}</b> <span style="color:${r.color}">(${r.name})</span><br><span style="color:#c8c0b0">${statLine(it.bonus)}</span><div class="use">click: unequip</div>`;
-      attachTip(d, itemTipHtml(it));
+      attachTip(d, ()=>itemTipHtml(it));
       d.style.cursor = 'pointer';
       d.onclick = ()=>{ unequip(slot); renderInventory(); };
     } else {
@@ -1049,20 +1049,20 @@ function renderCharSheet(){
     d.style.minWidth = '180px';
     if (it.kind==='item'){
       d.innerHTML = `<b>${it.name}</b> <span style="color:${r.color}">(${r.name} ${it.slot})</span><br><span style="color:#c8c0b0">${statLine(it.bonus)}</span><div class="use">click: equip · shift-click: sell +${itemValue(it.rarity)}g</div>`;
-      attachTip(d, itemTipHtml(it));
+      attachTip(d, ()=>itemTipHtml(it));
       d.onclick = (e)=>{ if (e.shiftKey) sellItem(it); else equipItem(it); };
     } else if (it.kind==='scroll'){
       const sdef = SPELLS[it.spell];
       const sr = RARITIES[sdef.rar||0];
       d.innerHTML = `<b>${it.name}</b> <span style="color:${sr.color}">(${sr.name} scroll)</span><br>Teaches: ${rarNameHtml(sdef.rar||0, sdef.name)}<div class="use">click: study · shift-click: sell +${Math.round(itemValue(it.rarity||0)/2)}g</div>`;
-      attachTip(d, itemTipHtml(it));
+      attachTip(d, ()=>itemTipHtml(it));
       d.onclick = (e)=>{
         if (e.shiftKey){ sellItem(it, Math.round(itemValue(it.rarity||0)/2)); return; }
         openLearnDialog(it);
       };
     } else if (it.kind==='potion'){
       d.innerHTML = `<b>${it.name}</b><div class="use">click: drink · shift-click: sell +10g</div>`;
-      attachTip(d, itemTipHtml(it));
+      attachTip(d, ()=>itemTipHtml(it));
       d.onclick = (e)=>{
         if (e.shiftKey){ sellItem(it, 10); return; }
         drinkPotionEffect(it.heal||0, it.mana||0, it.ptype==='heal'?'#6fe86f':'#46f');
@@ -2960,7 +2960,9 @@ function initTooltip(){
   let cur = null, mx = 0, my = 0;
   const render = shift=>{
     if (cur && (cur._tipHtml || cur._tipShift)){
-      tip.innerHTML = (shift && cur._tipShift) ? cur._tipShift : cur._tipHtml;
+      let html = (shift && cur._tipShift) ? cur._tipShift : cur._tipHtml;
+      if (typeof html === 'function') html = html();
+      tip.innerHTML = html;
       tip.style.display = 'block';
       const x = Math.min(mx+14, window.innerWidth-280);
       const y = Math.min(my+16, window.innerHeight-140);
@@ -3135,7 +3137,9 @@ function spellTipHtml(def, shift){
 }
 /* attach a spell tooltip with the Shift-scaling variant */
 function attachSpellTip(el, def){
-  attachTip2(el, spellTipHtml(def, false), spellTipHtml(def, true));
+  el.classList.add('has-tip');
+  el._tipHtml = ()=> spellTipHtml(def, false);
+  el._tipShift = ()=> spellTipHtml(def, true);
 }
 function itemTipHtml(it){
   const r = RARITIES[it.rarity||0];
