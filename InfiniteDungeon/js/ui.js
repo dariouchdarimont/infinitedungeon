@@ -1440,6 +1440,10 @@ function drawBossBar(c, boss){
   // name + rarity above the bar
   c.font = 'bold 15px sans-serif'; c.textAlign = 'center';
   const title = boss.name + ((boss.rar||0) >= 2 ? '  ·  '+RARITIES[boss.rar].name : '');
+  if (boss.archLabel){
+    c.font = 'bold 9px sans-serif'; c.strokeStyle = '#000'; c.lineWidth = 2.5; c.fillStyle = '#8878aa';
+    c.strokeText(boss.archLabel, CV.w/2, y+H+13); c.fillText(boss.archLabel, CV.w/2, y+H+13);
+  }
   c.strokeStyle = '#000'; c.lineWidth = 3; c.fillStyle = '#ffd700';
   c.strokeText(title, CV.w/2, y-5); c.fillText(title, CV.w/2, y-5);
   // frame
@@ -2356,6 +2360,7 @@ function drawMob(c, m){
       break;
     }
     default: {
+      if (m.isBoss && drawBossArt(c, m, px, py, r, wob)) break;
       if (drawMobArt(c, m, px, py, r, wob)) break;
       // generated enemies: silhouette follows the design's role
       if (m.behavior==='shooter'){

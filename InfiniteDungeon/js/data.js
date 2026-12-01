@@ -1261,6 +1261,70 @@ const FLOOR_BOSSES = {
 /* boss base rebase: the raw FB lines above are legacy-scale. Champions now start
    SMALL — floor-1 bases land at 150-300 hp / 20-50 dmg — and grow per floor;
    spawning applies only a small rooms-opened modifier and the rarity boost. */
+/* ------------------- Boss identity engine -------------------
+   Every champion draws a deterministic ARCHETYPE from its id: a fighting
+   style (juggernaut, sorcerer, nightblade...) that fixes its skill pool,
+   movement style and pace. Deeper floors field fuller kits: the first boss
+   has 2 skills and 1 movement spell, floor-2 bosses 3 skills and 2 moves,
+   and end-game champions carry 5 skills and 3 moves. Kits are stable per
+   boss, so the same champion always fights the same way. */
+function hashStr(s){
+  let h = 2166136261;
+  for (let i=0;i<s.length;i++){ h ^= s.charCodeAt(i); h = Math.imul(h, 16777619); }
+  return h >>> 0;
+}
+const BOSS_SKILL_DEFS = {
+  nova:   { name:'Slam',              cd:7    },
+  ring:   { name:'Bullet Ring',       cd:6.5  },
+  fan:    { name:'Fan of Blades',     cd:5.5  },
+  snipe:  { name:'Piercing Shot',     cd:4.5  },
+  summon: { name:'Call of the Brood', cd:12   },
+  heal:   { name:'Dark Mending',      cd:15   },
+  meteor: { name:'Skyfall',           cd:11   },
+  spikes: { name:'Ground Eruption',   cd:9    },
+  drain:  { name:'Life Drain',        cd:9    },
+};
+const BOSS_MOVE_DEFS = {
+  dash:  { name:'Dash',  cd:5 },
+  blink: { name:'Blink', cd:8 },
+  stomp: { name:'Stomp', cd:7 },
+};
+const BOSS_ARCHETYPES = {
+  tank:        { label:'JUGGERNAUT',   speedMult:0.65, style:'chase',  skills:['nova','spikes','ring'],  moves:['stomp'] },
+  warmonger:   { label:'WARMONGER',    speedMult:1.0,  style:'chase',  skills:['nova','fan','drain'],    moves:['dash'] },
+  assassin:    { label:'NIGHTBLADE',   speedMult:1.45, style:'zigzag', skills:['drain','fan','snipe'],   moves:['dash','blink'] },
+  sorcerer:    { label:'SORCERER',     speedMult:0.9,  style:'kite',   skills:['ring','meteor','fan'],   moves:['blink'] },
+  invoker:     { label:'INVOKER',      speedMult:0.8,  style:'chase',  skills:['summon','heal','ring'],  moves:['blink','dash'] },
+  artillery:   { label:'ARTILLERY',    speedMult:0.75, style:'kite',   skills:['snipe','meteor','fan'],  moves:['dash'] },
+  bloodpriest: { label:'BLOOD PRIEST', speedMult:0.9,  style:'chase',  skills:['drain','heal','spikes'], moves:['blink'] },
+  stormdancer: { label:'STORM DANCER', speedMult:1.3,  style:'zigzag', skills:['ring','fan','nova'],     moves:['dash','blink'] },
+  warden:      { label:'WARDEN',       speedMult:0.5,  style:'still',  skills:['summon','spikes','heal'],moves:['dash'] },
+  devourer:    { label:'DEVOURER',     speedMult:1.1,  style:'chase',  skills:['drain','nova','summon'], moves:['dash'] },
+};
+const BOSS_ARCH_LIST = Object.keys(BOSS_ARCHETYPES);
+const BOSS_SKILLS_PER_FLOOR = [2,3,3,4,4,5,5,5,5,5];
+const BOSS_MOVES_PER_FLOOR  = [1,2,2,2,3,3,3,3,3,3];
+function bossKitFor(id, floor){
+  const f = Math.max(0, Math.min(9, (floor||1)-1));
+  // round-robin across the floor's roster (step 7 is coprime with 10), so every
+  // floor fields ALL ten archetypes exactly once — no archetype clumping
+  const seed = hashStr(id);
+  const roster = (typeof FLOORS!=='undefined' && FLOORS[f] && FLOORS[f].bosses) ? FLOORS[f].bosses : null;
+  const pos = roster ? roster.indexOf(id) : -1;
+  const arch = BOSS_ARCH_LIST[(pos >= 0 ? pos*7 + f*3 : seed) % BOSS_ARCH_LIST.length];
+  const A = BOSS_ARCHETYPES[arch];
+  const pickDistinct = (pool, n, extra) => {
+    const out = [], rot = seed % pool.length;
+    for (let i=0;i<pool.length && out.length<n;i++) out.push(pool[(rot+i)%pool.length]);
+    for (const k of (extra||[])){ if (out.length<n && !out.includes(k)) out.push(k); }
+    return out;
+  };
+  const skills = pickDistinct(A.skills, BOSS_SKILLS_PER_FLOOR[f], ['ring','fan','nova','snipe','drain'])
+    .map(k => ({ id:k, t: 1.5 + (seed % 100)/40 }));
+  const moves = pickDistinct(A.moves, BOSS_MOVES_PER_FLOOR[f], ['dash','blink','stomp'])
+    .map(k => ({ id:k, t: 3 + (seed % 70)/25 }));
+  return { arch, label:A.label, style:A.style, speedMult:A.speedMult, skills, moves, seed };
+}
 /* boss HP/damage are scaled to the run's difficulty score inside spawnBoss() */
 /* theme: floor/wall/edge colors, torch flame tint, crystal & stone tints, ambient darkness */
 const FLOORS = [

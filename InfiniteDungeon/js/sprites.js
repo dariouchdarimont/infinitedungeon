@@ -639,3 +639,182 @@ function drawMinionIconArt(cv, mn){
   drawGlow(c, cv.width/2, cv.height/2, cv.width*0.5, mn.color, .3);
   return drawSpriteCentered(c, e, cv.width/2, cv.height/2, cv.width*0.84, false, 0);
 }
+
+/* ---------- boss art: one animated design per archetype ----------
+   Boss sprites are re-rendered ~12x/second with the game clock baked in,
+   so the art itself moves: breathing armor, swinging swords, orbiting
+   runes, chomping maws, flickering storm arcs — each animation matches
+   the archetype's fighting style. Per-boss seed varies horns/eyes. */
+const BOSS_SPRITES = {};
+const BOSS_EYE = {
+  tank:'#ffb05a', warmonger:'#ffb84a', assassin:'#ff5050', sorcerer:'#d84aff',
+  invoker:'#c8ff8a', artillery:'#ffe95a', bloodpriest:'#ff8a9a', stormdancer:'#9adcf0',
+  warden:'#ffd700', devourer:'#ff5050'
+};
+function bossOrnament(seed){
+  return { horns: seed % 3, eyes: 1 + ((seed>>3) % 3) };
+}
+const BOSS_BODIES = {
+  tank: function(p, t, orn){
+    const br = 1 + Math.sin(t*1.8)*.025;
+    let o = '<g transform="translate(50,60) scale('+br.toFixed(3)+') translate(-50,-60)">';
+    o += '<path d="M20 76 L20 48 Q20 26 50 24 Q80 26 80 48 L80 76 Z" fill="url(#g)" stroke="#14101a" stroke-width="2"/>';
+    o += '<path d="M24 54 H76 M26 64 H74 M30 42 Q50 36 70 42" stroke="'+p.dd+'" stroke-width="1.4" fill="none"/>';
+    o += '<rect x="30" y="29" width="40" height="10" rx="3" fill="'+p.dd+'"/>';
+    o += sEyes(50, 34, 2.4, Math.max(2, orn.eyes), p, 12);
+    o += '<path d="M12 62 L20 56 L20 70 Z" fill="'+p.d+'"/><path d="M88 62 L80 56 L80 70 Z" fill="'+p.d+'"/>';
+    o += sSpikes(26,24,74,24, 2+orn.horns, 5, p.d);
+    o += '</g>';
+    return o;
+  },
+  warmonger: function(p, t, orn){
+    const sw = Math.sin(t*2.2)*.35;
+    let o = '<g transform="rotate('+(sw*22).toFixed(1)+' 70 44)">'
+      +'<rect x="68" y="10" width="4" height="36" rx="2" fill="#c9c2b0" stroke="#14101a"/>'
+      +'<rect x="62" y="44" width="16" height="4" rx="2" fill="'+p.dd+'"/></g>';
+    o += '<path d="M32 80 L32 50 Q32 34 50 32 Q68 34 68 50 L68 80 Z" fill="url(#g)" stroke="#14101a" stroke-width="2"/>';
+    o += '<path d="M34 80 Q50 72 66 80 L66 86 Q50 80 34 86 Z" fill="'+p.d+'"/>';
+    o += '<circle cx="50" cy="24" r="10" fill="'+p.l+'" stroke="#14101a" stroke-width="1.6"/>';
+    o += sEyes(50, 24, 2, Math.max(2, orn.eyes), p, 9);
+    if (orn.horns) o += '<path d="M42 16 Q38 8 44 6 Q44 12 47 15 Z" fill="'+p.d+'"/><path d="M58 16 Q62 8 56 6 Q56 12 53 15 Z" fill="'+p.d+'"/>';
+    o += '<path d="M32 50 Q20 60 24 76" stroke="'+p.dd+'" stroke-width="3" fill="none"/>';
+    return o;
+  },
+  assassin: function(p, t, orn){
+    const lean = Math.sin(t*3)*2;
+    let o = '<path d="M50 30 L62 60 L54 84 L46 84 L38 60 Z" fill="'+sRgba(p.c,.25)+'" transform="translate('+(-lean*2).toFixed(1)+',2)"/>';
+    o += '<path d="M50 26 L64 58 L54 86 L46 86 L36 58 Z" fill="url(#g)" stroke="#14101a" stroke-width="2" transform="translate('+lean.toFixed(1)+',0)"/>';
+    o += '<path d="M44 34 L50 22 L56 34" fill="none" stroke="'+p.dd+'" stroke-width="2"/>';
+    o += sEyes(50, 38, 1.8, Math.max(2, orn.eyes), p, 8);
+    o += '<rect x="48.5" y="10" width="3" height="20" rx="1.5" fill="#c9c2b0" transform="rotate(18 50 30)"/>';
+    return o;
+  },
+  sorcerer: function(p, t, orn){
+    let o = '<g transform="rotate('+((t*40)%360).toFixed(1)+' 50 58)">'+sRune(50,58,30,p.l)+sRune(50,58,22,sRgba(p.c,.6))+'</g>';
+    o += '<path d="M50 26 L72 82 L28 82 Z" fill="url(#g)" stroke="#14101a" stroke-width="2"/>';
+    o += '<path d="M40 26 Q50 18 60 26 L56 34 L44 34 Z" fill="'+p.d+'"/>';
+    o += sEyes(50, 30, 1.8, Math.max(2, orn.eyes), p, 8);
+    const ob = Math.sin(t*2.6)*3;
+    o += '<circle cx="50" cy="'+(12+ob).toFixed(1)+'" r="5.5" fill="'+p.ll+'" stroke="'+p.dd+'" stroke-width="1.4"/>';
+    o += '<circle cx="50" cy="'+(12+ob).toFixed(1)+'" r="2.2" fill="#fff"/>';
+    return o;
+  },
+  invoker: function(p, t, orn){
+    let o = '<g transform="rotate('+((t*50)%360).toFixed(1)+' 50 60)">';
+    for (let i=0;i<3;i++){
+      const a = i*2.09;
+      o += '<circle cx="'+(50+Math.cos(a)*26).toFixed(1)+'" cy="'+(60+Math.sin(a)*16).toFixed(1)+'" r="3.4" fill="'+p.l+'" stroke="#14101a" stroke-width="1"/>';
+    }
+    o += '</g>';
+    o += '<circle cx="50" cy="66" r="20" fill="none" stroke="'+sRgba(p.c,.5)+'" stroke-width="1.2" stroke-dasharray="2 4"/>';
+    o += '<path d="M36 84 L40 48 Q50 40 60 48 L64 84 Z" fill="url(#g)" stroke="#14101a" stroke-width="2"/>';
+    o += '<circle cx="50" cy="38" r="8" fill="'+p.l+'" stroke="#14101a" stroke-width="1.6"/>';
+    o += sEyes(50, 38, 1.6, Math.max(1, orn.eyes), p, 7);
+    o += '<rect x="68.5" y="18" width="3.6" height="52" rx="1.8" fill="'+p.dd+'" stroke="#14101a" stroke-width=".8"/>';
+    o += '<circle cx="70.3" cy="70" r="3" fill="'+p.d+'" stroke="#14101a" stroke-width=".8"/>';
+    o += '<circle cx="70.3" cy="16" r="4.6" fill="'+p.ll+'" stroke="'+p.dd+'" stroke-width="1.2"/>';
+    o += '<circle cx="70.3" cy="16" r="1.8" fill="#fff"/>';
+    o += '<path d="M38 48 L34 54 L42 54 Z M62 48 L66 54 L58 54 Z" fill="'+p.d+'"/>';
+    return o;
+  },
+  artillery: function(p, t, orn){
+    const rec = Math.abs(Math.sin(t*2))*3;
+    let o = '';
+    o += '<rect x="20" y="74" width="60" height="10" rx="4" fill="'+p.dd+'" stroke="#14101a" stroke-width="1.6"/>';
+    for (let wi=0;wi<5;wi++) o += '<circle cx="'+(27+wi*11.5).toFixed(1)+'" cy="79" r="2.6" fill="'+p.d+'" stroke="#14101a" stroke-width=".8"/>';
+    o += '<path d="M26 80 L34 58 L66 58 L74 80 Z" fill="url(#g)" stroke="#14101a" stroke-width="2"/>';
+    o += '<path d="M36 62 l6 4 -6 4 M64 62 l-6 4 6 4" stroke="'+p.ll+'" stroke-width="1.4" fill="none"/>';
+    o += '<circle cx="50" cy="52" r="14" fill="'+p.d+'" stroke="#14101a" stroke-width="2"/>';
+    o += '<g transform="rotate(-28 50 52)"><rect x="'+(50-rec).toFixed(1)+'" y="46" width="34" height="11" rx="4" fill="'+p.dd+'" stroke="#14101a" stroke-width="1.4"/></g>';
+    o += '<circle cx="50" cy="52" r="5" fill="'+p.ll+'"/>';
+    o += sEyes(50, 68, 1.8, Math.max(2, orn.eyes), p, 8);
+    o += sSpikes(32,58,68,58, 3, 4, p.d);
+    return o;
+  },
+  bloodpriest: function(p, t, orn){
+    let o = '<path d="M32 84 L38 44 Q50 30 62 44 L68 84 Z" fill="url(#g)" stroke="#14101a" stroke-width="2"/>';
+    o += '<path d="M40 44 Q50 24 60 44 Q50 52 40 44 Z" fill="'+p.dd+'"/>';
+    o += sEyes(50, 42, 1.8, Math.max(2, orn.eyes), p, 9);
+    o += '<path d="M68 58 L78 56 L78 66 Q78 70 73 70 Q68 70 68 66 Z" fill="'+p.d+'" stroke="#14101a" stroke-width="1"/>';
+    for (let i=0;i<3;i++){
+      const dy = ((t*14) + i*11) % 33;
+      o += '<circle cx="'+(73+Math.sin(t+i)*2).toFixed(1)+'" cy="'+(70+dy).toFixed(1)+'" r="1.4" fill="#ff3a5a" opacity=".8"/>';
+    }
+    o += '<circle cx="50" cy="58" r="'+(14+Math.sin(t*3)*2).toFixed(1)+'" fill="none" stroke="#ff3a5a" stroke-width="1.2" opacity=".55"/>';
+    return o;
+  },
+  stormdancer: function(p, t, orn){
+    const fl = .5 + .5*Math.sin(t*9);
+    let o = '<path d="M50 18 L64 46 L56 52 L70 84 L46 62 L38 78 L40 48 L30 44 Z" fill="url(#g)" stroke="#14101a" stroke-width="2"/>';
+    o += '<path d="M40 64 Q36 78 44 86 Q46 74 44 66 Z" fill="'+sRgba(p.c,.45)+'"/>';
+    o += '<path d="M60 64 Q64 78 56 86 Q54 74 56 66 Z" fill="'+sRgba(p.c,.45)+'"/>';
+    o += sEyes(50, 40, 2.4, Math.max(2, orn.eyes), p, 10);
+    for (let i=0;i<3;i++){
+      const a = t*2.4 + i*2.1, rx = 50+Math.cos(a)*30, ry = 52+Math.sin(a)*20;
+      o += '<path d="M'+rx.toFixed(1)+' '+ry.toFixed(1)+' l6 -5 l-3 6 l6 -2" stroke="'+p.ll+'" stroke-width="1.3" fill="none" opacity="'+(0.3+fl*.6).toFixed(2)+'"/>';
+    }
+    return o;
+  },
+  warden: function(p, t, orn){
+    const pu = 1 + Math.sin(t*1.2)*.02;
+    let o = '<g transform="translate(50,56) scale('+pu.toFixed(3)+') translate(-50,-56)">';
+    o += '<path d="M28 84 L28 34 Q28 20 50 18 Q72 20 72 34 L72 84 L60 84 L60 40 L40 40 L40 84 Z" fill="url(#g)" stroke="#14101a" stroke-width="2"/>';
+    o += '<circle cx="50" cy="52" r="6" fill="'+p.ll+'" stroke="'+p.dd+'" stroke-width="1.4"/>';
+    o += '<circle cx="50" cy="52" r="2" fill="'+p.dd+'"/>';
+    o += '<path d="M28 60 q-8 8 -6 18" stroke="'+p.dd+'" stroke-width="1.6" fill="none"/><path d="M72 60 q8 8 6 18" stroke="'+p.dd+'" stroke-width="1.6" fill="none"/>';
+    o += sEyes(50, 30, 1.8, Math.max(2, orn.eyes), p, 9);
+    o += '</g>';
+    return o;
+  },
+  devourer: function(p, t, orn){
+    const jaw = 4 + Math.abs(Math.sin(t*2.8))*6;
+    let o = '<ellipse cx="50" cy="62" rx="28" ry="22" fill="url(#g)" stroke="#14101a" stroke-width="2"/>';
+    o += '<path d="M24 58 Q50 '+(50-jaw).toFixed(1)+' 76 58 Q50 '+(58-jaw).toFixed(1)+' 24 58 Z" fill="#2a0d12"/>';
+    o += '<path d="M24 62 Q50 '+(70+jaw).toFixed(1)+' 76 62 Q50 '+(62+jaw).toFixed(1)+' 24 62 Z" fill="#2a0d12"/>';
+    o += sFangs(50, 58-jaw, 40, 5, '#efe8d8');
+    o += sEyes(50, 36, 2, Math.max(2, orn.eyes), p, 11);
+    o += sSpikes(26,44,74,44, 3, 4, p.d);
+    return o;
+  },
+};
+function bossSvg(m, def, t){
+  const arch = m.arch || 'warmonger';
+  const seed = m.bossSeed || 0;
+  const p = palFor('void', m.color || def.color);
+  p.e = BOSS_EYE[arch] || p.e;
+  const orn = bossOrnament(seed);
+  const fn = BOSS_BODIES[arch] || BOSS_BODIES.warmonger;
+  let inner = '<ellipse cx="50" cy="89" rx="25" ry="4.5" fill="rgba(0,0,0,.4)"/>';
+  inner += fn(p, t, orn);
+  if (arch==='tank' || arch==='warden' || arch==='warmonger') inner += sCrown(50, 12, 16, '#ffd700');
+  inner += '<circle cx="50" cy="55" r="47" fill="none" stroke="'+sRgba(p.c,.22)+'" stroke-width="1.1" stroke-dasharray="3 6"/>';
+  return svgWrap(inner, p);
+}
+/* bosses animate at ~12 fps: the game clock is quantized and baked into the
+   SVG, and each boss keeps ONE cached image slot (current frame only), so
+   memory stays flat while the art moves */
+function drawBossArt(c, m, px, py, r, wob){
+  const def = (typeof FLOOR_BOSSES!=='undefined') ? FLOOR_BOSSES[m.def] : null;
+  if (!def) return false;
+  const t = Math.round((G.time||0)*12)/12;
+  const key = m.def+'|'+(m.arch||'')+'|'+t;
+  let e = BOSS_SPRITES[m.def];
+  if (!e) e = BOSS_SPRITES[m.def] = { key:null, img:null, ready:false };
+  if (e.key !== key){
+    e.key = key;
+    const img = new Image();
+    img.onload = function(){ if (e.key===key){ e.img = img; e.ready = true; } };
+    try { img.src = 'data:image/svg+xml;charset=utf-8,'+encodeURIComponent(bossSvg(m, def, t)); }
+    catch(err){ e.key = null; return false; }
+  }
+  if (!e.ready || !e.img) return false;
+  const size = r*2.75;
+  const cy = py + r*0.82 - size*0.36;
+  const flip = G.player && G.player.x < m.x;
+  c.save();
+  c.translate(px, cy);
+  if (flip) c.scale(-1,1);
+  c.drawImage(e.img, -size/2, -size/2, size, size);
+  c.restore();
+  return true;
+}
