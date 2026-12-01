@@ -30,6 +30,13 @@ html,body { width:100%; height:100%; background:#050409; overflow:hidden;
 .tab.active { background:#2c2350; color:#fff; border-color:#c9a227; box-shadow:0 -2px 12px rgba(201,162,39,.15); }
 .tab-page { flex:1; overflow-y:auto; padding-right:6px; }
 .tab-page::-webkit-scrollbar { width:8px; } .tab-page::-webkit-scrollbar-thumb { background:#34295c; border-radius:4px; }
+.gr-f { background:rgba(23,19,41,.7); border:1px solid #34295c; color:#b3a9cf; padding:4px 12px;
+  cursor:pointer; font-size:11px; letter-spacing:1px; border-radius:99px; transition:all .15s; }
+.gr-f:hover { background:#241d40; color:#e8e3d0; }
+.gr-f.on { background:#2c2350; color:#fff; border-color:#c9a227; }
+.gr-spell { width:210px; background:rgba(20,16,36,.85); border:1px solid #33294f; border-left:3px solid #555;
+  border-radius:8px; padding:8px 10px; display:flex; gap:8px; align-items:center; cursor:help; }
+.gr-spell:hover { background:#1d1735; }
 
 .card-list { display:flex; flex-wrap:wrap; gap:12px; }
 
