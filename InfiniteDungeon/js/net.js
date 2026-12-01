@@ -307,6 +307,7 @@ function netGuestData(d){
   else if (d.t==='give'){ pickupItem(d.item); renderInventory(); }
   else if (d.t==='kill'){ gainXp(G.player, d.xp); G.gold += d.gold; }
   else if (d.t==='bossdead'){ showBoonChoice(); }
+  else if (d.t==='eliteboon'){ showBoonChoice('elite'); }
   else if (d.t==='roll'){ G.floorRoll = d.n; if (d.b && FLOOR_BOSSES[d.b]) G.boss = FLOOR_BOSSES[d.b]; toast('🎲 The dice decree: '+d.n+' rooms before '+(G.boss?G.boss.name:'the boss')); }
   else if (d.t==='victory'){ guestVictory(); }
   else if (d.t==='fx'){ netFxMirror(d); }

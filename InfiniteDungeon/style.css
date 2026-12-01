@@ -159,3 +159,21 @@ html,body { width:100%; height:100%; background:#050409; overflow:hidden;
 #btn-reset:hover { background:#4a1420; color:#ff9090; }
 #btn-reset.armed { background:#7a2a3a; color:#fff; border-color:#ff5050; }
 .card .sell-btn { position:absolute; bottom:8px; right:8px; background:#3a1420; border-color:#7a2a3a; font-size:10px; }
+/* ---------- hub redesign: hidden-stat collapse, gacha, body portraits ---------- */
+.sb-hidden { margin:4px 0 2px; }
+.sb-hidden summary { font-size:9px; color:#e8c04a; letter-spacing:1px; cursor:pointer; list-style:none; user-select:none; }
+.sb-hidden summary::-webkit-details-marker { display:none; }
+.sb-hidden summary::before { content:'\25B8  '; }
+.sb-hidden[open] summary::before { content:'\25BE  '; }
+.sb-hidden[open] summary { margin-bottom:3px; }
+.gacha-box { position:relative; text-align:center; min-width:180px; }
+.gacha-box h3 { margin-bottom:2px; letter-spacing:1px; }
+.g-price { color:#69f; font-weight:700; font-size:16px; margin:2px 0; }
+.gacha-box .g-blurb { font-size:11px; color:#9a92b5; margin:4px 0 8px; min-height:16px; }
+.g-odds { margin-top:8px; font-size:10px; }
+.g-odds summary { cursor:pointer; list-style:none; color:#8878aa; user-select:none; display:inline-block; }
+.g-odds summary::-webkit-details-marker { display:none; }
+.g-odds summary::before { content:'\25B8  '; }
+.g-odds[open] summary::before { content:'\25BE  '; }
+.g-odds > div { margin-top:6px; line-height:1.8; text-align:left; background:#0f0c1e; border:1px solid #332b52; border-radius:6px; padding:6px 9px; }
+.body-portrait { image-rendering:auto; }
