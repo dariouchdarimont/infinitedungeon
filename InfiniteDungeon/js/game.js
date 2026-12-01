@@ -228,11 +228,78 @@ function startRun(soul, body){
 
 function spawnRoomMobs(room){
   if (!room.spawnQueue) return;
+  const pending = room.spawnQueue.filter(s=>!s.spawned);
+  if (!pending.length) return;
+  // combat/elite waves enter through spawn areas, in staggered groups
+  if ((room.type===RoomType.COMBAT || room.type===RoomType.ELITE) && pending.some(s=>s.def!=='BOSS')){
+    scheduleWaveSpawn(room, pending);
+    return;
+  }
   for (const s of room.spawnQueue){
     if (s.spawned) continue;
     s.spawned = true;
     if (s.def==='BOSS') spawnBoss(room);
     else spawnMob(room, s.def, s.elite);
+  }
+}
+
+/* pick n spawn areas inside the room: away from the player, clear of obstacles
+   and of each other; re-picked for every wave so the ground always changes */
+function pickSpawnAreas(room, n){
+  const dr = (typeof roomDressing==='function') ? roomDressing(room) : { obstacles: [] };
+  const areas = [];
+  let guard = 0;
+  while (areas.length < n && guard++ < 300){
+    const x = R.f(CV.wall+70, CV.w-CV.wall-70), y = R.f(CV.wall+70, CV.h-CV.wall-70);
+    if (G.player && Math.hypot(x-G.player.x, y-G.player.y) < 170) continue;
+    if (dr.obstacles && dr.obstacles.some(o => o.shape==='circle'
+      ? Math.hypot(x-o.x, y-o.y) < o.r+55
+      : Math.abs(x-o.x) < o.w/2+55 && Math.abs(y-o.y) < o.h/2+55)) continue;
+    if (areas.some(a => Math.hypot(a.x-x, a.y-y) < 150)) continue;
+    areas.push({ x, y });
+  }
+  while (areas.length < n) areas.push({ x: R.f(CV.wall+70, CV.w-CV.wall-70), y: R.f(CV.wall+70, CV.h-CV.wall-70) });
+  return areas;
+}
+
+/* assign a wave its spawn areas, groups and staggered delays; group size grows
+   with difficulty: 1-3 vermin packs early, 4-5-strong packs deep in the run */
+function scheduleWaveSpawn(room, wave){
+  if (!room || !wave || !wave.length) return;
+  const tier = room.tier || 0;
+  const mobs = wave.filter(w => w.def !== 'BOSS');
+  const bosses = wave.filter(w => w.def === 'BOSS');
+  const nAreas = clamp(2 + Math.floor(tier/2) + (mobs.length > 8 ? 1 : 0), 2, 4);
+  room.spawnAreas = pickSpawnAreas(room, nAreas);
+  const gMax = tier >= 4 ? 5 : tier >= 2 ? 4 : 3;
+  const groups = [];
+  let i = 0;
+  while (i < mobs.length){
+    const size = Math.min(mobs.length - i, R.i(Math.max(1, gMax-2), gMax));
+    groups.push(mobs.slice(i, i+size));
+    i += size;
+  }
+  let delay = 0.35;
+  groups.forEach((g, gi) => {
+    const area = room.spawnAreas[gi % room.spawnAreas.length];
+    g.forEach((w, j) => {
+      w.area = area;
+      w.delay = Math.round((delay + j*0.12 + R.f(0, 0.1))*100)/100;
+    });
+    delay += R.f(0.6, 1.1) + tier*0.04;
+  });
+  bosses.forEach(w => { w.delay = undefined; });
+}
+
+/* per-frame: count each queued entry down and materialise it when due */
+function processSpawnQueue(room, dt){
+  if (!room || room.state!=='fighting' || !room.spawnQueue) return;
+  for (const s of room.spawnQueue){
+    if (s.spawned) continue;
+    if (s.delay !== undefined && s.delay > 0){ s.delay -= dt; if (s.delay > 0) continue; }
+    s.spawned = true;
+    if (s.def==='BOSS') spawnBoss(room);
+    else spawnMob(room, s.def, s.elite, s.area);
   }
 }
 

@@ -64,12 +64,12 @@ function toast(msg, cls){
   setTimeout(()=>t.remove(), 2600);
 }
 let bannerTimer = null;
-function banner(msg){
+function banner(msg, ms){
   const b = document.getElementById('banner');
   b.innerHTML = '<span>'+msg+'</span>';
   b.classList.remove('hidden');
   clearTimeout(bannerTimer);
-  bannerTimer = setTimeout(()=>b.classList.add('hidden'), 2600);
+  bannerTimer = setTimeout(()=>b.classList.add('hidden'), ms||2600);
 }
 
 /* ------------------- Rarity helpers ------------------- */
@@ -763,9 +763,19 @@ function updateHUD(){
   const bf = Object.entries(p.buffs).map(([k,b])=>k+' '+Math.ceil(b.t)+'s').join(' · ');
   document.getElementById('hud-buffs').textContent = bf;
   const tier = diffTierFor(G.diffScore);
-  document.getElementById('hud-room').textContent = FLOORS[G.floor-1].name + ' · ' + ROOM_LABEL[G.room.type] + (G.room.depth>0?` · depth ${G.room.depth}`:'') + ((G.floorRoll||0)>0 ? ` · 🎲 ${Math.min(G.floorCleared||0,G.floorRoll)}/${G.floorRoll}` : '') + ` · ☠ ${G.diffScore||0} (T${tier})`; + ((G.room.waveTotal||1)>1 ? ` · ⚔ wave ${G.room.waveNum||1}/${G.room.waveTotal}` : '')
+  document.getElementById('hud-room').textContent = FLOORS[G.floor-1].name + ' · ' + ROOM_LABEL[G.room.type] + (G.room.depth>0?` · depth ${G.room.depth}`:'') + ((G.floorRoll||0)>0 ? ` · 🎲 ${Math.min(G.floorCleared||0,G.floorRoll)}/${G.floorRoll}` : '') + ` · ☠ ${G.diffScore||0} (T${tier})`;
   document.getElementById('hud-gold').textContent = 'Gold '+G.gold;
   document.getElementById('hud-potions').textContent = `Q ${G.potions.heal||0} hp · E ${G.potions.mana||0} mp`;
+  const wv = document.getElementById('hud-wave');
+  if (wv){
+    const rw = G.room;
+    const show = rw && rw.state==='fighting' && rw.pendingWaves && rw.pendingWaves.length;
+    wv.classList.toggle('hidden', !show);
+    if (show){
+      wv.textContent = '⚔ WAVE '+(rw.waveNum||1)+'/'+rw.waveTotal+' · next in '+Math.ceil(Math.max(0, rw.nextWaveT||0))+'s';
+      wv.classList.toggle('urgent', (rw.nextWaveT||0) <= 3);
+    }
+  }
   // cooldowns
   G.player.actions.forEach((a,i)=>{
     const d = G.slotEls[i]; if (!d) return;
@@ -1940,8 +1950,13 @@ function drawHeadgear(c, hx, hy, r, head, cloth, aim){
 }
 
 function drawMob(c, m){
+  const mat = (m.spawnT||0) > 0;
+  const prog = mat ? clamp(1 - m.spawnT/(m.spawnDur||0.8), 0, 1) : 1;
+  const fx = m.spawnFx || 'burst';
   const wob = Math.sin(m.wobble)*2;
-  const r = m.r*ENT_SCALE, px = m.x, py = m.y;
+  const px = m.x;
+  const py = m.y + (mat && fx==='rise' ? (1-prog)*m.r*ENT_SCALE*1.5 : 0);
+  const r = m.r*ENT_SCALE * (mat ? 0.3 + 0.7*prog : 1);
   // rarity / boss glow behind the body
   if ((m.rar||0) >= 2 || m.isBoss){
     const gc = m.isBoss ? '#ffd700' : rarColor(m.rar);
@@ -1950,7 +1965,25 @@ function drawMob(c, m){
   // high-tier designs (difficulty 12+) burn with a theme aura
   if ((m.tier||0) >= 12) drawGlow(c, px, py, r*2.6, m.color, .22 + Math.min(.25,((m.tier||12)-12)*.03));
   c.fillStyle = '#0007';
-  c.beginPath(); c.ellipse(px, py+r*.8, r*.8, r*.3, 0, 0, 7); c.fill();
+  c.beginPath(); c.ellipse(px, m.y+r*.8, r*.8*Math.max(.4,prog), r*.3, 0, 0, 7); c.fill();
+  if (mat){
+    // per-design emergence: portal circle, rise-from-the-ground clip, ground burst
+    c.save();
+    if (fx==='portal'){
+      c.strokeStyle = m.color; c.globalAlpha = .3 + .5*prog; c.lineWidth = 2;
+      c.beginPath(); c.ellipse(px, m.y+r*.8, r*(.4+prog*1.1), r*(.4+prog*1.1)*.4, 0, 0, 7); c.stroke();
+      c.globalAlpha = .3*prog; c.lineWidth = 1;
+      c.beginPath(); c.ellipse(px, m.y+r*.8, r*(.2+prog*.9), r*(.2+prog*.9)*.4, 0, 0, 7); c.stroke();
+      c.globalAlpha = clamp(prog*1.2, .15, 1);
+    } else if (fx==='rise'){
+      c.beginPath(); c.rect(px - r*3.5, m.y - r*3.5, r*7, r*3.5 + r*.85); c.clip();
+      c.globalAlpha = clamp(prog*1.35, .1, 1);
+    } else {
+      c.strokeStyle = m.color; c.globalAlpha = .5*prog; c.lineWidth = 2;
+      c.beginPath(); c.ellipse(px, m.y+r*.8, r*(1.8-prog*.8), r*(1.8-prog*.8)*.4, 0, 0, 7); c.stroke();
+      c.globalAlpha = clamp(prog*1.4, .15, 1);
+    }
+  }
   // movement ability visuals: wind-up ring, dash streaks, haste speed lines
   if (m.dashWind > 0){
     c.strokeStyle = m.color; c.globalAlpha = .5; c.lineWidth = 2;
@@ -2736,6 +2769,7 @@ function drawMob(c, m){
     c.beginPath(); c.arc(m.x, m.y, m.r+3, 0, 7); c.stroke();
     c.globalAlpha = 1;
   }
+  if (mat) c.restore();
 }
 
 function drawChest(c, ch){

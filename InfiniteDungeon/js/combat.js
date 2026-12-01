@@ -680,7 +680,7 @@ function dashMove(p, ang, d){
 }
 
 /* ------------------- Mob spawning ------------------- */
-function spawnMob(room, def, elite){
+function spawnMob(room, def, elite, area){
   // Enemy stats are GENERATED from the design's difficulty tier (baked into the
   // def at catalog time); the rolled rarity is the random boost on top of that.
   const d = Math.max(0, room.depth||0); // depth can be negative near the start
@@ -698,7 +698,8 @@ function spawnMob(room, def, elite){
     sid:'m'+(++G.netSid),
     def: def.id, name: def.name, rar,
     tier: def.diff, theme: def.theme, role: def.role,
-    x: R.f(CV.wall+60, CV.w-CV.wall-60), y: R.f(CV.wall+60, CV.h-CV.wall-60),
+    x: area ? clamp(area.x + R.f(-30,30), CV.wall+40, CV.w-CV.wall-40) : R.f(CV.wall+60, CV.w-CV.wall-60),
+    y: area ? clamp(area.y + R.f(-30,30), CV.wall+40, CV.h-CV.wall-40) : R.f(CV.wall+60, CV.h-CV.wall-60),
     r: def.r * 1.7 * (1 + rar*0.05),
     maxHp: Math.max(1, Math.round(def.hp*hpMult)), hp: Math.max(1, Math.round(def.hp*hpMult)),
     dmg: Math.max(1, Math.round(def.dmg*dmgMult)),
@@ -714,6 +715,11 @@ function spawnMob(room, def, elite){
     xpGain: Math.round(def.xp * xpMult), goldBase: def.gold,
     atkCd: R.f(0,1), statuses:{}, wobble: R.f(0,6.28),
   };
+  // materialising: each design emerges in its own way — vermin burst from the
+  // ground, casters open a portal, the rest claw their way up out of the floor
+  m.spawnDur = (def.role==='swarm') ? 0.6 : (def.magic||def.behavior==='shooter') ? 1.0 : 0.8;
+  m.spawnT = m.spawnDur * R.f(0.9, 1.15);
+  m.spawnFx = (def.magic||def.behavior==='shooter') ? 'portal' : (def.role==='swarm') ? 'burst' : 'rise';
   // movement ability: from tier 2 some designs dash, lunge, hasten or sidestep
   m.moveKit = rollMobMove(def.role, def.diff, rar>=4);
   m.dashT = 0; m.dashWind = 0; m.hasteT = 0; m.dashA = 0; m.dashMult = 3;
@@ -766,6 +772,7 @@ function spawnBoss(room){
   m.skills = kit.skills; m.moves = kit.moves; m.pending = []; m.dashT = 0; m.dashA = 0;
   m.bossSeed = kit.seed;
   m.speed = Math.round(m.speed * kit.speedMult);
+  m.spawnDur = 1.2; m.spawnT = 1.2; m.spawnFx = 'rise';
   G.mobs.push(m);
   return m;
 }
@@ -819,7 +826,7 @@ function updateCombat(dt){
     updateMob(m, dt);
     resolveRoomCollision(m);
     // contact damage against its current target (host player, a guest or a summon)
-    if (m.behavior!=='shooter' && m.behavior!=='boss' && m.tgt){
+    if (!(m.spawnT>0) && m.behavior!=='shooter' && m.behavior!=='boss' && m.tgt){
       const t = m.tgt;
       if (dist(m.x,m.y,t.x,t.y) < m.r + t.r + 2){
         m.atkCd -= dt;
@@ -940,17 +947,25 @@ function updateCombat(dt){
     }
   }
 
-  // waves: the next wave floods in once the room is momentarily empty
-  if (room.state==='fighting' && room.pendingWaves && room.pendingWaves.length
-      && G.mobs.length===0 && room.spawnQueue && room.spawnQueue.every(s=>s.spawned)){
-    const wave = room.pendingWaves.shift();
-    room.waveNum = (room.waveNum||1)+1;
-    for (const w of wave) room.spawnQueue.push(w);
-    banner('\u2694 WAVE '+room.waveNum+' / '+(room.waveTotal||room.waveNum));
-    spawnRoomMobs(room);
+  // staggered spawn queue: groups materialise one after another
+  processSpawnQueue(room, dt);
+  // waves: a difficulty-scaled countdown calls the next wave; clearing the
+  // room early summons it ahead of schedule
+  if (room.state==='fighting' && room.pendingWaves && room.pendingWaves.length){
+    if (G.mobs.length===0 && room.spawnQueue && room.spawnQueue.every(s=>s.spawned))
+      room.nextWaveT = Math.min(room.nextWaveT||0, 0.8);
+    room.nextWaveT = (room.nextWaveT||0) - dt;
+    if (room.nextWaveT <= 0){
+      const wave = room.pendingWaves.shift();
+      room.waveNum = (room.waveNum||1)+1;
+      room.nextWaveT = waveIntervalFor(room);
+      banner('⚔ WAVE '+room.waveNum+' / '+(room.waveTotal||room.waveNum), 4200);
+      for (const w of wave) room.spawnQueue.push(w);
+      scheduleWaveSpawn(room, wave);
+    }
   }
-  // room cleared?
-  if (room.state==='fighting' && G.mobs.length===0 && room.spawnQueue && room.spawnQueue.every(s=>s.spawned)){
+  // room cleared? (never while waves remain or spawns are pending)
+  if (room.state==='fighting' && !(room.pendingWaves && room.pendingWaves.length) && G.mobs.length===0 && room.spawnQueue && room.spawnQueue.every(s=>s.spawned)){
     room.state='cleared'; room.clearedOnce = true; room.cleared = true;
     // the dice count only real fights toward the boss quota
     if (room.type===RoomType.COMBAT || room.type===RoomType.ELITE) G.floorCleared = (G.floorCleared||0)+1;
@@ -985,6 +1000,16 @@ function nearestTarget(m){
 }
 
 function updateMob(m, dt){
+  if (m.spawnT > 0){
+    m.spawnT -= dt;
+    if (R.chance(dt*22)) spawnParticles(m.x, m.y, m.color, 1);
+    if (m.spawnT <= 0){
+      m.spawnT = 0;
+      spawnParticles(m.x, m.y, m.color, 12);
+      G.effects.push({ type:'ring', x:Math.round(m.x), y:Math.round(m.y), radius:16+Math.round(m.r), t:0, dur:.4, color:m.color });
+    }
+    return;
+  }
   if (m.statuses.stun>0) return;
   const tgt = nearestTarget(m);
   m.tgt = tgt;

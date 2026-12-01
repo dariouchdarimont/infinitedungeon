@@ -195,6 +195,7 @@ function netHostTick(){
       gateShop: room.type===RoomType.GATE && room.gateShop ? {} : null,
       sealed: !!room.sealed },
     floor: G.floor,
+    wv: (room.pendingWaves && room.pendingWaves.length) ? { n:room.waveNum||1, t:room.waveTotal||1, s:Math.round((room.nextWaveT||0)*10)/10 } : null,
     fc: G.floorCleared||0, roll: G.floorRoll||0, rv: G.roomsVisited||0, ds: G.diffScore||0,
     players: [{ x:Math.round(G.player.x), y:Math.round(G.player.y), aim:Math.round(G.player.aim*100)/100,
       walk:Math.round((G.player.walk||0)*10)/10, hp:Math.round(G.player.hp), maxHp:Math.round(G.player.stats.hp),
@@ -298,6 +299,12 @@ function netGuestData(d){
       if (d.fc !== undefined) G.floorCleared = d.fc;
       if (d.rv !== undefined) G.roomsVisited = d.rv;
       if (d.ds !== undefined) G.diffScore = d.ds;
+      if (d.wv !== undefined){
+        G.room.waveNum = d.wv ? d.wv.n : (G.room.waveNum||1);
+        G.room.waveTotal = d.wv ? d.wv.t : (G.room.waveTotal||1);
+        G.room.nextWaveT = d.wv ? d.wv.s : 0;
+        G.room.pendingWaves = d.wv ? [{}] : [];
+      }
       if (d.roll !== undefined && G.floorRoll !== d.roll){ G.floorRoll = d.roll; toast('🎲 The dice decree: '+d.roll+' rooms before the boss'); }
     }
   }

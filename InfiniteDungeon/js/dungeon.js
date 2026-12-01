@@ -99,6 +99,13 @@ function mobPoolFor(depth){
   return ids.length ? ids : MOBS.filter(m=>Math.abs(m.diff-tier)<=1).map(m=>m.id);
 }
 
+/* how many seconds until the next wave floods in: shorter as difficulty rises,
+   with a random variance so the pace never becomes a metronome */
+function waveIntervalFor(room){
+  const tier = room.tier || 0;
+  return clamp(15 - tier*1.1, 7, 15) * R.f(0.85, 1.2);
+}
+
 function buildRoomContent(room){
   room.spawnQueue = [];
   if (room.type===RoomType.COMBAT || room.type===RoomType.ELITE){
@@ -150,12 +157,14 @@ function buildRoomContent(room){
       spend += mobCost(pick);
     }
     if (!chosen.length) chosen.push(roster[0] || MOBS_BY_ID[MOBS[0].id]);
-    // waves: rooms fielding more than floor*7 enemies arrive in waves
+    // waves: the roster is split into waves; the next one arrives on a
+    // difficulty-scaled timer (or early if the room is cleared first)
     const marked = chosen.map((md,i)=>({ def:md,
       elite: room.type===RoomType.ELITE && !gentle && (i===chosen.length-1 || R.chance(.3)) }));
-    const waveSize = Math.max(1, G.floor*7);
+    const waveSize = Math.max(2, Math.round(G.floor*3.5));
     room.waveTotal = Math.ceil(marked.length/waveSize);
     room.waveNum = 1;
+    room.nextWaveT = waveIntervalFor(room);
     room.pendingWaves = [];
     for (let i=waveSize;i<marked.length;i+=waveSize) room.pendingWaves.push(marked.slice(i,i+waveSize));
     marked.slice(0, waveSize).forEach(s=>room.spawnQueue.push(s));
