@@ -782,7 +782,7 @@ function updateCombat(dt){
   for (const m of [...G.mobs]){
     updateMob(m, dt);
     resolveRoomCollision(m);
-    // contact damage against its current target (host player or a guest)
+    // contact damage against its current target (host player, a guest or a summon)
     if (m.behavior!=='shooter' && m.behavior!=='boss' && m.tgt){
       const t = m.tgt;
       if (dist(m.x,m.y,t.x,t.y) < m.r + t.r + 2){
@@ -790,7 +790,11 @@ function updateCombat(dt){
         if (m.atkCd <= 0){
           m.atkCd = .8;
           const dmg = Math.round(m.dmg * (m.statuses.curse? .7:1));
-          if (t.guestId) netSendTo(t.guestId, { t:'dmg', amount:dmg, type:m.magic?'magic':'phys' });
+          if (t.minion){
+            t.minion.hp -= dmg;
+            if (t.minion.hp <= 0){ spawnParticles(t.minion.x,t.minion.y,t.minion.color,8); G.minions.splice(G.minions.indexOf(t.minion),1); }
+          }
+          else if (t.guestId) netSendTo(t.guestId, { t:'dmg', amount:dmg, type:m.magic?'magic':'phys' });
           else applyPlayerDamage(dmg, m.magic?'magic':'phys', m);
         }
       }
@@ -926,12 +930,19 @@ function combatTargets(){
     const g = Net.guests[id];
     if (!g.dead) list.push({ x:g.x, y:g.y, r:17, guestId:id });
   }
+  for (const mn of G.minions) list.push({ x:mn.x, y:mn.y, r:mn.r, minion:mn });
   return list;
 }
 function nearestTarget(m){
+  // summons are fair game, but tougher mobs single out the summoner: the higher
+  // a mob's tier, the farther away a summon must be before the mob settles for
+  // it (bosses always hunt players first unless a summon is right on top of them)
+  const tier = m.behavior==='boss' ? 12 : (m.tier||1);
+  const bias = Math.min(0.5, (tier - 1) * 0.04);
   let best = null, bd = 1e9;
   for (const t of G.targets){
-    const d = dist(m.x,m.y,t.x,t.y);
+    let d = dist(m.x,m.y,t.x,t.y);
+    if (t.minion) d *= 1 + bias;
     if (d < bd){ bd = d; best = t; }
   }
   return best || { x:480, y:320, r:13 };
