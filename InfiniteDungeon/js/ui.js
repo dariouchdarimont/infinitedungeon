@@ -304,8 +304,7 @@ function soulCard(s, selected, onClick){
   d.innerHTML = `
     <div class="c-head">
       <div class="c-lvl"><i>Lv</i>${s.level||1}</div>
-      <div class="c-banner">\u2726 ${r.name} soul \u2726</div>
-      <h4>${s.name}</h4>
+      <h4 style="color:${r.color}">${s.name}</h4>
     </div>
     <div class="c-body">
       <div class="c-sec"><div class="c-sec-t">Vitality</div>
@@ -321,7 +320,9 @@ function soulCard(s, selected, onClick){
       </details>
       ${traits?`<div class="c-chips">${traits}</div>`:''}
     </div>
-    <div class="c-foot"><span>\u2620 Survival if body dies</span><b>${Math.round(soulSurvivalChance(s)*100)}%</b></div>`;
+    <div class="c-foot"><span class="c-surv" title="">\u2620 ${Math.round(soulSurvivalChance(s)*100)}%</span></div>`;
+  attachTip(d.querySelector('h4'), `<b style="color:${r.color}">${r.name}</b><br><span style="color:#c8c0b0">Soul rarity</span>`);
+  attachTip(d.querySelector('.c-surv'), '<b style="color:#c9a227">Survival</b><br><span style="color:#c8c0b0">Chance the soul survives if its body dies. Starts at 50%, −10% per death.</span>');
   attachEffectTips(d);
   attachStatTips(d);
   const hid = d.querySelector('.sb-hidden summary');
@@ -343,11 +344,9 @@ function bodyCard(b, selected, onClick){
   const fx = (b.effects||[]).map(id=>{ const t = SOUL_TRAITS.find(x=>x.id===id); return `<span class="chip fx-chip" data-eff="${id}">\u2726 ${t?t.name:id}</span>`; }).join('');
   d.innerHTML = `
     <div class="c-head">
-      <div class="c-lvl"><i>Lv</i>${soul ? (soul.level||1) : b.level}</div>
-      <div class="c-banner">\u2694 ${r.name} body \u2694</div>
       <div class="bc-id">
         <canvas class="body-portrait" width="84" height="84"></canvas>
-        <div class="bc-id-t"><h4>${a.name}</h4><div class="bc-elems">${els}</div></div>
+        <div class="bc-id-t"><h4 style="color:${r.color}">${a.name}</h4><div class="bc-elems">${els}</div></div>
       </div>
       ${a.desc?`<div class="bc-quote">\u201C${a.desc}\u201D</div>`:''}
     </div>
@@ -360,6 +359,7 @@ function bodyCard(b, selected, onClick){
       <span class="dim" title="Level-ups feed the SOUL: 10 random-stat upgrades per level">XP curve \u00D7${(a.xpMult||1).toFixed(2)}</span>
       ${b.dead?`<span class="dead-tag">\u2620 Died at depth ${b.deepest||'?'}</span>`:''}
     </div>`;
+  attachTip(d.querySelector('h4'), `<b style="color:${r.color}">${r.name}</b><br><span style="color:#c8c0b0">Body rarity</span>`);
   const pc = d.querySelector('.body-portrait');
   if (pc){
     const c2 = pc.getContext('2d');
