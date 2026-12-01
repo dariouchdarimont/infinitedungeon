@@ -43,7 +43,7 @@ S({ id:'cleave',      name:'Cleave',       kind:'melee', cd:0.9,  cost:{enduranc
 S({ id:'stab',        name:'Stab',         kind:'melee', cd:0.3,  cost:{endurance:3},  dmg:6,  scale:'force',         arc:1.1, reach:66, color:'#cfd8e8', critBonus:15 });
 S({ id:'whirlwind',   name:'Whirlwind',    kind:'melee', cd:1.2,  cost:{endurance:14}, dmg:20, scale:'force',         arc:6.4, reach:96, color:'#9adcff' });
 S({ id:'shieldbash',  name:'Shield Bash',  kind:'melee', cd:1.4,  cost:{endurance:10}, dmg:10, scale:'force',         arc:1.5, reach:70, color:'#8fb0c8', stun:0.9 });
-S({ id:'execution',   name:'Execution',    kind:'melee', cd:2.2,  cost:{endurance:16}, dmg:34, scale:'force',         arc:1.3, reach:80, color:'#ff3355', execBonus:1 });
+S({ id:'execution',   name:'Execution',    kind:'melee', cd:2.2,  cost:{endurance:16}, dmg:34, scale:'force',         arc:1.3, reach:80, color:'#ff3355', execBonus:1, crit:true });
 S({ id:'bladestorm',  name:'Blade Storm',  kind:'cloud', cd:3.5,  cost:{mana:22},      dmg:12, scale:'force',         radius:110, ticks:6, duration:2.2, color:'#9adcff' });
 S({ id:'charge',      name:'Charge',       kind:'dash',  cd:2.0,  cost:{endurance:12}, dmg:14, scale:'force',         color:'#ff9c4a', dashDist:260 });
 
@@ -51,11 +51,11 @@ S({ id:'fireball',    name:'Fireball',     kind:'projectile', cd:0.7, cost:{mana
 S({ id:'iceshard',    name:'Ice Shard',    kind:'projectile', cd:0.6, cost:{mana:8},  dmg:10, scale:'intelligence', speed:380, size:7, color:'#7ad8ff', chill:1.4 });
 S({ id:'poisonbolt',  name:'Poison Bolt',  kind:'projectile', cd:0.8, cost:{mana:10}, dmg:7,  scale:'intelligence', speed:300, size:8, color:'#7fc832', dot:5, dotDur:4 });
 S({ id:'shadowbolt',  name:'Shadow Bolt',  kind:'projectile', cd:0.75,cost:{mana:11}, dmg:13, scale:'intelligence', speed:360, size:9, color:'#a05ad8' });
-S({ id:'voidlance',   name:'Void Lance',   kind:'projectile', cd:1.6, cost:{mana:20}, dmg:30, scale:'intelligence', speed:520, size:12, pierce:3, trail:true, rar:5, color:'#d84aff' });
+S({ id:'voidlance',   name:'Void Lance',   kind:'projectile', cd:1.6, cost:{mana:20}, dmg:30, scale:'intelligence', speed:520, size:12, pierce:3, trail:true, rar:5, color:'#d84aff', crit:true });
 S({ id:'lightning',   name:'Lightning',    kind:'projectile', cd:0.9, cost:{mana:13}, dmg:17, scale:'intelligence', speed:700, size:6, color:'#ffe95a', pierce:2 });
 S({ id:'arcanemissile',name:'Arcane Missiles',kind:'projectile',cd:1.1,cost:{mana:14}, dmg:7, scale:'intelligence', speed:400, size:6, color:'#c878ff', count:3, spread:0.35 });
 S({ id:'rockthrow',   name:'Rock Throw',   kind:'projectile', cd:1.0, cost:{mana:9},  dmg:16, scale:'force',        speed:320, size:11, color:'#a08a68', stun:0.5 });
-S({ id:'bullet',      name:'Quick Shot',   kind:'projectile', cd:0.35,cost:{mana:3},  dmg:7,  scale:'force',        speed:520, size:5, color:'#ffe9b0' });
+S({ id:'bullet',      name:'Quick Shot',   kind:'projectile', cd:0.35,cost:{mana:3},  dmg:7,  scale:'force',        speed:520, size:5, color:'#ffe9b0', crit:true });
 S({ id:'powerbolt',   name:'Power Bolt',   kind:'projectile', cd:0.8, cost:{mana:10}, dmg:13, scale:'intelligence', speed:380, size:9, color:'#ffd75a' });
 S({ id:'venomspit',   name:'Venom Spit',   kind:'projectile', cd:0.7, cost:{mana:8},  dmg:6,  scale:'intelligence', speed:330, size:8, color:'#8fd832', dot:7, dotDur:3 });
 S({ id:'holybolt',    name:'Holy Bolt',    kind:'projectile', cd:0.6, cost:{mana:8},  dmg:11, scale:'intelligence', speed:420, size:8, color:'#fff2b0' });
@@ -102,8 +102,8 @@ S({ id:'summon_bat',  name:'Swarm Bats',     kind:'summon', cd:7, cost:{mana:26}
 /* melee */
 S({ id:'riposte',      name:'Riposte',        kind:'melee', cd:0.8,  cost:{endurance:7},  dmg:12, scale:'force', arc:1.2, reach:72,  color:'#cfd8e8', critBonus:25 });
 S({ id:'crushingblow', name:'Crushing Blow',  kind:'melee', cd:1.8,  cost:{endurance:15}, dmg:22, scale:'force', arc:1.4, reach:76,  color:'#c8b088', stun:1.2, shake:3 });
-S({ id:'reap',         name:'Reap',           kind:'melee', cd:1.2,  cost:{endurance:12}, dmg:15, scale:'force', arc:2.4, reach:84,  color:'#c03090', leech:.35 });
-S({ id:'skewer',       name:'Skewer',         kind:'melee', cd:0.9,  cost:{endurance:8},  dmg:11, scale:'force', arc:0.5, reach:112, color:'#d8d2c4' });
+S({ id:'reap',         name:'Reap',           kind:'melee', cd:1.2,  cost:{endurance:12}, dmg:15, scale:'force', arc:2.4, reach:84,  color:'#c03090', leech:.35, crit:true });
+S({ id:'skewer',       name:'Skewer',         kind:'melee', cd:0.9,  cost:{endurance:8},  dmg:11, scale:'force', arc:0.5, reach:112, color:'#d8d2c4', crit:true });
 S({ id:'mooncleave',   name:'Moon Cleave',    kind:'melee', cd:1.1,  cost:{endurance:11}, dmg:14, scale:'force', arc:2.8, reach:90,  color:'#bfe8ff', burn:2.5 });
 S({ id:'frostedge',    name:'Frost Edge',     kind:'melee', cd:1.0,  cost:{endurance:10}, dmg:12, scale:'force', arc:1.8, reach:78,  color:'#7ad8ff', chill:1.8 });
 S({ id:'bloodboil',    name:'Blood Boil',     kind:'melee', cd:1.2,  cost:{mana:12},      dmg:18, scale:'intelligence', arc:1.5, reach:74, color:'#c03090', leech:.5 });
@@ -177,11 +177,11 @@ S({ id:'voidnova',    name:'Void Nova',   kind:'nova', cd:4.4, cost:{mana:30}, d
 S({ id:'hallow',      name:'Hallow',      kind:'nova', cd:4,   cost:{mana:22}, dmg:14, scale:'intelligence', radius:160, selfHeal:300, color:'#fff2b0' });
 
 /* projectiles */
-S({ id:'frostlance', name:'Frost Lance',  kind:'projectile', cd:1.4, cost:{mana:14}, dmg:20, scale:'intelligence', speed:420, size:10, chill:2.5, color:'#7ad8ff' });
+S({ id:'frostlance', name:'Frost Lance',  kind:'projectile', cd:1.4, cost:{mana:14}, dmg:20, scale:'intelligence', speed:420, size:10, chill:2.5, color:'#7ad8ff', crit:true });
 S({ id:'magmaball',  name:'Magma Ball',   kind:'projectile', cd:1.6, cost:{mana:15}, dmg:22, scale:'intelligence', speed:300, size:13, burn:4, color:'#ff5020' });
-S({ id:'stormarrow', name:'Storm Arrow',  kind:'projectile', cd:0.8, cost:{mana:9},  dmg:12, scale:'intelligence', speed:560, size:6,  pierce:2, color:'#ffe95a' });
-S({ id:'skullshot',  name:'Skull Shot',   kind:'projectile', cd:1.5, cost:{mana:13}, dmg:16, scale:'intelligence', speed:340, size:10, fear:2, color:'#a8b0d8' });
-S({ id:'sunlance',   name:'Sun Lance',    kind:'projectile', cd:1.8, cost:{mana:18}, dmg:30, scale:'intelligence', speed:480, size:11, rar:5, trail:true, color:'#fff2b0' });
+S({ id:'stormarrow', name:'Storm Arrow',  kind:'projectile', cd:0.8, cost:{mana:9},  dmg:12, scale:'intelligence', speed:560, size:6,  pierce:2, color:'#ffe95a', crit:true });
+S({ id:'skullshot',  name:'Skull Shot',   kind:'projectile', cd:1.5, cost:{mana:13}, dmg:16, scale:'intelligence', speed:340, size:10, fear:2, color:'#a8b0d8', crit:true });
+S({ id:'sunlance',   name:'Sun Lance',    kind:'projectile', cd:1.8, cost:{mana:18}, dmg:30, scale:'intelligence', speed:480, size:11, rar:5, trail:true, color:'#fff2b0', crit:true });
 S({ id:'shrapnel',   name:'Shrapnel',     kind:'projectile', cd:1.2, cost:{mana:12}, dmg:8,  scale:'force', speed:440, size:5,  count:5, spread:.5, color:'#c8c0b0' });
 S({ id:'darkorb',    name:'Dark Orb',     kind:'projectile', cd:1.9, cost:{mana:16}, dmg:14, scale:'intelligence', speed:220, size:15, dot:7, dotDur:4, color:'#5a3a8a' });
 S({ id:'deadeye',    name:'Deadeye Shot', kind:'projectile', cd:2.4, cost:{mana:12}, dmg:30, scale:'force', speed:640, size:7,  critBonus:30, rar:5, color:'#ffd75a' });
@@ -1164,7 +1164,7 @@ const BOON_BASES = [
   { key:'endure',  n:'Enduring',    kinds:['wall'], m:'wallDurAdd', tv:[3,6,10], d:v=>'Wall lasts +'+v+'s' },
   { key:'overload',n:'Overload',    kinds:['melee','projectile','strike','nova','chain'], m:'dmgMult', tv:[2,2.75,3.75], d:v=>'Damage ×'+v, extra:{ costMult:1.6 }, warn:'cost ×1.6' },
   { key:'frenzy',  n:'Frenzied',    kinds:['melee','projectile','strike','chain'], m:'cdMult', tv:[.55,.4,.28], d:v=>'Cooldown ×'+v, extra:{ dmgMult:.7 }, warn:'damage ×0.7' },
-  { key:'keen',    n:'Sundering',   kinds:['projectile','drain','chain'], m:'critAdd', tv:[10,20,35], d:v=>'+ '+v+'% crit chance' },
+  { key:'keen',    n:'Sundering',   kinds:['projectile','drain','chain'], m:'critAdd', tv:[10,20,35], d:v=>'+ '+v+'% crit chance (grants crit)' },
   { key:'hex',     n:'Hexbrand',    kinds:['melee','projectile','strike','chain','nova'], m:'curseAdd', tv:[2,3,5], d:v=>'Curses: target deals 30% less dmg for '+v+'s' },
   { key:'dread',   n:'Terrifying',  kinds:['melee','nova','strike','leap'], m:'fearAdd', tv:[1,1.5,2.5], d:v=>'Fears the target for '+v+'s' },
   { key:'delay',   n:'Swift Judgment', kinds:['strike'], m:'delayMult', tv:[.6,.4,.25], d:v=>'Strike delay ×'+v },
@@ -1269,7 +1269,7 @@ const SPELL_BOON_MODS = [
   { key:'mend',   pre:'Mending',        kinds:['melee','projectile','strike','chain','nova'], ev:6,  bv:14, m:'selfHealAdd',   d:v=>'Heals you '+v+' on hit' },
   { key:'jump',   pre:'Arcing',         kinds:['projectile','chain'], ev:1,  bv:2,  m:'jumpsAdd',      d:v=>'Bounces +'+v },
   { key:'speed',  pre:'Accelerated',    kinds:['projectile','drain'], ev:1.4, bv:2, m:'projSpeedMult', d:v=>'Projectile speed ×'+v },
-  { key:'crit',   pre:'Sundering',      kinds:['projectile','drain','chain'], ev:10, bv:22, m:'critAdd',       d:v=>'+'+v+'% crit chance' },
+  { key:'crit',   pre:'Sundering',      kinds:['projectile','drain','chain'], ev:10, bv:22, m:'critAdd',       d:v=>'+'+v+'% crit chance (grants crit)' },
   { key:'mncount',pre:'Legion',         kinds:['summon'], ev:0, bv:1, m:'countAdd',       d:v=>'Summons +'+v+' extra unit' },
   { key:'mndmg',  pre:'Bloodlust Pact', kinds:['summon'], ev:1.35, bv:1.8,  m:'minionDmgMult', d:v=>'Minion damage ×'+v },
   { key:'mnhp',   pre:'Stout Pact',     kinds:['summon'], ev:1.4,  bv:2,    m:'minionHpMult',  d:v=>'Minion HP ×'+v },

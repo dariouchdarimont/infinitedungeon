@@ -4,7 +4,7 @@
 'use strict';
 
 /* ------------------- Small fx helpers (used by combat) ------------------- */
-function addText(x,y,str,color,size){ G.texts.push({ x,y,str:String(str),color,size:size||12,t:0 }); }
+function addText(x,y,str,color,size,bold){ G.texts.push({ x,y,str:String(str),color,size:size||12,t:0,bold:!!bold }); }
 function spawnParticles(x,y,color,n){
   for (let i=0;i<n;i++){
     const a = R.f(0,Math.PI*2), s = R.f(30,140);
@@ -1637,7 +1637,7 @@ function render(){
   c.textAlign='center';
   for (const t of G.texts){
     c.globalAlpha = 1-t.t/0.9;
-    c.font = 'bold '+t.size+'px sans-serif';
+    c.font = (t.bold?'bold ':'')+t.size+'px sans-serif';
     c.fillStyle = t.color;
     c.strokeStyle = '#000'; c.lineWidth=2;
     c.strokeText(t.str, t.x, t.y); c.fillText(t.str, t.x, t.y);
@@ -3387,6 +3387,7 @@ const EFFECT_EXPLAIN = {
   selfHeal: 'Also heals you when it hits',
   healCloud: 'Standing inside regenerates your health',
   leech: 'Heals you for a share of the damage dealt',
+  crit: 'Can crit: rolls your Crit stat for double damage',
   rage: 'Rage buff: +30% Force while active',
   blessing: 'Blessing buff: +30% Armor & Magic Armor',
   stoneskin: 'Stoneskin buff: +30% Armor',
@@ -3407,6 +3408,7 @@ function spellEffectExplain(def){
   if (def.selfHeal) keys.push('selfHeal');
   if (def.healCloud) keys.push('healCloud');
   if (def.leech) keys.push('leech');
+  if (def.crit) keys.push('crit');
   if (def.buff) keys.push(def.buff);
   return keys.map(k=>EFFECT_EXPLAIN[k]).filter(Boolean);
 }
@@ -3431,6 +3433,8 @@ function spellTipHtml(def, shift){
     if (def.dmg) bits.push('Damage '+def.dmg);
     if (def.heal && !def.healCloud) bits.push('Heal '+def.heal);
   }
+  if (def.crit) bits.push('✩ Can crit');
+  if (def.critBonus) bits.push('✩ Crit +'+def.critBonus+'%');
   if (def.burn) bits.push('Burn '+def.burn+'s');
   if (def.chill) bits.push('Chill '+def.chill+'s');
   if (def.stun) bits.push('Stun '+def.stun+'s');
@@ -3472,12 +3476,12 @@ function spellTipHtml(def, shift){
       bits.push('HP: '+md.hp+' base ×(1+lvl×0.08) + '+hpStat+' '+STAT_LABEL[hpSw]+'×10'+hpF+' = <b>'+hp+'</b>');
       bits.push('Damage: '+md.dmg+' base ×(1+lvl×0.06) + '+dmgStat+' '+STAT_LABEL[dmgSw]+'×1.8'+dmgF+' = <b>'+dmg+'</b>');
       bits.push('Speed '+md.speed+' · attacks every '+atkInt+'s'+spdF+' · lasts '+md.life+'s');
-      bits.push('Crit: '+(md.critWith==='crit' ? '= your Crit stat' : '5% (fixed)'));
+      bits.push('Crit: '+(md.critWith==='crit' ? '= your Crit stat' : 'half your Crit stat (min 5%)'));
       bits.push('Count never scales with stats (future altars may raise it)');
     } else {
       bits.push('Summons ×'+(def.count||1)+' '+md.name+' ('+atkDesc+')');
       bits.push('HP '+hp+' · Damage '+dmg+' · attacks every '+atkInt+'s'+spdF+' · lasts '+md.life+'s');
-      bits.push('Crit '+(md.critWith==='crit' ? 'your crit' : '5%')+' · HP scales with your '+STAT_LABEL[hpSw]+', damage with your '+STAT_LABEL[dmgSw]);
+      bits.push('Crit '+(md.critWith==='crit' ? 'your crit' : 'half your crit')+' · HP scales with your '+STAT_LABEL[hpSw]+', damage with your '+STAT_LABEL[dmgSw]);
     }
   }
   let tail;
@@ -4043,7 +4047,7 @@ function minionTipHtml(mn){
   return '<b>'+mn.name+'</b><br>'+
     '<span style="color:#c8c0b0">HP '+Math.ceil(mn.hp)+'/'+mn.maxHp+' · Damage '+mn.dmg+'</span><br>'+
     '<span style="color:#c8c0b0">'+atk+' · attacks every '+(md.atkInt||.8)+'s · speed '+md.speed+'</span><br>'+
-    '<span style="color:#c8c0b0">Crit '+(md.critWith==='crit' ? 'your crit' : '5%')+' · '+Math.ceil(mn.life)+'s left</span><br>'+
+    '<span style="color:#c8c0b0">Crit '+(md.critWith==='crit' ? 'your crit' : 'half your crit')+' · '+Math.ceil(mn.life)+'s left</span><br>'+
     '<span style="color:#7fd4a8">HP scales with your '+STAT_LABEL[mn.hpScaleWith||mn.scaleWith]+', damage with your '+STAT_LABEL[mn.dmgScaleWith||mn.scaleWith]+'</span>';
 }
 let minionSig = '';

@@ -207,7 +207,7 @@ function reduction(armor, pen){ return (armor/(armor+130)) * (1 - clamp(penEff(p
 function damageMob(mob, raw, type, opts={}){
   const p = G.player;
   let dmg = raw;
-  const crit = opts.crit !== undefined ? opts.crit : R.chance(clamp(statOf(p,'crit') + (opts.critBonus||0), 0, 100)/100);
+  const crit = opts.crit !== undefined ? opts.crit : R.chance(clamp(opts.critChance !== undefined ? opts.critChance : statOf(p,'crit') + (opts.critBonus||0), 0, 100)/100);
   if (crit) dmg *= 2;
   if (p.soul){
     if (hasPow(p,'executioner') && mob.hp/mob.maxHp < .3) dmg *= 1.35;
@@ -226,7 +226,7 @@ function damageMob(mob, raw, type, opts={}){
   if (Net.mode==='guest'){
     // guests are remote controllers: report the hit, host applies it
     netSend({ t:'hit', sid:mob.sid, dmg, type:type==='magic'?'magic':'phys' });
-    addText(mob.x, mob.y-mob.r-6, dmg + (crit?'!':''), crit ? '#ffd700' : '#fff', crit?16:12);
+    addText(mob.x, mob.y-mob.r-6, (crit?'✩ ':'')+dmg+(crit?'!':''), crit ? '#ffd700' : '#fff', crit?17:12, crit);
     spawnParticles(mob.x, mob.y, opts.color||'#ff6b6b', crit?10:5);
     spark(mob.x, mob.y, opts.color||'#ffd8a0', crit?8:4);
     if (statOf(p,'vampirism')) healPlayer(p, dmg*statOf(p,'vampirism')/100); // hidden Vampirism
@@ -240,7 +240,7 @@ function damageMob(mob, raw, type, opts={}){
     mob.hp -= tv;
     addText(mob.x, mob.y-mob.r-22, tv, '#d84aff', 11);
   }
-  addText(mob.x, mob.y-mob.r-6, dmg + (crit?'!':''), crit ? '#ffd700' : '#fff', crit?16:12);
+  addText(mob.x, mob.y-mob.r-6, (crit?'✩ ':'')+dmg+(crit?'!':''), crit ? '#ffd700' : '#fff', crit?17:12, crit);
   spark(mob.x, mob.y, opts.color||'#ffd8a0', crit?8:4);
   const immune = mob.immune||[];
   if (opts.burn && !immune.includes('burn')) { mob.statuses.burn = Math.max(mob.statuses.burn||0, opts.burn); }
@@ -265,14 +265,15 @@ function damageMob(mob, raw, type, opts={}){
 
 function damageMobFrom(mob, raw, type, src, opts){ // src = minion or environment
   let dmg = Math.max(1, Math.round(raw));
+  const crit = !!(opts && opts.crit);
   if (Net.mode==='guest'){
     netSend({ t:'hit', sid:mob.sid, dmg });
-    addText(mob.x, mob.y-mob.r-6, dmg, '#b0e0ff', 11);
+    addText(mob.x, mob.y-mob.r-6, (crit?'✩ ':'')+dmg+(crit?'!':''), crit ? '#ffd700' : '#b0e0ff', crit?17:11, crit);
     return;
   }
   mob.hp -= dmg;
-  addText(mob.x, mob.y-mob.r-6, dmg, '#b0e0ff', 11);
-  spawnParticles(mob.x, mob.y, '#b0e0ff', 4);
+  addText(mob.x, mob.y-mob.r-6, (crit?'✩ ':'')+dmg+(crit?'!':''), crit ? '#ffd700' : '#b0e0ff', crit?17:11, crit);
+  spawnParticles(mob.x, mob.y, crit?'#ffd8a0':'#b0e0ff', crit?8:4);
   if (mob.hp <= 0) killMob(mob);
 }
 
@@ -453,6 +454,9 @@ function castSpell(p, def){
   const type = def.scale==='force' ? 'phys' : 'magic';
   const rr = 1 + (statOf(p,'range')||0)/100;
   def = { ...def };
+  // crit keyword: only spells with crit:true (or a crit-granting boon such as
+  // Sundering) can crit — everything else rolls no crit at all
+  def.critChance = (def.crit || def.critBonus) ? clamp(statOf(p,'crit') + (def.critBonus||0), 0, 100) : 0;
   applyElementEffects(p, def);
   if (def.reach) def.reach = Math.round(def.reach*rr);
   if (def.radius) def.radius = Math.round(def.radius*rr);
@@ -482,7 +486,7 @@ function castSpell(p, def){
         const sx = clamp(G.mouse.worldX+ox, CV.wall+20, CV.w-CV.wall-20);
         const sy = clamp(G.mouse.worldY+oy, CV.wall+20, CV.h-CV.wall-20);
         G.strikes.push({ x:sx, y:sy, radius:def.radius, delay:def.delay||.5, t:0,
-          dmg:def.dmg + stat*.5, type, color:def.color, burn:def.burn, chill:def.chill, stun:def.stun, fear:def.fear, curse:def.curse, dot:def.dot, dotDur:def.dotDur, leech:def.leech, critBonus:def.critBonus, selfHeal:def.selfHeal, shake:def.shake, done:false });
+          dmg:def.dmg + stat*.5, type, color:def.color, burn:def.burn, chill:def.chill, stun:def.stun, fear:def.fear, curse:def.curse, dot:def.dot, dotDur:def.dotDur, leech:def.leech, critBonus:def.critBonus, critChance:def.critChance, selfHeal:def.selfHeal, shake:def.shake, done:false });
         if (Net.mode) netSend({ t:'fx', k:'fx', e:{ type:'strike', x:Math.round(sx), y:Math.round(sy), radius:def.radius, delay:def.delay||.5, dur:(def.delay||.5)+.25, color:def.color } });
       }
       break;
@@ -497,7 +501,7 @@ function castSpell(p, def){
         const off = (i-(segs-1)/2)*spacing;
         pts.push({ x: clamp(mx+Math.cos(ang)*off, CV.wall+16, CV.w-CV.wall-16), y: clamp(my+Math.sin(ang)*off, CV.wall+16, CV.h-CV.wall-16) });
       }
-      G.walls.push({ pts, t:0, life:def.wallDur||5, tickT:0, dmg:(def.dmg||0) + stat*.3, type, color:def.color, burn:def.burn, chill:def.chill, dot:def.dot, dotDur:def.dotDur, block:!!def.block });
+      G.walls.push({ pts, t:0, life:def.wallDur||5, tickT:0, dmg:(def.dmg||0) + stat*.3, type, color:def.color, burn:def.burn, chill:def.chill, dot:def.dot, dotDur:def.dotDur, critChance:def.critChance, block:!!def.block });
       if (Net.mode) netSend({ t:'fx', k:'fx', e:{ type:'wall', pts:pts.map(pt=>({x:Math.round(pt.x), y:Math.round(pt.y)})), dur:def.wallDur||5, color:def.color, block:!!def.block } });
       break;
     }
@@ -508,7 +512,7 @@ function castSpell(p, def){
       if (Net.mode) netSend({ t:'fx', k:'fx', e:{ type:'nova', x:Math.round(p.x), y:Math.round(p.y), radius:def.radius||110, dur:.4, color:def.color } });
       for (const m of [...G.mobs]){
         if (dist(p.x,p.y,m.x,m.y) <= (def.radius||110) + m.r)
-          damageMob(m, def.dmg + stat*.6, type, { color:def.color, burn:def.burn, chill:def.chill, stun:def.stun, fear:def.fear, knock:def.knock||36 });
+          damageMob(m, def.dmg + stat*.6, type, { color:def.color, burn:def.burn, chill:def.chill, stun:def.stun, fear:def.fear, knock:def.knock||36, critChance:def.critChance });
       }
       if (def.shake) G.shake = Math.min(10, G.shake + def.shake);
       spawnParticles(p.x, p.y, def.color, 16);
@@ -524,7 +528,7 @@ function castSpell(p, def){
       while (cur && jumps-- > 0){
         pts.push({ x:cur.x, y:cur.y });
         hit.push(cur);
-        damageMob(cur, (def.dmg + stat*.5)*decay, type, { color:def.color, burn:def.burn, chill:def.chill, stun:def.stun, fear:def.fear, curse:def.curse, dot:def.dot, dotDur:def.dotDur, leech:def.leech, critBonus:def.critBonus, selfHeal:def.selfHeal });
+        damageMob(cur, (def.dmg + stat*.5)*decay, type, { color:def.color, burn:def.burn, chill:def.chill, stun:def.stun, fear:def.fear, curse:def.curse, dot:def.dot, dotDur:def.dotDur, leech:def.leech, critBonus:def.critBonus, critChance:def.critChance, selfHeal:def.selfHeal });
         decay *= .85;
         let nxt = null, nd = 190;
         for (const m of G.mobs){ if (hit.includes(m)) continue; const d = dist(cur.x,cur.y,m.x,m.y); if (d < nd){ nd = d; nxt = m; } }
@@ -538,14 +542,14 @@ function castSpell(p, def){
     }
     case 'orbit': {
       G.orbits.push({ ang:R.f(0,6.28), radius:def.radius||74, blades:def.count||3, dmg:def.dmg + stat*.5, type,
-        color:def.color, burn:def.burn, chill:def.chill, life:def.duration||6, t:0 });
+        color:def.color, burn:def.burn, chill:def.chill, critChance:def.critChance, life:def.duration||6, t:0 });
       break;
     }
     case 'mine': {
       const mx = clamp(G.mouse.worldX, CV.wall+20, CV.w-CV.wall-20);
       const my = clamp(G.mouse.worldY, CV.wall+20, CV.h-CV.wall-20);
       G.mines.push({ x:mx, y:my, t:0, arm:.5, radius:def.radius||100,
-        dmg:def.dmg + stat*.6, type, color:def.color, burn:def.burn, chill:def.chill, stun:def.stun, dot:def.dot, dotDur:def.dotDur, life:12 });
+        dmg:def.dmg + stat*.6, type, color:def.color, burn:def.burn, chill:def.chill, stun:def.stun, dot:def.dot, dotDur:def.dotDur, critChance:def.critChance, life:12 });
       break;
     }
     case 'nova': {
@@ -554,7 +558,7 @@ function castSpell(p, def){
       if (def.novaStun) {} // warcry handled in buff
       for (const m of [...G.mobs]){
         if (dist(p.x,p.y,m.x,m.y) <= def.radius + m.r && def.dmg>0)
-          damageMob(m, def.dmg + stat*.5, type, { color:def.color, chill:def.chill, burn:def.burn, stun:def.stun, fear:def.fear, curse:def.curse, dot:def.dot, dotDur:def.dotDur, leech:def.leech });
+          damageMob(m, def.dmg + stat*.5, type, { color:def.color, chill:def.chill, burn:def.burn, stun:def.stun, fear:def.fear, curse:def.curse, dot:def.dot, dotDur:def.dotDur, leech:def.leech, critChance:def.critChance });
         else if (def.curse || def.fear) applyMobStatus(m, def);
       }
       if (def.selfHeal) healPlayer(p, def.selfHeal);
@@ -564,7 +568,7 @@ function castSpell(p, def){
     }
     case 'cloud': {
       const mx = G.mouse.worldX, my = G.mouse.worldY;
-      G.clouds.push({ x:mx, y:my, radius:def.radius, duration:def.duration, t:-1*(def.delay||0), tickT:0, ticks:def.ticks, dmg: def.dmg + stat*.5, type, color:def.color, dot:def.dot, dotDur:def.dotDur, ticked:0, boom:def.boom, healCloud:def.healCloud, heal:def.heal });
+      G.clouds.push({ x:mx, y:my, radius:def.radius, duration:def.duration, t:-1*(def.delay||0), tickT:0, ticks:def.ticks, dmg: def.dmg + stat*.5, type, color:def.color, dot:def.dot, dotDur:def.dotDur, ticked:0, boom:def.boom, healCloud:def.healCloud, heal:def.heal, critChance:def.critChance });
       if (Net.mode) netSend({ t:'fx', k:'cloud', x:Math.round(mx), y:Math.round(my), radius:def.radius, duration:def.duration, delay:def.delay||0, color:def.color });
       break;
     }
@@ -588,7 +592,7 @@ function castSpell(p, def){
       const ang = p.aim;
       dashMove(p, ang, d);
       if (def.dmg){
-        for (const m of G.mobs) if (dist(p.x,p.y,m.x,m.y) < 60+m.r) damageMob(m, def.dmg + stat*.6, type, { color:def.color, burn:def.burn, chill:def.chill, stun:def.stun, fear:def.fear });
+        for (const m of G.mobs) if (dist(p.x,p.y,m.x,m.y) < 60+m.r) damageMob(m, def.dmg + stat*.6, type, { color:def.color, burn:def.burn, chill:def.chill, stun:def.stun, fear:def.fear, critChance:def.critChance });
       }
       if (def.invuln) p.invulnT = Math.max(p.invulnT, def.invuln);
       break;
@@ -622,7 +626,7 @@ function castSpell(p, def){
           speed:md.speed, r:md.r, color:md.color,
           maxLife:md.life + (def.lifeBonus||0), life:md.life + (def.lifeBonus||0),
           atkInt:(md.atkInt||.8) * (def.minionAtkMult||1), atkCd:0,
-          crit: md.critWith==='crit' ? statOf(p,'crit') : 5,
+          crit: md.critWith==='crit' ? statOf(p,'crit') : Math.max(5, Math.round(statOf(p,'crit')*0.5)),
           scaleWith:hpSw, dmgScaleWith:dmgSw, statuses:{} });
       }
       G.effects.push({ type:'ring', x:p.x, y:p.y, radius:40, t:0, dur:.5, color:def.color });
@@ -662,7 +666,7 @@ function fireProjectile(p, def){
     vx:Math.cos(ang)*speed, vy:Math.sin(ang)*speed,
     dmg:def.dmg, type:def.type||'magic', color:def.color||'#fff', size:def.size||8,
     pierce:def.pierce||0, hits:new Set(),
-    payload:{ burn:def.burn, chill:def.chill, dot:def.dot, dotDur:def.dotDur, stun:def.stun, fear:def.fear, curse:def.curse, leech:def.leech, knock:def.knock, critBonus:def.critBonus, trueDmg:def.trueDmg, execBonus:def.execBonus, selfHeal:def.selfHeal, jumps:def.jumps, color:def.color },
+    payload:{ burn:def.burn, chill:def.chill, dot:def.dot, dotDur:def.dotDur, stun:def.stun, fear:def.fear, curse:def.curse, leech:def.leech, knock:def.knock, critBonus:def.critBonus, trueDmg:def.trueDmg, execBonus:def.execBonus, selfHeal:def.selfHeal, jumps:def.jumps, critChance:def.critChance, color:def.color },
     from:'player', life:def.projLife||2.2, trail:!!def.trail,
   };
   G.projectiles.push(pr);
@@ -926,7 +930,7 @@ function updateCombat(dt){
         if (dist(cl.x,cl.y,p.x,p.y) <= cl.radius + p.r) healPlayer(p, cl.heal);
       } else for (const m of [...G.mobs]){
         if (dist(cl.x,cl.y,m.x,m.y) <= cl.radius + m.r){
-          damageMob(m, cl.dmg, cl.type, { color:cl.color, dot:cl.dot, dotDur:cl.dotDur });
+          damageMob(m, cl.dmg, cl.type, { color:cl.color, dot:cl.dot, dotDur:cl.dotDur, critChance:cl.critChance });
         }
       }
     }
@@ -1441,11 +1445,11 @@ function updateMinion(mn, dt){
             G.projectiles.push({ x:mn.x, y:mn.y, vx:Math.cos(ang)*(sd.speed||340), vy:Math.sin(ang)*(sd.speed||340),
               dmg:mn.dmg, type:'magic', color:sd.color, size:sd.size||7, pierce:sd.pierce||0,
               hits:new Set(), from:'player', life:2,
-              payload:{ burn:sd.burn, chill:sd.chill, dot:sd.dot, dotDur:sd.dotDur, stun:sd.stun, knock:sd.knock, color:sd.color } });
+              payload:{ burn:sd.burn, chill:sd.chill, dot:sd.dot, dotDur:sd.dotDur, stun:sd.stun, knock:sd.knock, critChance:mn.crit, color:sd.color } });
             G.effects.push({ type:'cast', x:mn.x, y:mn.y, t:0, dur:.25, color:sd.color });
           }
         } else {
-          G.projectiles.push({ x:mn.x,y:mn.y, vx:Math.cos(ang)*320, vy:Math.sin(ang)*320, dmg:mn.dmg, type:'magic', color:mn.color, size:6, pierce:0, hits:new Set(), from:'player', life:2, payload:{} });
+          G.projectiles.push({ x:mn.x,y:mn.y, vx:Math.cos(ang)*320, vy:Math.sin(ang)*320, dmg:mn.dmg, type:'magic', color:mn.color, size:6, pierce:0, hits:new Set(), from:'player', life:2, payload:{ critChance:mn.crit } });
         }
       }
     } else {
@@ -1481,7 +1485,7 @@ function updateSpellEntities(dt, isHost){
       if (st.selfHeal) healPlayer(p, st.selfHeal);
       for (const m of [...G.mobs]){
         if (dist(st.x,st.y,m.x,m.y) <= st.radius + m.r)
-          damageMob(m, st.dmg, st.type, { color:st.color, burn:st.burn, chill:st.chill, stun:st.stun, fear:st.fear, curse:st.curse, dot:st.dot, dotDur:st.dotDur, leech:st.leech, critBonus:st.critBonus, knock:st.knock });
+          damageMob(m, st.dmg, st.type, { color:st.color, burn:st.burn, chill:st.chill, stun:st.stun, fear:st.fear, curse:st.curse, dot:st.dot, dotDur:st.dotDur, leech:st.leech, critBonus:st.critBonus, critChance:st.critChance, knock:st.knock });
       }
     }
     if (st.t >= st.delay + .15) G.strikes.splice(G.strikes.indexOf(st),1);
@@ -1493,7 +1497,7 @@ function updateSpellEntities(dt, isHost){
       for (const m of [...G.mobs]){
         for (const pt of w.pts){
           if (dist(pt.x,pt.y,m.x,m.y) <= 24 + m.r){
-            damageMob(m, w.dmg, w.type, { color:w.color, burn:w.burn, chill:w.chill, dot:w.dot, dotDur:w.dotDur });
+            damageMob(m, w.dmg, w.type, { color:w.color, burn:w.burn, chill:w.chill, dot:w.dot, dotDur:w.dotDur, critChance:w.critChance });
             break;
           }
         }
@@ -1521,7 +1525,7 @@ function updateSpellEntities(dt, isHost){
         if ((m._orbT||0) > G.time) continue;
         if (dist(bx,by,m.x,m.y) <= 14 + m.r){
           m._orbT = G.time + .5;
-          damageMob(m, o.dmg, o.type, { color:o.color, burn:o.burn, chill:o.chill });
+          damageMob(m, o.dmg, o.type, { color:o.color, burn:o.burn, chill:o.chill, critChance:o.critChance });
         }
       }
     }
@@ -1539,7 +1543,7 @@ function updateSpellEntities(dt, isHost){
       if (Net.mode) netSend({ t:'fx', k:'fx', e:{ type:'nova', x:Math.round(mi.x), y:Math.round(mi.y), radius:mi.radius, dur:.45, color:mi.color } });
       for (const m of [...G.mobs]){
         if (dist(mi.x,mi.y,m.x,m.y) <= mi.radius + m.r)
-          damageMob(m, mi.dmg, mi.type, { color:mi.color, burn:mi.burn, chill:mi.chill, stun:mi.stun, dot:mi.dot, dotDur:mi.dotDur, knock:30 });
+          damageMob(m, mi.dmg, mi.type, { color:mi.color, burn:mi.burn, chill:mi.chill, stun:mi.stun, dot:mi.dot, dotDur:mi.dotDur, knock:30, critChance:mi.critChance });
       }
       G.mines.splice(G.mines.indexOf(mi),1);
     }
