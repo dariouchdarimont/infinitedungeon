@@ -149,9 +149,10 @@ function statBars(stats, base, fate){
   // plain stat row: icon + label ... value (no bar)
   const numRow = k => {
     const v = stats[k]||0;
+    const main = (k==='armorPen'||k==='magicPen') ? fmt(penEff(v))+'%' : fmt(v)+(k==='crit'?'%':'');
     return `<div class="sb-row" data-stat="${k}" style="padding:0 2px">`+
       `<span class="sb-l" style="width:auto;flex:1;text-align:left"><span class="sb-ic">${STAT_ICONS[k]||''}</span> ${STAT_LABEL[k]}${star(k)}</span>`+
-      `<span class="sb-v" style="width:auto;color:${v?'#e8e0d0':'#55506a'}">${fmt(v)}${(k==='crit'||k==='armorPen'||k==='magicPen')?'%':''}${eqTag(k)}${fateTag(k)}${baseTag(k)}</span></div>`;
+      `<span class="sb-v" style="width:auto;color:${v?'#e8e0d0':'#55506a'}">${main}${eqTag(k)}${fateTag(k)}${baseTag(k)}</span></div>`;
   };
   let html = '';
   if (base) html += '<div style="font-size:9px;color:#665a80;margin:2px 0 4px">total = <span style="color:#c9a227">soul</span> (<span style="color:#6a6288">shown in brackets</span>) <span style="color:#7fd4a8">+ equipment</span> (⚙) <span style="color:#c9a227">+ fate</span> (✧ shrine &amp; wheel)</div>';
@@ -175,8 +176,8 @@ const STAT_DESC = {
   armor:'Reduces physical damage taken.',
   magicArmor:'Reduces magic damage taken.',
   crit:'Chance to strike for critical bonus damage.',
-  armorPen:'Ignores part of the enemy’s Armor.',
-  magicPen:'Ignores part of the enemy’s Magic Armor.',
+  armorPen:'Pierces enemy Armor on a curve: the more you have, the less each point adds — it never reaches 100%.',
+  magicPen:'Pierces enemy Magic Armor on a curve: the more you have, the less each point adds — it never reaches 100%.',
   luck:'Better loot: rarity rolls, drop chance and richer spell scrolls.',
   speed:'Each point adds +1% movement speed.',
   atkSpeed:'Each point makes basic attacks and spell cooldowns 1% faster.',
@@ -198,7 +199,13 @@ function attachStatTips(container){
   container.querySelectorAll('[data-stat]').forEach(row=>{
     const k = row.dataset.stat;
     const desc = STAT_DESC[k];
-    if (desc) attachTip(row, `<b style="color:#e8c04a">${STAT_LABEL[k]||k}</b><br><span style="color:#c8c0b0">${desc}</span>`);
+    if (!desc) return;
+    let extra = '';
+    if (k==='armorPen'||k==='magicPen'){
+      const v = parseFloat(row.dataset.v)||0;
+      extra = '<br><span style="color:#9a92b8">Real total: '+(Math.round(v*10)/10)+' → effective '+(Math.round(penEff(v)*10)/10)+'%</span>';
+    }
+    attachTip(row, `<b style="color:#e8c04a">${STAT_LABEL[k]||k}</b><br><span style="color:#c8c0b0">${desc}</span>${extra}`);
   });
 }
 /* effect keywords shown anywhere get a hover tooltip explaining them */
@@ -295,15 +302,16 @@ function soulCard(s, selected, onClick){
   };
   const statRow = k => {
     const v = stats[k]||0;
-    return `<div class="c-stat${v?'':' zero'}" data-stat="${k}" title=""><span class="c-ic">${STAT_ICONS[k]||''}</span>`+
-      `<span class="c-vl">${f1(v)}${pct(k)}</span></div>`;
+    const shown = (k==='armorPen'||k==='magicPen') ? penEff(v) : v;
+    return `<div class="c-stat${v?'':' zero'}" data-stat="${k}" data-v="${v}" title=""><span class="c-ic">${STAT_ICONS[k]||''}</span>`+
+      `<span class="c-vl">${f1(shown)}${pct(k)}</span></div>`;
   };
   const hiddenStats = ['luck','speed','atkSpeed','range','scale','vampirism'];
   const hiddenOwned = hiddenStats.filter(k=>stats[k]);
   const traits = (s.traits||[]).map(t=>`<span class="chip" data-eff="${t}">\u2726 ${((SOUL_TRAITS.find(x=>x.id===t)||{name:t}).name)}</span>`).join('');
   d.innerHTML = `
     <div class="c-head">
-      <div class="c-lvl"><i>Lv</i>${s.level||1}</div>
+      <div class="c-lvl"><i>Lvl</i>${s.level||1}</div>
       <h4 style="color:${r.color}">${s.name}</h4>
     </div>
     <div class="c-body">
@@ -355,7 +363,7 @@ function bodyCard(b, selected, onClick){
       <div class="c-sec"><div class="c-sec-t">Body effects</div>${fx?`<div class="c-chips">${fx}</div>`:'<div class="c-none">No special effects</div>'}</div>
     </div>
     <div class="c-foot">
-      <span>${soul?`\u{1F701} <b>${soul.name}</b> \u00B7 Lv ${soul.level||1}`:'\u{1F701} No soul bound'}</span>
+      <span>${soul?`\u{1F701} <b>${soul.name}</b> \u00B7 Lvl ${soul.level||1}`:'\u{1F701} No soul bound'}</span>
       <span class="dim" title="Level-ups feed the SOUL: 10 random-stat upgrades per level">XP curve \u00D7${(a.xpMult||1).toFixed(2)}</span>
       ${b.dead?`<span class="dead-tag">\u2620 Died at depth ${b.deepest||'?'}</span>`:''}
     </div>`;
@@ -738,12 +746,12 @@ function drawPortrait(){
   c.clearRect(0,0,52,52);
   drawCharacter(c, 26, 36, 13*(1 + (G.player.body.rarity||0)*0.022), charLook(G.player.body.archetype), -0.4, 0, { time:0, aura: G.player.soul ? rarColor(G.player.soul.rarity) : null, rar: G.player.body.rarity||0, tags: G.player.body.archetype.tags||[] });
   document.getElementById('portrait-name').textContent = G.player.body.archetype.name;
-  document.getElementById('portrait-level').textContent = 'Lv '+G.player.level;
+  document.getElementById('portrait-level').textContent = 'Lvl '+G.player.level;
 }
 
 function updateHUD(){
   const p = G.player;
-  document.getElementById('portrait-level').textContent = 'Lv '+p.level;
+  document.getElementById('portrait-level').textContent = 'Lvl '+p.level;
   document.getElementById('bar-hp').style.width = clamp(p.hp/p.stats.hp*100,0,100)+'%';
   document.getElementById('txt-hp').textContent = `HP ${Math.ceil(p.hp)}/${Math.round(p.stats.hp)}`;
   document.getElementById('bar-mana').style.width = clamp(p.mana/Math.max(1,p.stats.mana)*100,0,100)+'%';
@@ -751,7 +759,7 @@ function updateHUD(){
   document.getElementById('bar-end').style.width = clamp(p.endurance/Math.max(1,p.stats.endurance)*100,0,100)+'%';
   document.getElementById('txt-end').textContent = `EN ${Math.floor(p.endurance)}`;
   document.getElementById('bar-xp').style.width = clamp(p.xp/xpNext(p.level)*100,0,100)+'%';
-  document.getElementById('txt-xp').textContent = `Lv ${p.level}`;
+  document.getElementById('txt-xp').textContent = `Lvl ${p.level}`;
   const bf = Object.entries(p.buffs).map(([k,b])=>k+' '+Math.ceil(b.t)+'s').join(' · ');
   document.getElementById('hud-buffs').textContent = bf;
   const tier = diffTierFor(G.diffScore);
@@ -1116,7 +1124,7 @@ function renderCharSheet(){
     <div>
       <div style="font-size:10px;color:#c9a227;letter-spacing:2px">CHARACTER SHEET</div>
       <div style="font-size:20px"><b style="color:${arch.color}">${arch.name}</b>
-        <span style="color:#8878aa;font-size:12px"> · Lv ${p.level} · ${arch.atk.kind} · <span style="color:${br.color}">${br.name}</span></span></div>
+        <span style="color:#8878aa;font-size:12px"> · Lvl ${p.level} · ${arch.atk.kind} · <span style="color:${br.color}">${br.name}</span></span></div>
       <div style="font-size:11px;color:#9a92b5;margin-top:2px">Soul: <span style="color:${s?RARITIES[s.rarity].color:'#665a80'}">${s?s.name:'—'}</span>${s && (s.traits||[]).length ? ` <span style="color:#665a80">· traits: ${(s.traits||[]).map(t=>`<span class="cs-trait" data-trait="${t}" style="color:#c9a227;border-bottom:1px dotted #665a80;cursor:help">${(SOUL_TRAITS.find(x=>x.id===t)||{name:t}).name}</span>`).join(', ')}</span>`:''}</div>
       ${(b.effects||[]).length ? `<div style="font-size:11px;color:#9a92b5;margin-top:2px">Body effects: ${(b.effects||[]).map(id=>`<span class="cs-trait" data-trait="${id}" style="color:#8ab8d8;border-bottom:1px dotted #665a80;cursor:help">${(SOUL_TRAITS.find(x=>x.id===id)||{name:id}).name}</span>`).join(', ')}</div>`:''}
       <div style="font-size:11px;color:#9a92b5;margin-top:2px">Attunement: ${(b.elements||[]).length ? (b.elements||[]).map(e=>`<span style="color:${ELEMENT_INFO[e].color};border-bottom:1px dotted #665a80" title="${ELEMENT_INFO[e].desc}">${ELEMENT_INFO[e].icon} ${ELEMENT_INFO[e].name}</span>`).join(' + ') : '<span style="color:#665a80">Elementless — every spell fits</span>'}</div>

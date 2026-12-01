@@ -208,12 +208,12 @@ html,body { width:100%; height:100%; background:#050409; overflow:hidden;
 .c-pool .c-vl em { font-style:normal; font-weight:600; font-size:10px; color:#7fd4a8; margin-left:3px; }
 
 /* offense/defense: two-column sheet rows with dotted leaders */
-.c-grid { display:grid; grid-template-columns:1fr 1fr; gap:7px 10px; }
-.c-stat { display:flex; align-items:center; gap:8px; font-size:12px; min-width:0; cursor:help;
-  padding:4px 9px; background:rgba(0,0,0,.3); border:1px solid rgba(255,255,255,.06); border-radius:8px; }
+.c-grid { display:grid; grid-template-columns:1fr 1fr; gap:6px 8px; }
+.c-stat { display:flex; align-items:center; gap:6px; font-size:11px; min-width:0; cursor:help;
+  padding:2px 7px; background:rgba(0,0,0,.3); border:1px solid rgba(255,255,255,.06); border-radius:7px; }
 .c-stat:hover { background:rgba(255,255,255,.06); border-color:rgba(255,255,255,.13); }
-.c-stat .c-ic { flex:none; width:18px; text-align:center; line-height:0; }
-.c-stat .c-ic svg { width:16px; height:16px; }
+.c-stat .c-ic { flex:none; width:16px; text-align:center; line-height:0; }
+.c-stat .c-ic svg { width:14px; height:14px; }
 .c-stat .c-vl { font-weight:700; color:#efe9ff; font-variant-numeric:tabular-nums; }
 .c-stat.zero .c-vl { color:#5a5470; font-weight:600; }
 

@@ -570,6 +570,11 @@ function pickRarityRoll(luck){
   const b = Math.max(0, luck||0) * 0.12;
   return R.weighted(RARITIES.map((r,i)=>[i, Math.pow(r.weight * (1 + b*i*0.35), 1.7)]));
 }
+/* Armor & Magic Penetration follow a soft curve: effective% = 100*pen/(pen+PEN_SOFT).
+   Each point helps less than the last and 100% is never reached. */
+const PEN_SOFT = 85;
+function penEff(v){ v = Math.max(0, v||0); return 100*v/(v+PEN_SOFT); }
+
 /* souls now define ALL stats — scale factors for the soul stat roll */
 const SOUL_STAT_SCALE = { force:1.5, mana:7, intelligence:1.5, endurance:1.5, armor:1.0, magicArmor:0.9, crit:1.8, armorPen:1.4, magicPen:1.4, manaRegen:0.4, healthRegen:2.4, enduranceRegen:0.8 };
 /* offense/defense stats roll from a POINT BUDGET: each rarity rolls a random

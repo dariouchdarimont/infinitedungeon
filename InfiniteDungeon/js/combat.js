@@ -202,7 +202,7 @@ function gainXp(p, amount){
 }
 
 /* ------------------- Damage ------------------- */
-function reduction(armor, penPct){ return (armor/(armor+130)) * (1 - clamp(penPct,0,90)/100); }
+function reduction(armor, pen){ return (armor/(armor+130)) * (1 - clamp(penEff(pen),0,100)/100); }
 
 function damageMob(mob, raw, type, opts={}){
   const p = G.player;
