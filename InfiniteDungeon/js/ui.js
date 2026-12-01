@@ -852,16 +852,22 @@ function openLevelUpDialogNow(p){
       'font-family:sans-serif;min-width:340px;box-shadow:0 0 40px rgba(0,0,0,.7)';
     document.getElementById('game').appendChild(el);
   }
-  // the offered stat set is RANDOM each level-up — never filtered by the body
-  const pool = R.shuffle(ROLLABLE.concat(['hp'])).slice(0, LEVELUP_OFFERS);
-  const ups = pool.map(k => ({ k, v: LEVELUP_VALUES[k] }));
+  // the offered stat set is RANDOM each level-up — never filtered by the body.
+  // Crit is pulled from the pool once it is at (or near) its 100% cap.
+  const capOk = k => k!=='crit' || (statOf(p,'crit')||0) < 95;
+  const pool = R.shuffle(ROLLABLE.filter(capOk).concat(['hp'])).slice(0, LEVELUP_OFFERS);
+  // each offer rolls its own quality (0.5x-2x) — the roll colors the button
+  const ups = pool.map(k => {
+    const roll = R.f(0.5, 2);
+    return { k, roll, v: pickValueFor(k, p.level, roll), tier: pickTierFor(roll) };
+  });
   let picksLeft = LEVELUP_PICKS;
   let rows = '';
   for (const u of ups){
     const isHp = u.k==='hp';
     const cur = isHp ? Math.round(statOf(p,'hp')) : Math.round((p.soul.stats[u.k]||0)*10)/10;
-    rows += `<div class="lvlup-opt" data-k="${u.k}" data-v="${u.v}" style="display:flex;justify-content:space-between;align-items:center;gap:12px;margin:5px 0;padding:7px 12px;background:#1a2432;border:1px solid #3a5f66;border-radius:6px;cursor:pointer">
-      <span><b style="color:#7fd4a8">${STAT_LABEL[u.k]||u.k}</b> <span style="color:#8878aa;font-size:11px">+${u.v}</span></span>
+    rows += `<div class="lvlup-opt" data-k="${u.k}" data-v="${u.v}" style="display:flex;justify-content:space-between;align-items:center;gap:12px;margin:5px 0;padding:7px 12px;background:#1a2432;border:1px solid ${u.tier.color};border-radius:6px;cursor:pointer">
+      <span><b style="color:${u.tier.color}">${STAT_LABEL[u.k]||u.k}</b> <span style="color:#8878aa;font-size:11px">+${u.v}</span> <span style="color:${u.tier.color};font-size:9px;letter-spacing:1px">${u.tier.name.toUpperCase()}</span></span>
       <span style="color:#9a92b5;font-size:11px">${cur} → ${Math.round((cur+u.v)*10)/10}</span></div>`;
   }
   el.innerHTML = `<div style="text-align:center;margin-bottom:8px;position:relative">
@@ -3001,7 +3007,7 @@ function spellFinalNumbers(def){
   const scaleBoost = 1 + (statOf(p,'scale')||0)/100; // hidden Scale stat: % stronger scaling
   const out = { stat, statLabel, factor: factor*scaleBoost, dmg:null, heal:null };
   if (def.dmg) out.dmg = Math.round((def.dmg + stat*factor)*10)/10;
-  if (def.heal) out.heal = Math.round((def.heal + stat*1.2)*10)/10;
+  if (def.heal) out.heal = Math.round((def.heal + stat*1.2 + p.stats.hp*0.08)*10)/10;
   return out;
 }
 /* plain-language explanations of the effects a spell applies (Shift view) */

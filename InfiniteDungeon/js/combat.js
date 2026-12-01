@@ -540,8 +540,8 @@ function castSpell(p, def){
       break;
     }
     case 'heal': {
-      healPlayer(p, (def.heal||0) + stat*1.2);
-      if (def.hot) p.statuses.hot = { hps: (def.heal||0)/2 + stat*.2, t: def.hotDur };
+      healPlayer(p, (def.heal||0) + stat*1.2 + p.stats.hp*0.08);
+      if (def.hot) p.statuses.hot = { hps: (def.heal||0)/2 + stat*.2 + p.stats.hp*0.01, t: def.hotDur };
       G.effects.push({ type:'ring', x:p.x, y:p.y, radius:44, t:0, dur:.5, color:def.color });
       if (Net.mode) netSend({ t:'fx', k:'fx', e:{ type:'ring', x:Math.round(p.x), y:Math.round(p.y), radius:44, dur:.5, color:def.color } });
       if (def.buff) p.buffs[def.buff] = { t:def.buffDur, amount:.3 };
@@ -689,8 +689,10 @@ function spawnMob(room, def, elite){
 
 function spawnBoss(room){
   const b = G.boss || FLOOR_BOSSES[FLOORS[G.floor-1].bosses[0]];
-  // boss stats: a small per-floor base (floor-1 champions sit at 150-300 hp /
-  // 20-50 dmg), then a small rooms-opened modifier and the rarity boost — nothing else
+  // boss stats scale with the run's DIFFICULTY SCORE so champions stay relevant
+  // deep into a run: HP grows ~linearly with the score (a first-floor champion
+  // lands around 1000-2500 hp), damage keeps pace with late-game HP pools
+  const s = Math.max(0, G.diffScore||0);
   const lk = G.player ? (statOf(G.player,'luck')||0) : 0;
   // boss rarity: rolls soft (depth and rooms count only at a fraction) and is
   // hard-capped by floor — a first-floor champion is never more than 'nearly good'
@@ -699,8 +701,9 @@ function spawnBoss(room){
   const rm = RARITIES[rar];
   const roomsHp = 1 + Math.min(0.35, (G.roomsVisited||0)*0.004);
   const roomsDmg = 1 + Math.min(0.25, (G.roomsVisited||0)*0.003);
-  const hpMult = 1 + rar*0.14, dmgMult = 1 + rar*0.12;
-  const maxHp = Math.max(1, Math.round(b.hp*roomsHp*hpMult));
+  const hpMult = (1 + s/35) * (1 + rar*0.14);
+  const dmgMult = (2.2 + s*s/120000) * (1 + rar*0.12);
+  const maxHp = Math.max(1, Math.round(b.hp/3 * roomsHp * hpMult));
   const m = {
     isBoss:true, sid:'m'+(++G.netSid), def:b.id, rar,
     name:(rar>=2 ? rm.name+' ' : '')+b.name,
@@ -712,8 +715,8 @@ function spawnBoss(room){
     marmor:Math.round((5+G.floor*3)*(1+rar*0.12)),
     color:b.color, bossSig:b.sig||'☠',
     behavior:'boss',
-    xpGain:Math.round(500*G.floor*(1+rar*0.5)),
-    goldBase:[Math.round(250*G.floor*(1+rar*0.4)), Math.round(450*G.floor*(1+rar*0.4))],
+    xpGain:Math.round(500*G.floor*(1+s/40)*(1+rar*0.5)),
+    goldBase:[Math.round(250*G.floor*(1+s/40)*(1+rar*0.4)), Math.round(450*G.floor*(1+s/40)*(1+rar*0.4))],
     atkCd:2, statuses:{}, phase:1, patternT:0, wobble:0,
     // summoning reserves: pattern-summons are paid from these and refill slowly;
     // a boss that is out of juice cannot call its children
@@ -1435,7 +1438,9 @@ function usePotion(type){
   const p = G.player;
   if (!G.potions[type]) { toast('No '+(type==='heal'?'healing':'mana')+' potions', 'bad'); return; }
   G.potions[type]--;
-  drinkPotionEffect(type==='heal' ? 520 + p.level*40 : 0, type==='heal' ? 0 : 560, type==='heal'?'#6fe86f':'#46f');
+  const healAmt = type==='heal' ? Math.max(520 + p.level*40, Math.round(p.stats.hp*0.25)) : 0;
+  const manaAmt = type==='mana' ? Math.max(560, Math.round(p.stats.mana*0.25)) : 0;
+  drinkPotionEffect(healAmt, manaAmt, type==='heal'?'#6fe86f':'#46f');
 }
 /* apply a potion's effect right now (Q/E stored potions and click-to-drink backpack potions) */
 function drinkPotionEffect(healAmt, manaAmt, color){
