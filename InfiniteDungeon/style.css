@@ -247,3 +247,15 @@ html,body { width:100%; height:100%; background:#050409; overflow:hidden;
 @keyframes gaOut { to { opacity:0; } }
 @keyframes gachaPop { 0% { opacity:0; transform:scale(.85) translateY(10px); } 100% { opacity:1; transform:scale(1) translateY(0); } }
 .ga-pop { animation:gachaPop .3s ease-out backwards; }
+
+/* ---- Summoning result popup ---- */
+.gacha-popup { position:fixed; inset:0; z-index:130; background:rgba(6,4,14,.8);
+  display:flex; align-items:center; justify-content:center; animation:gaIn .2s ease-out; }
+.gp-panel { background:linear-gradient(160deg,#241c42,#140f26); border:1px solid #4a3a7a; border-radius:14px;
+  padding:18px 22px; max-width:min(720px,92vw); max-height:86vh; overflow:auto; text-align:center;
+  box-shadow:0 20px 60px rgba(0,0,0,.6), 0 0 40px rgba(120,100,220,.25); }
+.gp-panel h3 { color:#c9a227; letter-spacing:1.5px; text-transform:uppercase; margin-bottom:10px; }
+.gp-list { justify-content:center; }
+.gp-close { margin-top:14px; background:linear-gradient(180deg,#4d3ca6,#36297c); border:1px solid #9079e2; color:#fff;
+  padding:8px 28px; font-size:13px; font-weight:700; letter-spacing:1px; border-radius:9px; cursor:pointer; }
+.gp-close:hover { box-shadow:0 0 18px rgba(125,105,225,.5); transform:translateY(-1px); }

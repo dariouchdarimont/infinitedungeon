@@ -272,6 +272,9 @@ function soulCard(s, selected, onClick){
     ${(s.traits||[]).length?`<div class="traits">✦ ${s.traits.map(t=>'<span data-eff="'+t+'">'+((SOUL_TRAITS.find(x=>x.id===t)||{name:t}).name)+'</span>').join(' · ')}</div>`:''}
     <div class="traits" style="color:#888">Survival if body dies: ${Math.round(soulSurvivalChance(s)*100)}%</div>`;
   attachEffectTips(d);
+  attachStatTips(d);
+  const hid = d.querySelector('.sb-hidden summary');
+  if (hid) hid.addEventListener('click', e=>e.stopPropagation());
   d.onclick = onClick;
   return d;
 }
@@ -454,10 +457,38 @@ function gachaResultCards(items){
   el.appendChild(h);
 }
 
+/* summoning result popup: the pulled cards appear in a dialog over the hub,
+   closed with the Close button or by clicking the dark backdrop. */
+function showGachaPopup(results){
+  const ov = document.createElement('div');
+  ov.className = 'gacha-popup';
+  const panel = document.createElement('div');
+  panel.className = 'gp-panel';
+  const h = document.createElement('h3');
+  const soul = results.some(r=>r.__type==='soul');
+  h.textContent = results.length>1 ? 'Summoning results' : (soul ? 'A soul answers your call' : 'A body takes shape');
+  const list = document.createElement('div');
+  list.className = 'card-list gp-list';
+  results.forEach((it, i)=>{
+    const w = document.createElement('div');
+    w.className = 'ga-pop'; w.style.animationDelay = (i*90)+'ms';
+    w.appendChild(it.__type==='body' ? bodyCard(it, false, ()=>{}) : soulCard(it, false, ()=>{}));
+    list.appendChild(w);
+  });
+  const btn = document.createElement('button');
+  btn.className = 'gp-close'; btn.textContent = 'Close';
+  panel.appendChild(h); panel.appendChild(list); panel.appendChild(btn);
+  ov.appendChild(panel);
+  document.body.appendChild(ov);
+  const close = ()=>ov.remove();
+  btn.onclick = (e)=>{ e.stopPropagation(); close(); };
+  ov.onclick = (e)=>{ if (e.target===ov) close(); };
+}
+
 /* skippable gacha opening animation: rune rings spin around an orb tinted by
    the best rarity pulled, then the result cards pop in. Tap anywhere to skip. */
 function playGachaAnimation(results, done){
-  done = done || (()=>gachaResultCards(results));
+  done = done || (()=>{ gachaResultCards(results); showGachaPopup(results); });
   const ov = document.createElement('div');
   ov.className = 'gacha-anim';
   const best = results.reduce((m,r)=>Math.max(m, r.rarity||0), 0);

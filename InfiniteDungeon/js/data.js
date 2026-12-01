@@ -572,10 +572,23 @@ function pickRarityRoll(luck){
 }
 /* souls now define ALL stats — scale factors for the soul stat roll */
 const SOUL_STAT_SCALE = { force:1.5, mana:7, intelligence:1.5, endurance:1.5, armor:1.0, magicArmor:0.9, crit:1.8, armorPen:1.4, magicPen:1.4, manaRegen:0.4, healthRegen:2.4, enduranceRegen:0.8 };
-/* fair offense/defense ranges: [lameLo, lameHi, godlyLo, godlyHi] blended by rarity.
-   Every soul rolls ALL of these, rare souls are never near-zero, and 2-4 random
-   "signature" stats always roll high so each soul has a combat identity. */
-const SOUL_STAT_RANGES = { force:[1,3,7,15], intelligence:[1,3,7,15], armor:[1,2.5,7,16], magicArmor:[1,2.5,6,14], crit:[1,2,7,14], armorPen:[1,2,5,11], magicPen:[1,2,5,11] };
+/* offense/defense stats roll from a POINT BUDGET: each rarity rolls a random
+   budget from SOUL_POINT_RANGES (one range per rarity, lame .. GODLY!!), the
+   points are split randomly across the offense/defense stats, and 1 point is
+   worth SOUL_STAT_SCALE units of that stat. A few random "signature" stats take
+   a bigger share of the budget so every soul keeps a combat identity. */
+const OFFDEF_KEYS = ['force','intelligence','armor','magicArmor','crit','armorPen','magicPen'];
+const SOUL_POINT_RANGES = [
+  [5,20],       // lame
+  [10,60],      // Ok
+  [30,150],     // nearly good
+  [90,380],     // not bad
+  [220,950],    // cool
+  [550,2300],   // amazing
+  [1300,5500],  // crazy
+  [3200,13000], // MOTHERFUCKER
+  [8000,32000], // GODLY!!
+];
 const ROLLABLE = STAT_KEYS.filter(k => !['hp','luck','speed','atkSpeed','range','scale','vampirism'].includes(k)); // hidden stats are NOT rolled normally: very rare
 const LAME_BODIES = ['Wretch'];
 for (const a of BODIES){
@@ -617,20 +630,21 @@ function genSoul(rarIdx){
   // mana/endurance/health use explicit per-rarity tables
   const MANA_RANGES = [[2,5],[5,10],[8,20],[20,40],[30,50],[40,50],[50,100],[100,500],[250,1000]];
   const HP_RANGES   = [[600,1300],[800,1550],[1000,1800],[1200,2000],[1400,2300],[1600,2600],[1500,3000],[2500,5000],[3000,10000]];
-  const strongStats = R.shuffle(Object.keys(SOUL_STAT_RANGES)).slice(0, 2 + Math.floor(rarIdx/3));
+  // offense & defense: roll the rarity's point budget, then split it randomly
+  // across the offense/defense stats (signature stats take a bigger share)
+  const [plo, phi] = SOUL_POINT_RANGES[clamp(rarIdx, 0, 8)];
+  const budget = R.f(plo, phi);
+  const sig = R.shuffle(OFFDEF_KEYS).slice(0, 2 + Math.floor(rarIdx/3));
+  const weights = {};
+  for (const k of OFFDEF_KEYS) weights[k] = sig.includes(k) ? R.f(2, 3.5) : R.f(.25, 1);
+  const wsum = OFFDEF_KEYS.reduce((s,k)=>s+weights[k], 0);
   for (const k of STAT_KEYS){
     if (['hp','luck','speed','atkSpeed','range','scale','vampirism'].includes(k)) continue;
+    if (OFFDEF_KEYS.includes(k)){ stats[k] = Math.max(1, Math.round(budget * weights[k] / wsum * (SOUL_STAT_SCALE[k]||1) * 10)/10); continue; }
     if (k==='mana' || k==='endurance'){ const [lo,hi] = MANA_RANGES[clamp(rarIdx,0,8)]; stats[k] = Math.round(R.f(lo,hi)*10)/10; continue; }
     // regen minimums live on the soul: always "minimum + random"
     if (k==='healthRegen'){ stats[k] = Math.round((5 + mix(1,3,40,60))*10)/10; continue; }
     if (k==='manaRegen' || k==='enduranceRegen'){ stats[k] = Math.round((0.5 + mix(0,.2,0,4))*10)/10; continue; }
-    // "poor in this stat" happens only on low rarities, and never zeroes out
-    if (R.chance(Math.max(0, .22 - rarIdx*.033)) && !strongStats.includes(k)){ stats[k] = Math.round(R.f(.5, 1.5)*10)/10; continue; }
-    const rg = SOUL_STAT_RANGES[k];
-    const lo = R.f(rg[0], rg[1]), hi = R.f(rg[2], rg[3]);
-    let v = lo + (hi-lo)*t;
-    if (strongStats.includes(k)) v = lo + (hi-lo)*Math.min(1, t + .35);
-    stats[k] = Math.max(1, Math.round(v*10)/10);
   }
   stats.hp = R.i(HP_RANGES[clamp(rarIdx,0,8)][0], HP_RANGES[clamp(rarIdx,0,8)][1]);
   // hidden stats: very rare rolls, shown on the character page when present
