@@ -890,7 +890,7 @@ function updateCombat(dt){
     if (!(m.hp > 0)) killMob(m); // also catches NaN hp, which would otherwise never die
   }
   // effects & texts & particles
-  for (const e of [...G.effects]){ e.t += dt; if (e.t>=e.dur) G.effects.splice(G.effects.indexOf(e),1); }
+  for (const e of [...G.effects]){ e.t += dt; if (e.t>=e.dur || e.t>10) G.effects.splice(G.effects.indexOf(e),1); }
   for (const t of [...G.texts]){ t.t += dt; t.y -= 24*dt; if (t.t>0.9) G.texts.splice(G.texts.indexOf(t),1); }
   G.particles = G.particles.filter(pa=>{
     pa.t += dt;
@@ -1273,7 +1273,9 @@ function bossCastSkill(b, id, p, d){
     return;
   }
   if (id==='meteor'){
-    for (let i=0;i<2+(b.phase>1?1:0);i++){
+    let slots = bossHazardSlots(false);
+    if (slots <= 0){ bossCastSkill(b, 'fan', p, d); return; }
+    for (let i=0;i<2+(b.phase>1?1:0) && slots>0;i++, slots--){
       const sx = p.x + R.f(-130,130), sy = p.y + R.f(-130,130);
       bossTelegraph(b, { type:'strike', x:Math.round(sx), y:Math.round(sy), radius:70, delay:.9, dur:1.3, color:col });
       b.pending.push({ t:.9, kind:'boom', x:sx, y:sy, r:70, dmg:dmg*1.25, type:'magic' });
@@ -1281,6 +1283,7 @@ function bossCastSkill(b, id, p, d){
     return;
   }
   if (id==='spikes'){
+    if (bossHazardSlots(true) <= 0){ bossCastSkill(b, 'ring', p, d); return; }
     bossTelegraph(b, { type:'strike', x:Math.round(b.x), y:Math.round(b.y), radius:200, delay:.75, dur:1.15, color:col });
     b.pending.push({ t:.75, kind:'boom', x:b.x, y:b.y, r:200, dmg:dmg*1.2, type:'phys', shake:12 });
     return;
@@ -1302,7 +1305,23 @@ function bossCastSkill(b, id, p, d){
     return;
   }
 }
+/* boss ground hazards (Skyfall, Ground Eruption) must never flood the arena:
+   at most 2 LARGE zones (radius 100+) or 4 small ones may exist at once */
+const BOSS_HAZARD_CAP = { big:2, small:4 };
+function bossHazardSlots(big){
+  let nBig = 0, nSmall = 0;
+  for (const e of G.effects){
+    if (e.type!=='strike' || !e.fromBoss) continue;
+    if ((e.radius||0) >= 100) nBig++; else nSmall++;
+  }
+  for (const b2 of G.mobs){
+    if (!b2.isBoss) continue;
+    for (const a of (b2.pending||[])){ if ((a.r||0) >= 100) nBig++; else nSmall++; }
+  }
+  return big ? Math.max(0, BOSS_HAZARD_CAP.big - nBig) : Math.max(0, BOSS_HAZARD_CAP.small - nSmall);
+}
 function bossTelegraph(b, e){
+  e.fromBoss = true;
   G.effects.push(Object.assign({ t:0 }, e));
   if (Net.mode) netSend({ t:'fx', k:'fx', e:e });
 }
