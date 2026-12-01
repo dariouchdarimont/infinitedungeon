@@ -729,6 +729,10 @@ const ELITE_BUDGET_MULT = 2.3;
    Every design fills one role; the role shapes the generated stats,
    the budget cost (swarm vermin are cheap, horrors are expensive),
    the AI behavior and whether the enemy casts magic. */
+/* small roles retire as tiers climb: past tier 10 swarms stop spawning,
+   past 20 stalkers, past 30 hunters, past 40 casters — so big-budget rooms
+   trend toward fewer, tougher monsters instead of endless small fry */
+const ROLE_MAX_TIER = { swarm:10, stalker:20, hunter:30, caster:40 };
 const MOB_ROLES = {
   swarm:   { label:'Swarm',   hp:.4,  dmg:.65, speed:205, cost:1, behavior:'zigzag' },
   stalker: { label:'Stalker', hp:.7,  dmg:1.0, speed:180, cost:2, behavior:'zigzag' },
@@ -964,9 +968,9 @@ function genEnemyCatalog(){
   const extraTiers = [];
   for (let t=1; t<50; t++){
     const v = t + 0.5;
-    extraTiers.push({ t:v, need:6, elig: v<=20 ? MOB_THEMES.filter(th=>v>=th.lo && v<=th.hi) : endgameElig() });
+    extraTiers.push({ t:v, need:8, elig: v<=20 ? MOB_THEMES.filter(th=>v>=th.lo && v<=th.hi) : endgameElig() });
   }
-  for (let t=21; t<=50; t++) extraTiers.push({ t, need:6, elig:endgameElig() });
+  for (let t=21; t<=50; t++) extraTiers.push({ t, need:12, elig:endgameElig() });
   extraTiers.forEach(({t:v, need, elig})=>{
     const weights = elig.map(th=>1/(1+Math.abs(v-(th.lo+th.hi)/2)));
     const W = weights.reduce((a,b)=>a+b,0);
@@ -975,7 +979,8 @@ function genEnemyCatalog(){
     while (left>0){ counts[k%counts.length]++; left--; k++; }
     elig.forEach((th,ti)=>{
       for (let i=0;i<counts[ti];i++){
-        const base = th.bases[i % th.bases.length];
+        const bi = (i + Math.floor(v)) % th.bases.length;
+        const base = th.bases[bi];
         const epi = th.epithets[Math.floor(i/th.bases.length) % th.epithets.length];
         const role = MOB_ROLES[base.role];
         const slug = base.n.toLowerCase().replace(/[^a-z0-9]+/g,'_');

@@ -94,7 +94,8 @@ function mobPoolFor(depth){
   // boss adds: enemies near the current difficulty tier, drawn from 1-2 themes
   const tier = diffTierFor(G.diffScore);
   const themes = pickThemes(tier, R.i(1,2));
-  const ids = MOBS.filter(m => themes.includes(m.theme) && Math.abs(m.diff-tier)<=1).map(m=>m.id);
+  const ids = MOBS.filter(m => themes.includes(m.theme) && Math.abs(m.diff-tier)<=1
+    && (!ROLE_MAX_TIER[m.role] || m.diff <= ROLE_MAX_TIER[m.role])).map(m=>m.id);
   return ids.length ? ids : MOBS.filter(m=>Math.abs(m.diff-tier)<=1).map(m=>m.id);
 }
 
@@ -117,8 +118,13 @@ function buildRoomContent(room){
     if (room.type===RoomType.ELITE) budget = Math.round(budget*ELITE_BUDGET_MULT);
     if (gentle) budget = Math.min(budget, 6);
     const lo = tier < 1 ? 0 : Math.max(1, tier-1), hi = tier + (R.chance(.25)?1:0);
-    const roster = MOBS.filter(m => room.themeKeys.includes(m.theme) && m.diff>=lo && m.diff<=hi)
-      .sort((a,b)=>mobCost(a)-mobCost(b));
+    // roster: themed designs in the tier window, small roles retired by tier;
+    // if a theme has nothing eligible, widen to all themes before giving up
+    const capOk = m => !ROLE_MAX_TIER[m.role] || m.diff <= ROLE_MAX_TIER[m.role];
+    let roster = MOBS.filter(m => room.themeKeys.includes(m.theme) && m.diff>=lo && m.diff<=hi && capOk(m));
+    if (!roster.length) roster = MOBS.filter(m => m.diff>=lo && m.diff<=hi && capOk(m));
+    if (!roster.length) roster = MOBS.filter(m => m.diff>=lo && m.diff<=hi);
+    roster.sort((a,b)=>mobCost(a)-mobCost(b));
     // taste: the room randomly fields a horde of small fry, a few big monsters,
     // or a mix of the two — always spending up to the budget
     const strat = R.pick(['horde','big','mixed']);
