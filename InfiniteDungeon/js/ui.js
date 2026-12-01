@@ -701,9 +701,7 @@ function refreshSlotCosts(){
       const ab = a.boon ? (BOONS_BY_ID[a.boon] || SPELL_BOONS_BY_ID[a.boon]) : null;
       if (ab){
         def = applyBoonToDef(def, a.boon);
-        const b = ab;
-        const bl = '<br><span style="color:'+rarColor(b.rarity)+'">⟡ '+b.name+'</span><br><span style="color:#c8c0b0">'+b.desc+'</span>';
-        attachTip2(d, ()=>spellTipHtml(def,false)+bl, ()=>spellTipHtml(def,true)+bl);
+        attachTip2(d, ()=>spellTipHtml(def,false), ()=>spellTipHtml(def,true));
       } else attachSpellTip(d, def);
       c.textContent = def.cost.mana ? def.cost.mana+'m' : def.cost.endurance+'e';
     } else c.textContent = '';
@@ -776,6 +774,12 @@ function updateHUD(){
       wv.textContent = '⚔ WAVE '+(rw.waveNum||1)+'/'+rw.waveTotal+' · next in '+Math.ceil(Math.max(0, rw.nextWaveT||0))+'s';
       wv.classList.toggle('urgent', (rw.nextWaveT||0) <= 3);
     }
+  }
+  const he = document.getElementById('hud-elite');
+  if (he){
+    const showE = G.room && G.room.type===RoomType.ELITE && G.room.state==='fighting';
+    he.classList.toggle('hidden', !showE);
+    if (showE) he.textContent = '⚔ ELITE ROOM · budget doubles';
   }
   // cooldowns
   G.player.actions.forEach((a,i)=>{
@@ -875,46 +879,85 @@ function renderInventory(){
   const bp = document.getElementById('backpack');
   bp.innerHTML = '';
   if (!G.inventory.length) bp.innerHTML = '<span style="color:#555">Nothing. The dungeon provides… nothing.</span>';
-  for (const it of G.inventory){
-    const d = document.createElement('div');
-    d.className = 'bp-item';
-    const r = RARITIES[it.rarity||0];
-    d.style.borderLeftColor = r.color;
-    if (it.kind==='item'){
-      d.innerHTML = `<b>${it.name}</b> <span style="color:${r.color}">(${r.name} ${it.slot})</span><br>${statLine(it.bonus)}<div class="use">click: equip · shift-click: sell +${itemValue(it.rarity)}g</div>`;
-      attachTip(d, ()=>itemTipHtml(it));
-      d.onclick = (e)=>{ if (e.shiftKey) sellItem(it); else equipItem(it); };
-    } else if (it.kind==='scroll'){
-      const sdef = SPELLS[it.spell];
-      const sr = RARITIES[sdef.rar||0];
-      d.innerHTML = `<b>${it.name}</b> <span style="color:${sr.color}">(${sr.name} scroll)</span><br>Teaches: ${rarNameHtml(sdef.rar||0, sdef.name)}<div class="use">click: study · shift-click: sell +${Math.round(itemValue(it.rarity||0)/2)}g</div>`;
-      attachTip(d, ()=>itemTipHtml(it));
-      d.onclick = (e)=>{
-        if (e.shiftKey){ sellItem(it, Math.round(itemValue(it.rarity||0)/2)); return; }
-        openLearnDialog(it);
-      };
-    } else if (it.kind==='boon'){
-      const b = BOONS_BY_ID[it.boon] || SPELL_BOONS_BY_ID[it.boon];
-      d.innerHTML = `<b style="color:${rarColor(b.rarity)}">${b.name}</b> <span style="color:${rarColor(b.rarity)};font-size:9px">${RARITIES[b.rarity].name} BOON</span><br>${b.desc}<div class="use">click: bless an action · shift-click: sell</div>`;
-      attachTip(d, ()=>itemTipHtml(it));
-      d.onclick = (e)=>{
-        if (e.shiftKey){ sellItem(it, Math.round(itemValue(b.rarity)/2)); return; }
-        openBoonSocketDialog(it);
-      };
-    } else if (it.kind==='potion'){
-      d.innerHTML = `<b>${it.name}</b> <div class="use">click: drink · shift-click: sell +10g</div>`;
-      attachTip(d, ()=>itemTipHtml(it));
-      d.onclick = (e)=>{
-        if (e.shiftKey){ sellItem(it, 10); return; }
-        drinkPotionEffect(it.heal||0, it.mana||0, it.ptype==='heal'?'#6fe86f':'#46f');
-        G.inventory.splice(G.inventory.indexOf(it),1); renderInventory();
-      };
-    }
-    bp.appendChild(d);
-  }
+  for (const it of G.inventory) bp.appendChild(bpRow(it));
   // keep an open character sheet in sync with inventory changes
   const cs = document.getElementById('charsheet');
   if (cs && !cs.classList.contains('hidden')) renderCharSheet();
+}
+function bpRow(it){
+  const d = document.createElement('div');
+  d.className = 'bp-item';
+  const r = RARITIES[it.rarity||0];
+  d.style.borderLeftColor = r.color;
+  if (it.kind==='item'){
+    d.innerHTML = `<b>${it.name}</b> <span style="color:${r.color}">(${r.name} ${it.slot})</span><br>${statLine(it.bonus)}<div class="use">click: equip · shift-click: sell +${itemValue(it.rarity)}g</div>`;
+    attachTip(d, ()=>itemTipHtml(it));
+    d.onclick = (e)=>{ if (e.shiftKey) sellItem(it); else equipItem(it); refreshBackpackBig(); };
+  } else if (it.kind==='scroll'){
+    const sdef = SPELLS[it.spell];
+    const sr = RARITIES[sdef.rar||0];
+    d.innerHTML = `<b>${it.name}</b> <span style="color:${sr.color}">(${sr.name} scroll)</span><br>Teaches: ${rarNameHtml(sdef.rar||0, sdef.name)}<div class="use">click: study · shift-click: sell +${Math.round(itemValue(it.rarity||0)/2)}g</div>`;
+    attachTip(d, ()=>itemTipHtml(it));
+    d.onclick = (e)=>{
+      if (e.shiftKey){ sellItem(it, Math.round(itemValue(it.rarity||0)/2)); refreshBackpackBig(); return; }
+      openLearnDialog(it);
+    };
+  } else if (it.kind==='boon'){
+    const b = BOONS_BY_ID[it.boon] || SPELL_BOONS_BY_ID[it.boon];
+    d.innerHTML = `<b style="color:${rarColor(b.rarity)}">${b.name}</b> <span style="color:${rarColor(b.rarity)};font-size:9px">${RARITIES[b.rarity].name} BOON</span><br>${b.desc}<div class="use">click: bless an action · shift-click: sell</div>`;
+    attachTip(d, ()=>itemTipHtml(it));
+    d.onclick = (e)=>{
+      if (e.shiftKey){ sellItem(it, Math.round(itemValue(b.rarity)/2)); refreshBackpackBig(); return; }
+      openBoonSocketDialog(it);
+    };
+  } else if (it.kind==='potion'){
+    d.innerHTML = `<b>${it.name}</b> <div class="use">click: drink · shift-click: sell +10g</div>`;
+    attachTip(d, ()=>itemTipHtml(it));
+    d.onclick = (e)=>{
+      if (e.shiftKey){ sellItem(it, 10); refreshBackpackBig(); return; }
+      drinkPotionEffect(it.heal||0, it.mana||0, it.ptype==='heal'?'#6fe86f':'#46f');
+      G.inventory.splice(G.inventory.indexOf(it),1); renderInventory(); refreshBackpackBig();
+    };
+  }
+  return d;
+}
+const BP_GROUPS = [
+  { kind:'item',   label:'Gear' },
+  { kind:'scroll', label:'Spell scrolls' },
+  { kind:'boon',   label:'Boons' },
+  { kind:'potion', label:'Potions' },
+];
+function toggleBackpackBig(){
+  const el = document.getElementById('backpack-big');
+  if (el && !el.classList.contains('hidden')) el.classList.add('hidden');
+  else openBackpackBig();
+}
+function refreshBackpackBig(){
+  const el = document.getElementById('backpack-big');
+  if (el && !el.classList.contains('hidden')) openBackpackBig();
+}
+function openBackpackBig(){
+  const el = modalShell('backpack-big', 660);
+  el.innerHTML = `<div style="text-align:center;margin-bottom:6px;position:relative">
+      <div id="bpb-close" title="close" style="position:absolute;top:-6px;right:-10px;font-size:16px;color:#8878aa;cursor:pointer;line-height:1">✕</div>
+      <div style="font-size:10px;color:#c9a227;letter-spacing:3px">BACKPACK</div>
+      <div style="font-size:10px;color:#8878aa;margin-top:2px">ordered by type · click to use · shift-click to sell · I or ✕ to close</div>
+    </div><div id="bpb-body"></div>`;
+  const body = el.querySelector('#bpb-body');
+  let any = false;
+  BP_GROUPS.forEach(g=>{
+    const items = G.inventory.filter(it=>it.kind===g.kind);
+    if (!items.length) return;
+    any = true;
+    const h = document.createElement('div');
+    h.style.cssText = 'font-size:10px;color:#c9a227;letter-spacing:2px;margin:10px 0 4px;border-bottom:1px solid #332b52;padding-bottom:3px';
+    h.textContent = g.label.toUpperCase() + ' · ' + items.length;
+    body.appendChild(h);
+    items.forEach(it=>body.appendChild(bpRow(it)));
+  });
+  if (!any) body.innerHTML = '<span style="color:#555">Nothing. The dungeon provides… nothing.</span>';
+  el.querySelector('#bpb-close').onclick = ()=> el.classList.add('hidden');
+  el.classList.remove('hidden');
 }
 /* ------------------- Scroll study dialog (choose a slot) ------------------- */
 function openLearnDialog(scroll){
@@ -3368,6 +3411,8 @@ function spellEffectExplain(def){
   return keys.map(k=>EFFECT_EXPLAIN[k]).filter(Boolean);
 }
 function spellTipHtml(def, shift){
+  const sockA = (G.player && G.player.actions) ? G.player.actions.find(a=>a.spell===def.id && a.boon && (BOONS_BY_ID[a.boon]||SPELL_BOONS_BY_ID[a.boon])) : null;
+  const sockB = sockA ? (BOONS_BY_ID[sockA.boon]||SPELL_BOONS_BY_ID[sockA.boon]) : null;
   const cost = def.cost.mana ? def.cost.mana+' mana' : def.cost.endurance+' endurance';
   const fin = spellFinalNumbers(def);
   const bits = [];
@@ -3461,7 +3506,8 @@ function spellTipHtml(def, shift){
     `<span style="color:#8878aa">${def.kind} · ${cost} · cooldown ${def.cd}s · scales with ${def.scale}</span>`+
     elsHtml + lockHtml +
     (def.desc?`<br><span style="color:#c0b8d0;font-style:italic">${def.desc}</span>`:'')+
-    (bits.length?`<br><span style="color:#c8c0b0">${bits.join(' · ')}</span>`:'')+tail;
+    (bits.length?`<br><span style="color:#c8c0b0">${bits.join(' · ')}</span>`:'')+
+    (sockB?`<br><span style="color:${rarColor(sockB.rarity)}">⇑ ${sockB.name}</span> <span style="color:#c8c0b0">— ${sockB.desc}</span>`:'')+tail;
 }
 /* attach a spell tooltip with the Shift-scaling variant */
 function attachSpellTip(el, def){
@@ -4148,6 +4194,11 @@ function openBoonSocketDialog(boonItem){
   const b = BOONS_BY_ID[boonItem.boon] || SPELL_BOONS_BY_ID[boonItem.boon];
   if (!b) return;
   const moveFrom = (boonItem.moveFrom !== undefined && boonItem.moveFrom >= 0 && boonItem.moveFrom < G.player.actions.length) ? boonItem.moveFrom : -1;
+  if (!Net.mode && G.state==='playing'){ G.socketPaused = true; G.state = 'paused'; }
+  const closeBoonSocket = ()=>{
+    el.classList.add('hidden');
+    if (G.socketPaused){ G.socketPaused = false; if (G.state==='paused') G.state = 'playing'; }
+  };
   const el = modalShell('boon-dialog', 400);
   let rows = '';
   let fitsCount = 0;
@@ -4199,14 +4250,14 @@ function openBoonSocketDialog(boonItem){
       const inv = G.inventory.indexOf(boonItem);
       if (inv >= 0) G.inventory.splice(inv, 1);
       refreshSlotCosts(); renderInventory(); saveGame();
-      el.classList.add('hidden');
+      closeBoonSocket();
       renderBoonHud();
       toast(moveFrom>=0 ? b.name+' moved to '+def.name+'!' : def.name+' is blessed with '+b.name+'!', 'good');
       flushPendingLevelUp();
     };
   });
-  el.querySelector('#boon-cancel').onclick = ()=>{ el.classList.add('hidden'); flushPendingLevelUp(); };
-  el.querySelector('#boon-dialog-close').onclick = ()=>{ el.classList.add('hidden'); flushPendingLevelUp(); };
+  el.querySelector('#boon-cancel').onclick = ()=>{ closeBoonSocket(); flushPendingLevelUp(); };
+  el.querySelector('#boon-dialog-close').onclick = ()=>{ closeBoonSocket(); flushPendingLevelUp(); };
 }
 
 /* the next queued reward (another elite/boss boon) or level-up takes the stage */
@@ -4297,6 +4348,9 @@ function showBoonChoice(mode){
       closeLevelUpDialog();
     }
   } catch(e){ console.error('burying level-up dialog failed:', e); }
+  // solo: freeze the fight while the gift is on screen (same contract as the
+  // level-up dialog). Co-op keeps running: the host's world is shared.
+  if (!Net.mode && G.state==='playing'){ G.boonPaused = true; G.state = 'paused'; }
   try { initTooltip(); } catch(e){ console.error('tooltip init failed:', e); }
   let el = document.getElementById('boon-choice');
   if (!el) el = modalShell('boon-choice', 560);
@@ -4340,8 +4394,12 @@ function showBoonChoice(mode){
       renderBoonHud();
     } catch(e){ console.error('boon record failed:', e); }
   };
+  const resumeAfterBoon = ()=>{
+    if (G.boonPaused){ G.boonPaused = false; if (G.state==='paused') G.state = 'playing'; }
+  };
   const closeForSkip = ()=>{
     el.classList.add('hidden'); G.boonChoiceOpen = false;
+    resumeAfterBoon();
     flushPendingLevelUp();
   };
   // the ✕ and "walk away" close immediately — no extra Continue click
@@ -4358,6 +4416,7 @@ function showBoonChoice(mode){
     btn.style.cssText = 'margin-top:10px;padding:6px 18px;cursor:pointer;background:#6a3ab8;color:#fff;border:1px solid #a88ae8;border-radius:6px';
     btn.onclick = ()=>{
       el.classList.add('hidden'); G.boonChoiceOpen = false;
+      resumeAfterBoon();
       // a picked spell boon goes straight to the socket picker; queued rewards
       // (another elite, a boss) and level-ups wait behind it
       if (picked && picked.type==='spell'){

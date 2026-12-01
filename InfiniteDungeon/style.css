@@ -75,6 +75,10 @@ html,body { width:100%; height:100%; background:#050409; overflow:hidden;
   border:1px solid rgba(232,192,74,.45); color:#e8c04a; font-weight:700; font-size:11px; letter-spacing:.5px; }
 #hud-wave.urgent { color:#ff8a5a; border-color:rgba(255,138,90,.6); animation:wavepulse .5s infinite alternate; }
 @keyframes wavepulse { from{opacity:.7} to{opacity:1} }
+#hud-elite { padding:2px 10px; border-radius:999px; background:rgba(16,12,6,.8);
+  border:1px solid rgba(216,106,106,.55); color:#e89a6a; font-weight:700; font-size:11px; letter-spacing:.5px; }
+#hud-backpack { cursor:pointer; font-size:14px; }
+#hud-backpack:hover { text-shadow:0 0 8px #e8c04a; }
 #hud-gold { color:#c9a227; } #hud-potions { color:#e88; }
 
 #net-status { position:absolute; top:34px; left:50%; transform:translateX(-50%); font-size:11px; color:#7fd4a8;

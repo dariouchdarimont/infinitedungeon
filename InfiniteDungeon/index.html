@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <title>INFINITE DUNGEON</title>
-<link rel="stylesheet" href="style.css?v=29">
+<link rel="stylesheet" href="style.css?v=30">
 <script src="https://unpkg.com/mqtt@5.10.1/dist/mqtt.min.js"></script>
 <script>if (typeof mqtt === 'undefined') document.write('<script src="https://cdn.jsdelivr.net/npm/mqtt@5.10.1/dist/mqtt.min.js"><\/script>');</script>
 </head>
@@ -26,7 +26,7 @@
     <div id="tab-shop" class="tab-page hidden"></div>
     <div id="tab-descend" class="tab-page hidden"></div>
     <div id="tab-mp" class="tab-page hidden"></div>
-    <div class="hub-footer">WASD move · Mouse aim · Click / Space attack · 1-4 actions · Q/E potions · Shift sprint · Tab inventory · C character · B boons · Esc pause
+    <div class="hub-footer">WASD move · Mouse aim · Click / Space attack · 1-4 actions · Q/E potions · Shift sprint · Tab inventory · I backpack · C character · B boons · Esc pause
       <button id="btn-reset">⟲ Reset game (wipe everything)</button></div>
   </div>
 
@@ -53,13 +53,15 @@
       <div id="hud-top">
         <span id="hud-room"></span>
         <span id="hud-wave" class="hidden"></span>
+        <span id="hud-elite" class="hidden"></span>
         <span id="hud-gold"></span>
         <span id="hud-potions"></span>
+        <span id="hud-backpack" title="Backpack (I)">🎒</span>
       </div>
       <div id="net-status" class="hidden"></div>
       <canvas id="minimap" width="190" height="190"></canvas>
       <div id="hud-actions"></div>
-      <div id="hud-hint">WASD move · Mouse aim · Click/Space attack · 1-4 actions · Q/E potions · Shift sprint · Tab inventory · C character · B boons · Esc pause</div>
+      <div id="hud-hint">WASD move · Mouse aim · Click/Space attack · 1-4 actions · Q/E potions · Shift sprint · Tab inventory · I backpack · C character · B boons · Esc pause</div>
     </div>
 
     <!-- Inventory panel -->
@@ -90,13 +92,13 @@
     <div id="endscreen" class="hidden"></div>
   </div>
 </div>
-<script src="js/core.js?v=29"></script>
-<script src="js/data.js?v=29"></script>
-<script src="js/sprites.js?v=29"></script>
-<script src="js/dungeon.js?v=29"></script>
-<script src="js/combat.js?v=29"></script>
-<script src="js/net.js?v=29"></script>
-<script src="js/ui.js?v=29"></script>
-<script src="js/game.js?v=29"></script>
+<script src="js/core.js?v=30"></script>
+<script src="js/data.js?v=30"></script>
+<script src="js/sprites.js?v=30"></script>
+<script src="js/dungeon.js?v=30"></script>
+<script src="js/combat.js?v=30"></script>
+<script src="js/net.js?v=30"></script>
+<script src="js/ui.js?v=30"></script>
+<script src="js/game.js?v=30"></script>
 </body>
 </html>

@@ -475,6 +475,20 @@ function healStuckModals(){
     const pe = document.getElementById('portal-prompt');
     if (!pe || pe.classList.contains('hidden')) G.portalPromptOpen = false;
   }
+  if (G.boonPaused){
+    const be = document.getElementById('boon-choice');
+    if (!be || be.classList.contains('hidden')){
+      G.boonPaused = false;
+      if (G.state==='paused') G.state = 'playing';
+    }
+  }
+  if (G.socketPaused){
+    const se = document.getElementById('boon-dialog');
+    if (!se || se.classList.contains('hidden')){
+      G.socketPaused = false;
+      if (G.state==='paused') G.state = 'playing';
+    }
+  }
 }
 
 /* scale the game screen to fill the viewport and render at that resolution */
@@ -494,6 +508,7 @@ function bindInput(){
     if (k==='tab'){ e.preventDefault(); if (G.state==='playing'||G.state==='paused') toggleInventory(); return; }
     if (k==='c'){ if (G.state==='playing'||G.state==='paused') toggleCharSheet(); return; }
     if (k==='b'){ if (G.state==='playing'||G.state==='paused') toggleBoonMenu(); return; }
+    if (k==='i'){ if (G.state==='playing'||G.state==='paused') toggleBackpackBig(); return; }
     if (k==='escape'){ if (G.state==='playing') togglePause(); else if (G.state==='paused') togglePause(); return; }
     if (G.state!=='playing') return;
     G.keys[k] = true;
@@ -524,6 +539,8 @@ function bindInput(){
   window.addEventListener('mouseup', ()=>{ G.mouse.down = false; });
   canvas.addEventListener('contextmenu', e=>e.preventDefault());
 
+  const hb = document.getElementById('hud-backpack');
+  if (hb) hb.onclick = toggleBackpackBig;
   document.getElementById('btn-resume').onclick = togglePause;
   document.getElementById('btn-abandon').onclick = ()=>{
     document.getElementById('pause').classList.add('hidden');
