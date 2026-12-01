@@ -82,7 +82,7 @@ function makePlayer(bodyInst, soul){
   const stats = computeStats(bodyInst, soul, bodyInst.level);
   const slots = 3 + (bodyInst.archetype.slotsBonus||0) + (hasPow({soul: soul||{traits:[]}, body: bodyInst||{}}, 'action_slot') ? 1 : 0) + Math.floor((bodyInst.rarity||0)/3);
   const p = {
-    isPlayer:true, x:480, y:480, r:17, aim:0,
+    isPlayer:true, x:480, y:480, r:20, aim:0,
     body: bodyInst, soul,
     stats, slots,
     runBonus:{},
@@ -672,7 +672,7 @@ function spawnMob(room, def, elite){
     def: def.id, name: def.name, rar,
     tier: def.diff, theme: def.theme, role: def.role,
     x: R.f(CV.wall+60, CV.w-CV.wall-60), y: R.f(CV.wall+60, CV.h-CV.wall-60),
-    r: def.r * 1.4 * (1 + rar*0.04),
+    r: def.r * 1.7 * (1 + rar*0.05),
     maxHp: Math.max(1, Math.round(def.hp*hpMult)), hp: Math.max(1, Math.round(def.hp*hpMult)),
     dmg: Math.max(1, Math.round(def.dmg*dmgMult)),
     // beginners stay slow: mob speed is capped near the start, opening up with depth
@@ -937,7 +937,7 @@ function combatTargets(){
   const list = [{ x:G.player.x, y:G.player.y, r:G.player.r }];
   for (const id in Net.guests){
     const g = Net.guests[id];
-    if (!g.dead) list.push({ x:g.x, y:g.y, r:17, guestId:id });
+    if (!g.dead) list.push({ x:g.x, y:g.y, r:20, guestId:id });
   }
   for (const mn of G.minions) list.push({ x:mn.x, y:mn.y, r:mn.r, minion:mn });
   return list;
