@@ -150,8 +150,10 @@ function statBars(stats, base, fate){
   // plain stat row: icon + label ... value (no bar)
   const numRow = k => {
     const v = stats[k]||0;
-    const main = (k==='armorPen'||k==='magicPen') ? fmt(penEff(v))+'%' : k==='critDmg' ? Math.round((0.5+v)*100)+'%' : fmt(v)+(k==='crit'?'%':'');
-    return `<div class="sb-row" data-stat="${k}" data-v="${v}" style="padding:0 2px">`+
+    const main = (k==='armorPen'||k==='magicPen') ? fmt(penEff(v))+'%'
+      : k==='critDmg' ? Math.round((1.5+v+critOverflowBonus(stats.crit||0))*100)+'%'
+      : fmt(v)+(k==='crit'?'%':'');
+    return `<div class="sb-row" data-stat="${k}" data-v="${v}" data-crit="${stats.crit||0}" style="padding:0 2px">`+
       `<span class="sb-l" style="width:auto;flex:1;text-align:left"><span class="sb-ic">${STAT_ICONS[k]||''}</span> ${STAT_LABEL[k]}${star(k)}</span>`+
       `<span class="sb-v" style="width:auto;color:${v?'#e8e0d0':'#55506a'}">${main}${eqTag(k)}${fateTag(k)}${baseTag(k)}</span></div>`;
   };
@@ -176,8 +178,8 @@ const STAT_DESC = {
   intelligence:'Boosts spell damage and how strongly spells scale with your stats.',
   armor:'Reduces physical damage taken.',
   magicArmor:'Reduces magic damage taken.',
-  crit:'Chance to strike for critical bonus damage. Caps at 100% — beyond it each point converts into critical damage.',
-  critDmg:'Critical strikes deal 100% + this bonus of normal damage. Base 50%; Rest Sanctuaries and Cruel boons raise it.',
+  crit:'Chance to strike for critical bonus damage. Caps at 100% — beyond it each point converts into +0.2% critical damage (halving every 100 points).',
+  critDmg:'Critical strikes deal this % of normal damage. Base 150%; Rest Sanctuaries and Cruel boons raise it, and crit chance beyond 100% keeps adding.',
   armorPen:'Pierces enemy Armor on a curve: the more you have, the less each point adds — it never reaches 100%.',
   magicPen:'Pierces enemy Magic Armor on a curve: the more you have, the less each point adds — it never reaches 100%.',
   luck:'Better loot: rarity rolls, drop chance and richer spell scrolls.',
@@ -210,7 +212,11 @@ function attachStatTips(container){
     }
     if (k==='crit' && (parseFloat(row.dataset.v)||0) > 100){
       const v = parseFloat(row.dataset.v);
-      extra = '<br><span style="color:#9a92b8">Real total: '+v+'% → capped at 100%, overflow +'+(Math.round(critOverflowBonus(v)*1000)/10)+'% crit damage</span>';
+      extra = '<br><span style="color:#9a92b8">Real total: '+v+'% → capped at 100%, overflow +'+(Math.round(critOverflowBonus(v)*1000)/10)+'% crit damage (+0.2% per point, halving every 100)</span>';
+    }
+    if (k==='critDmg'){
+      const v = parseFloat(row.dataset.v)||0, ov = critOverflowBonus(parseFloat(row.dataset.crit)||0);
+      extra = '<br><span style="color:#9a92b8">Base 150% + bonus '+(Math.round(v*100))+'% + crit overflow '+(Math.round(ov*100))+'% = crits deal '+Math.round((1.5+v+ov)*100)+'% of normal damage</span>';
     }
     attachTip(row, `<b style="color:#e8c04a">${STAT_LABEL[k]||k}</b><br><span style="color:#c8c0b0">${desc}</span>${extra}`);
   });
@@ -242,7 +248,59 @@ function renderHub(){
   document.getElementById('hub-runs').textContent = SAVE.runs;
   document.getElementById('hub-kills').textContent = SAVE.kills;
   document.getElementById('hub-deaths').textContent = SAVE.deaths;
-  renderTabSouls(); renderTabBodies(); renderTabShop(); renderTabDescend(); renderTabMp();
+  renderTabSouls(); renderTabBodies(); renderTabShop(); renderTabSpells(); renderTabDescend(); renderTabMp();
+}
+
+/* ------------------- Spells tab (grimoire) ------------------- */
+let spellRarFilter = null;
+function renderTabSpells(){
+  const el = document.getElementById('tab-spells');
+  if (!el) return;
+  const spells = Object.values(SPELLS).slice().sort((a,b)=>(a.rar||0)-(b.rar||0) || a.name.localeCompare(b.name));
+  const counts = {};
+  spells.forEach(s=>{ counts[s.rar||0] = (counts[s.rar||0]||0)+1; });
+  const rars = Object.keys(counts).map(Number).sort((a,b)=>a-b);
+
+  el.innerHTML = `<div style="font-size:12px;color:#9a92b5;margin-bottom:8px">Every spell in the game — <span style="color:#c9a227">${spells.length}</span> incantations. Hover a tile for full numbers (hold Shift for the plain-language effects). Click a rarity to filter.</div>`;
+  const bar = document.createElement('div');
+  bar.style.cssText = 'display:flex;gap:6px;flex-wrap:wrap;margin-bottom:12px';
+  const mkBtn = (label, val, color) => {
+    const b = document.createElement('button');
+    b.className = 'gr-f' + (spellRarFilter===val ? ' on' : '');
+    b.textContent = label;
+    if (color){ b.style.borderColor = color; b.style.color = spellRarFilter===val ? '#141024' : color; if (spellRarFilter===val) b.style.background = color; }
+    b.onclick = ()=>{ spellRarFilter = val; renderTabSpells(); };
+    bar.appendChild(b);
+  };
+  mkBtn('All · '+spells.length, null, null);
+  rars.forEach(ri=>mkBtn(RARITIES[ri].name+' · '+counts[ri], ri, RARITIES[ri].color));
+  el.appendChild(bar);
+
+  const grid = document.createElement('div');
+  grid.className = 'card-list';
+  for (const def of spells){
+    if (spellRarFilter !== null && (def.rar||0) !== spellRarFilter) continue;
+    const r = RARITIES[def.rar||0];
+    const d = document.createElement('div');
+    d.className = 'gr-spell';
+    d.style.borderLeftColor = r.color;
+    const cv = document.createElement('canvas');
+    cv.width = 52; cv.height = 52;
+    cv.style.cssText = 'width:36px;height:36px;flex:0 0 36px;border-radius:6px;background:#0f0c1e;border:1px solid #33294f';
+    drawSpellIcon(cv, def);
+    d.appendChild(cv);
+    const info = document.createElement('div');
+    info.style.flex = '1';
+    const cost = def.cost.mana ? def.cost.mana+'m' : def.cost.endurance+'e';
+    const els = (def.elements||[]).map(e=>`<span style="color:${ELEMENT_INFO[e].color}">${ELEMENT_INFO[e].icon}</span>`).join(' ') || '<span style="color:#665a80">—</span>';
+    info.innerHTML = `<div style="font-size:12px;color:${r.color}"><b>${def.name}</b></div>`+
+      `<div style="font-size:10px;color:#8878aa">${def.kind} · <span style="color:#c9bfae">${cost}</span> · ${els}</div>`;
+    d.appendChild(info);
+    attachTip(d, ()=>spellTipHtml(def));
+    grid.appendChild(d);
+  }
+  if (!grid.children.length) grid.innerHTML = '<span style="color:#555">No spells at this rarity.</span>';
+  el.appendChild(grid);
 }
 
 /* ------------------- Multiplayer tab ------------------- */
@@ -309,8 +367,9 @@ function soulCard(s, selected, onClick){
   };
   const statRow = k => {
     const v = stats[k]||0;
-    const shown = (k==='armorPen'||k==='magicPen') ? penEff(v) : k==='critDmg' ? Math.round((0.5+v)*100) : v;
-    return `<div class="c-stat${v?'':' zero'}" data-stat="${k}" data-v="${v}" title=""><span class="c-ic">${STAT_ICONS[k]||''}</span>`+
+    const shown = (k==='armorPen'||k==='magicPen') ? penEff(v)
+      : k==='critDmg' ? Math.round((1.5+v+critOverflowBonus(stats.crit||0))*100) : v;
+    return `<div class="c-stat${v?'':' zero'}" data-stat="${k}" data-v="${v}" data-crit="${stats.crit||0}" title=""><span class="c-ic">${STAT_ICONS[k]||''}</span>`+
       `<span class="c-vl">${f1(shown)}${pct(k)}</span></div>`;
   };
   const hiddenStats = ['luck','speed','atkSpeed','range','scale','vampirism','critDmg'];
