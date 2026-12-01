@@ -132,11 +132,12 @@ function statOf(p, k){
   }
   return v;
 }
-/* crit chance above 100% converts into crit damage: each % grants +0.5% crit
-   damage, and the rate halves every further 500% */
+/* crit chance above 100% converts into crit damage: each % grants +0.7% crit
+   damage and the rate halves every further 250% - the gains keep shrinking, so
+   the total creeps toward +350% and crits grow toward (never past) 500% */
 function critOverflowBonus(crit){
-  let o = Math.max(0, (crit||0) - 100), b = 0, rate = 0.005;
-  while (o > 0){ const step = Math.min(500, o); b += rate*step; o -= step; rate /= 2; }
+  let o = Math.max(0, (crit||0) - 100), b = 0, rate = 0.007;
+  while (o > 0){ const step = Math.min(250, o); b += rate*step; o -= step; rate /= 2; }
   return b;
 }
 /* total crit multiplier: 1 + crit damage (0.5 base) + spell bonus + overflow,

@@ -178,7 +178,7 @@ const STAT_DESC = {
   intelligence:'Boosts spell damage and how strongly spells scale with your stats.',
   armor:'Reduces physical damage taken.',
   magicArmor:'Reduces magic damage taken.',
-  crit:'Chance to strike for critical bonus damage. Caps at 100% — beyond it each point converts into +0.2% critical damage (halving every 100 points).',
+  crit:'Chance to strike for critical bonus damage. Caps at 100% — beyond it each point converts into +0.7% critical damage (rate halving every 250 points, total growing toward 500%).',
   critDmg:'Critical strikes deal this % of normal damage. Base 150%; Rest Sanctuaries and Cruel boons raise it, and crit chance beyond 100% keeps adding.',
   armorPen:'Pierces enemy Armor on a curve: the more you have, the less each point adds — it never reaches 100%.',
   magicPen:'Pierces enemy Magic Armor on a curve: the more you have, the less each point adds — it never reaches 100%.',
@@ -212,7 +212,7 @@ function attachStatTips(container){
     }
     if (k==='crit' && (parseFloat(row.dataset.v)||0) > 100){
       const v = parseFloat(row.dataset.v);
-      extra = '<br><span style="color:#9a92b8">Real total: '+v+'% → capped at 100%, overflow +'+(Math.round(critOverflowBonus(v)*1000)/10)+'% crit damage (+0.5% per point, halving every 500, total capped at 500%)</span>';
+      extra = '<br><span style="color:#9a92b8">Real total: '+v+'% → capped at 100%, overflow +'+(Math.round(critOverflowBonus(v)*1000)/10)+'% crit damage (+0.7% per point, rate halving every 250, crits growing toward 500%)</span>';
     }
     if (k==='critDmg'){
       const v = parseFloat(row.dataset.v)||0, ov = critOverflowBonus(parseFloat(row.dataset.crit)||0);
