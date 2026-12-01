@@ -541,17 +541,22 @@ B('Void Herald',   {kind:'projectile',speed:480,size:10,color:'#d84aff'}, st({hp
    - its effects: rolled at creation, affinity-filtered, more on rarer bodies
    Level-up upgrades are NOT body-defined anymore: every level-up offers a random
    set of stats on screen (openLevelUpDialog in ui.js) with 10 upgrades to spend. */
-const LEVELUP_VALUES = { hp:140, force:1.6, mana:7, intelligence:1.6, endurance:1.6, armor:1.0, magicArmor:0.9, crit:1.4, armorPen:1.2, magicPen:1.2, manaRegen:0.4, healthRegen:1.8, enduranceRegen:0.7 };
+const LEVELUP_VALUES = { hp:70, force:0.8, mana:3.5, intelligence:0.8, endurance:0.8, armor:0.5, magicArmor:0.45, crit:0.7, armorPen:0.6, magicPen:0.6, manaRegen:0.2, healthRegen:0.9, enduranceRegen:0.35 };
 /* how many distinct stats the level-up screen offers, and how many upgrades can be spent per level */
 const LEVELUP_OFFERS = 3, LEVELUP_PICKS = 5;
 /* UPGRADE QUALITY — every offered stat rolls one of the game's own RARITIES;
    the rarity names and colors the button and adds a small multiplier: x1 for
-   lame up to x2 for GODLY!! The base value also grows with your level, so late
-   picks stay meaningful. */
-const PICK_LEVEL_GROWTH = 0.15;
+   lame up to x2 for GODLY!! The base value also grows with your level (gently),
+   so late picks stay meaningful. Rare rolls are genuinely rare: high rarities
+   have a much steeper weight falloff than loot rolls, and Luck tilts the odds. */
+const PICK_LEVEL_GROWTH = 0.02;
 function pickValueFor(k, level, rarIdx){
   const raw = LEVELUP_VALUES[k] * (1 + PICK_LEVEL_GROWTH*level) * (1 + rarIdx/8);
   return k==='hp' ? Math.round(raw) : Math.round(raw*10)/10;
+}
+function pickRarityRoll(luck){
+  const b = Math.max(0, luck||0) * 0.12;
+  return R.weighted(RARITIES.map((r,i)=>[i, Math.pow(r.weight * (1 + b*i*0.35), 1.7)]));
 }
 /* souls now define ALL stats — scale factors for the soul stat roll */
 const SOUL_STAT_SCALE = { force:1.5, mana:7, intelligence:1.5, endurance:1.5, armor:1.0, magicArmor:0.9, crit:1.8, armorPen:1.4, magicPen:1.4, manaRegen:0.4, healthRegen:2.4, enduranceRegen:0.8 };

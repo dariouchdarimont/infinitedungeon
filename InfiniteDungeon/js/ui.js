@@ -854,13 +854,14 @@ function openLevelUpDialogNow(p){
   }
   // the offered stats are RANDOM and re-rolled after EVERY choice — never
   // filtered by the body. Crit is pulled from the pool once it is at (or near)
-  // its 100% cap. Each offer also rolls one of the game's RARITIES: the rarity
-  // colors the button and sets a small x1..x2 multiplier on the gain.
+// its 100% cap. Each offer also rolls one of the game's RARITIES: the rarity
+// colors the button and sets a small x1..x2 multiplier on the gain. Rare rolls
+// are steeply weighted; Luck pushes the odds toward the good ones.
   const capOk = k => k!=='crit' || (statOf(p,'crit')||0) < 95;
   let picksLeft = LEVELUP_PICKS;
   const rollOffers = () => R.shuffle(ROLLABLE.filter(capOk).concat(['hp'])).slice(0, LEVELUP_OFFERS)
     .map(k => {
-      const rar = rollRarity(0);
+      const rar = pickRarityRoll(statOf(p,'luck')||0);
       return { k, rar, v: pickValueFor(k, p.level, rar), r: RARITIES[rar] };
     });
   const renderOffers = () => {
