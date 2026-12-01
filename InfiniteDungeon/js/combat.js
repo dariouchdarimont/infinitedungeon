@@ -687,6 +687,9 @@ function spawnMob(room, def, elite){
     xpGain: Math.round(def.xp * xpMult), goldBase: def.gold,
     atkCd: R.f(0,1), statuses:{}, wobble: R.f(0,6.28),
   };
+  // movement ability: from tier 2 some designs dash, lunge, hasten or sidestep
+  m.moveKit = rollMobMove(def.role, def.diff, rar>=4);
+  m.dashT = 0; m.dashWind = 0; m.hasteT = 0; m.dashA = 0; m.dashMult = 3;
   if (rar >= 2) m.name = rm.name+' '+m.name;   // rare enemies wear their rarity in their name
   if (!isFinite(m.maxHp) || m.maxHp <= 0){ m.maxHp = def.hp; m.hp = def.hp; } // never spawn a dead mob
   G.mobs.push(m);
@@ -962,8 +965,17 @@ function updateMob(m, dt){
   const d = dist(m.x,m.y,tgt.x,tgt.y);
   const ang = Math.atan2(tgt.y-m.y, tgt.x-m.x);
   m.wobble += dt*6;
-  if (m.behavior==='boss') bossAI(m, dt, d, ang);
-  else if (m.behavior==='shooter'){
+  mobMoveTick(m, dt, d, ang);
+  if (m.hasteT > 0) spd *= (m.moveKit && MOB_MOVE_DEFS[m.moveKit.id]) ? MOB_MOVE_DEFS[m.moveKit.id].mult : 1.75;
+  if (m.behavior==='boss'){ bossAI(m, dt, d, ang); }
+  else if (m.dashWind > 0){
+    m.dashWind -= dt; // braced mid wind-up: rooted in place, easy to read
+  } else if (m.dashT > 0){
+    m.dashT -= dt;
+    const dsp = m.speed * (m.dashMult||3) * (m.statuses.chill>0?.5:1);
+    m.x += Math.cos(m.dashA)*dsp*dt; m.y += Math.sin(m.dashA)*dsp*dt;
+    if (R.chance(dt*24)) spawnParticles(m.x, m.y, m.color, 1);
+  } else if (m.behavior==='shooter'){
     // keep distance 200-300
     let move = 0;
     if (d > 300) move = 1; else if (d < 180) move = -1;
@@ -994,6 +1006,37 @@ function updateMob(m, dt){
   separateEntity(m);
 }
 
+/* movement abilities — host-side ticks: wind-up, burst, haste, cooldowns.
+   Guests see the dash itself through position sync plus a one-shot fx. */
+function mobMoveTick(m, dt, d, ang){
+  if (m.hasteT > 0) m.hasteT -= dt;
+  if (!m.moveKit) return;
+  m.moveKit.t -= dt;
+  if (m.remote || m.dashWind > 0 || m.dashT > 0 || m.moveKit.t > 0) return;
+  const def = MOB_MOVE_DEFS[m.moveKit.id];
+  if (!def) return;
+  const id = m.moveKit.id;
+  if (id === 'haste'){
+    if (d < 90) return;
+    m.hasteT = def.dur;
+    m.moveKit.t = def.cd * R.f(.9, 1.2);
+    spawnParticles(m.x, m.y, m.color, 8);
+    if (Net.mode) netSend({ t:'fx', k:'fx', e:{ type:'ring', x:Math.round(m.x), y:Math.round(m.y), radius:26, dur:.4, color:m.color } });
+  } else if (id === 'sidestep'){
+    if (d < 90 || d > 420) return;
+    m.dashA = ang + (R.chance(.5) ? 1.57 : -1.57) + R.f(-.3,.3);
+    m.dashWind = def.wind; m.dashT = def.dur; m.dashMult = def.mult;
+    m.moveKit.t = def.cd * R.f(.9, 1.2);
+    spawnParticles(m.x, m.y, m.color, 6);
+    if (Net.mode) netSend({ t:'fx', k:'fx', e:{ type:'nova', x:Math.round(m.x), y:Math.round(m.y), radius:22, dur:.3, color:m.color } });
+  } else {
+    if (d < 120 || d > 480) return;
+    m.dashA = ang + R.f(-.08,.08);
+    m.dashWind = def.wind; m.dashT = def.dur; m.dashMult = def.mult;
+    m.moveKit.t = def.cd * R.f(.9, 1.2);
+    spawnParticles(m.x, m.y, m.color, 4);
+  }
+}
 /* special attacks — unlocked by an enemy design's difficulty tier.
    kinds: nova (area blast) · volley (projectile fan) · blink (teleport to you)
           heal (mends nearby allies) · summon (calls lesser kin of its theme) */

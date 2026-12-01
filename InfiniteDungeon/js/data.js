@@ -757,6 +757,46 @@ const MOB_ROLES = {
   horror:  { label:'Horror',  hp:1.5, dmg:1.6, speed:95,  cost:7, behavior:'chase' },
 };
 
+/* ------------------- Movement abilities -------------------
+   From tier 2 up, some designs gain a signature movement trick — the
+   chance rises with the design's tier, and the ability fits its role:
+   stalkers and hunters dash, brutes lunge behind a heavy wind-up, swarms
+   burst into haste, casters sidestep out of trouble. Bulwarks stay put:
+   their identity is being an unmoving wall. */
+const MOB_MOVE_DEFS = {
+  dash:     { cd:5.5, wind:.28, dur:.32, mult:3.4 },
+  lunge:    { cd:8,   wind:.4,  dur:.42, mult:2.6 },
+  haste:    { cd:9,   wind:0,   dur:2,   mult:1.75 },
+  sidestep: { cd:6,   wind:.15, dur:.22, mult:2.8 },
+};
+const MOB_ROLE_MOVES = {
+  swarm:   [ ['haste',3], ['dash',1] ],
+  stalker: [ ['dash',3], ['haste',2] ],
+  hunter:  [ ['dash',3], ['lunge',1] ],
+  caster:  [ ['sidestep',3], ['haste',1] ],
+  brute:   [ ['lunge',3], ['dash',1] ],
+  tank:    [],
+  horror:  [ ['dash',2], ['lunge',2] ],
+};
+function mobMoveChance(tier, elite){
+  if (!tier || tier < 2) return 0;
+  const c = Math.min(.72, .32 + (tier-2)*.045);
+  return elite ? Math.min(.9, c*1.8) : c;
+}
+function rollMobMove(role, tier, elite){
+  const pool = MOB_ROLE_MOVES[role] || [];
+  if (!pool.length || !R.chance(mobMoveChance(tier, elite))) return null;
+  let tot = 0; for (const p of pool) tot += p[1];
+  let r = R.f(0, tot);
+  for (const p of pool){
+    if ((r -= p[1]) <= 0){
+      const d = MOB_MOVE_DEFS[p[0]];
+      return { id:p[0], t:d.cd * Math.max(.65, 1 - (tier-2)*.04) * R.f(.8, 1.3) };
+    }
+  }
+  return null;
+}
+
 /* ------------------- Thematic categories -------------------
    lo/hi: the difficulty tiers this theme's designs live in. Themes with a
    high `lo` are end-game-only. Each theme carries its visual identity

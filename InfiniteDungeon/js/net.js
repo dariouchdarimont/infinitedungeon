@@ -181,7 +181,8 @@ function netHostTick(){
     mobs: G.mobs.map(m=>({ sid:m.sid, x:Math.round(m.x), y:Math.round(m.y), hp:Math.round(m.hp), maxHp:Math.round(m.maxHp),
       def:m.def, elite:!!m.elite, name:m.name, magic:!!m.magic, armor:Math.round(m.armor), marmor:Math.round(m.marmor),
       speed:Math.round(m.speed), dmg:Math.round(m.dmg), xp:m.xpGain, rar:m.rar||0, flash:m.flash>0, boss:!!m.isBoss, sig:m.bossSig||null,
-      tier:m.tier||null, theme:m.theme||null, role:m.role||null, sp:m.special?m.special.kind:null })),
+      tier:m.tier||null, theme:m.theme||null, role:m.role||null, sp:m.special?m.special.kind:null,
+      mv: m.dashWind>0 ? { w:1, a:Math.round((m.dashA||0)*100)/100 } : (m.dashT>0 ? { a:Math.round((m.dashA||0)*100)/100 } : (m.hasteT>0 ? { h:1 } : null)) })),
     drops: G.drops.map(dr=>({ id:dr.id, x:Math.round(dr.x), y:Math.round(dr.y), kind:dr.item.kind, ptype:dr.item.ptype||null, rar:dr.item.rarity||0, own:dr.owner||null })),
     projs: G.projectiles.filter(pr=>pr.from==='mob').map(pr=>({ x:Math.round(pr.x), y:Math.round(pr.y), color:pr.color, size:pr.size })),
     feats: { chest: room.chest ? { opened:room.chest.opened } : null,
@@ -406,6 +407,8 @@ function syncRemoteMobs(list){
       G.mobs.push(m);
     }
     m.tx = s.x; m.ty = s.y; m.hp = s.hp; m.maxHp = s.maxHp; m.rar = s.rar||0;
+    if (s.mv){ m.dashWind = s.mv.w ? .15 : 0; m.dashT = s.mv.w ? 0 : .2; m.dashA = s.mv.a||m.dashA||0; m.hasteT = s.mv.h ? .3 : 0; }
+    else { m.dashWind = 0; m.dashT = 0; m.hasteT = 0; }
     if (s.flash) m.flash = .12;
     seen[s.sid] = true;
   }
