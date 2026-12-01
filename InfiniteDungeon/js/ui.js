@@ -852,60 +852,66 @@ function openLevelUpDialogNow(p){
       'font-family:sans-serif;min-width:340px;box-shadow:0 0 40px rgba(0,0,0,.7)';
     document.getElementById('game').appendChild(el);
   }
-  // the offered stat set is RANDOM each level-up — never filtered by the body.
-  // Crit is pulled from the pool once it is at (or near) its 100% cap.
+  // the offered stats are RANDOM and re-rolled after EVERY choice — never
+  // filtered by the body. Crit is pulled from the pool once it is at (or near)
+  // its 100% cap. Each offer also rolls one of the game's RARITIES: the rarity
+  // colors the button and sets a small x1..x2 multiplier on the gain.
   const capOk = k => k!=='crit' || (statOf(p,'crit')||0) < 95;
-  const pool = R.shuffle(ROLLABLE.filter(capOk).concat(['hp'])).slice(0, LEVELUP_OFFERS);
-  // each offer rolls its own quality (0.5x-2x) — the roll colors the button
-  const ups = pool.map(k => {
-    const roll = R.f(0.5, 2);
-    return { k, roll, v: pickValueFor(k, p.level, roll), tier: pickTierFor(roll) };
-  });
   let picksLeft = LEVELUP_PICKS;
-  let rows = '';
-  for (const u of ups){
-    const isHp = u.k==='hp';
-    const cur = isHp ? Math.round(statOf(p,'hp')) : Math.round((p.soul.stats[u.k]||0)*10)/10;
-    rows += `<div class="lvlup-opt" data-k="${u.k}" data-v="${u.v}" style="display:flex;justify-content:space-between;align-items:center;gap:12px;margin:5px 0;padding:7px 12px;background:#1a2432;border:1px solid ${u.tier.color};border-radius:6px;cursor:pointer">
-      <span><b style="color:${u.tier.color}">${STAT_LABEL[u.k]||u.k}</b> <span style="color:#8878aa;font-size:11px">+${u.v}</span> <span style="color:${u.tier.color};font-size:9px;letter-spacing:1px">${u.tier.name.toUpperCase()}</span></span>
-      <span style="color:#9a92b5;font-size:11px">${cur} → ${Math.round((cur+u.v)*10)/10}</span></div>`;
-  }
+  const rollOffers = () => R.shuffle(ROLLABLE.filter(capOk).concat(['hp'])).slice(0, LEVELUP_OFFERS)
+    .map(k => {
+      const rar = rollRarity(0);
+      return { k, rar, v: pickValueFor(k, p.level, rar), r: RARITIES[rar] };
+    });
+  const renderOffers = () => {
+    const ups = rollOffers();
+    let rows = '';
+    for (const u of ups){
+      const isHp = u.k==='hp';
+      const cur = isHp ? Math.round(statOf(p,'hp')) : Math.round((p.soul.stats[u.k]||0)*10)/10;
+      rows += `<div class="lvlup-opt" data-k="${u.k}" data-v="${u.v}" style="display:flex;justify-content:space-between;align-items:center;gap:12px;margin:5px 0;padding:7px 12px;background:#1a2432;border:1px solid ${u.r.color};border-radius:6px;cursor:pointer">
+        <span><b style="color:${u.r.color}">${STAT_LABEL[u.k]||u.k}</b> <span style="color:#8878aa;font-size:11px">+${u.v}</span> <span style="color:${u.r.color};font-size:9px;letter-spacing:1px">${u.r.name.toUpperCase()}</span></span>
+        <span style="color:#9a92b5;font-size:11px">${cur} → ${Math.round((cur+u.v)*10)/10}</span></div>`;
+    }
+    const box = el.querySelector('#lvlup-offers');
+    if (box) box.innerHTML = rows;
+    el.querySelectorAll('.lvlup-opt').forEach(row=>{
+      row.onmouseenter = ()=>{ row.style.outline = '1px solid #c9a227'; };
+      row.onmouseleave = ()=>{ row.style.outline = 'none'; };
+      row.onclick = ()=>{
+        if (picksLeft <= 0) return;
+        picksLeft--;
+        const k = row.dataset.k, v = +row.dataset.v;
+        p.soul.stats[k] = Math.round(((p.soul.stats[k]||0) + v)*10)/10;
+        recalcPlayer(p);
+        saveGame();
+        toast(STAT_LABEL[k]+' +'+v+' — your soul grows', 'good');
+        buildActionSlots(); refreshSlotCosts(); renderInventory();
+        const picksEl = el.querySelector('#lvlup-picks');
+        if (picksEl) picksEl.textContent = picksLeft;
+        if (picksLeft <= 0){
+          closeLevelUpDialog();
+          // queued levels: reopen with a FRESH random set while xp still overflows
+          if (p.xp >= xpNext(p.level, p.body)) openLevelUpDialog(p);
+        } else {
+          renderOffers(); // every choice re-rolls the stats AND their rarities
+        }
+      };
+    });
+  };
   el.innerHTML = `<div style="text-align:center;margin-bottom:8px;position:relative">
       <div id="lvlup-close" title="close" style="position:absolute;top:-6px;right:-10px;font-size:16px;color:#8878aa;cursor:pointer;line-height:1">✕</div>
       <div style="font-size:10px;color:#c9a227;letter-spacing:2px">LEVEL ${p.level}</div>
       <div style="font-size:17px"><b>Soul Ascension</b></div>
-      <div style="font-size:11px;color:#9988aa;margin-top:2px">Fate offers a random set of stats: ${ups.map(u=>STAT_LABEL[u.k]||u.k).join(' / ')}.<br>
-      Spend your <b style="color:#c9a227"><span id="lvlup-picks">${picksLeft}</span> upgrades</b> among them — click a stat each time.
+      <div style="font-size:11px;color:#9988aa;margin-top:2px">Fate offers <b style="color:#c9a227">${LEVELUP_OFFERS} stats</b> — every choice re-rolls them, with a rarity from <span style="color:#6b6b6b">lame</span> to <span style="color:#ffd700">GODLY!!</span><br>
+      Spend your <b style="color:#c9a227"><span id="lvlup-picks">${picksLeft}</span> upgrades</b> — click a stat each time.
       Upgrades are written into your <b style="color:#c9a227">soul</b> and survive body death.</div>
-    </div>${rows}`;
+    </div><div id="lvlup-offers"></div>`;
   el.classList.remove('hidden');
   // the ✕ is a manual escape: it closes the dialog without spending picks and
   // without chaining into the next queued level-up
   el.querySelector('#lvlup-close').onclick = ()=>{ closeLevelUpDialog(); };
-  el.querySelectorAll('.lvlup-opt').forEach(row=>{
-    row.onmouseenter = ()=>{ row.style.outline = '1px solid #c9a227'; };
-    row.onmouseleave = ()=>{ row.style.outline = 'none'; };
-    row.onclick = ()=>{
-      if (picksLeft <= 0) return;
-      picksLeft--;
-      const k = row.dataset.k, v = +row.dataset.v;
-      p.soul.stats[k] = Math.round(((p.soul.stats[k]||0) + v)*10)/10;
-      // refresh that row's current → next display
-      const cur = k==='hp' ? Math.round(statOf(p,'hp')) : Math.round((p.soul.stats[k]||0)*10)/10;
-      row.lastElementChild.textContent = `${cur} → ${Math.round((cur+v)*10)/10}`;
-      const picksEl = el.querySelector('#lvlup-picks');
-      if (picksEl) picksEl.textContent = picksLeft;
-      recalcPlayer(p);
-      saveGame();
-      toast(STAT_LABEL[k]+' +'+v+' — your soul grows', 'good');
-      buildActionSlots(); refreshSlotCosts(); renderInventory();
-      if (picksLeft <= 0){
-        closeLevelUpDialog();
-        // queued levels: reopen with a FRESH random set while xp still overflows
-        if (p.xp >= xpNext(p.level, p.body)) openLevelUpDialog(p);
-      }
-    };
-  });
+  renderOffers();
 }
 function closeLevelUpDialog(){
   const el = document.getElementById('lvlup-dialog');

@@ -543,21 +543,14 @@ B('Void Herald',   {kind:'projectile',speed:480,size:10,color:'#d84aff'}, st({hp
    set of stats on screen (openLevelUpDialog in ui.js) with 10 upgrades to spend. */
 const LEVELUP_VALUES = { hp:140, force:1.6, mana:7, intelligence:1.6, endurance:1.6, armor:1.0, magicArmor:0.9, crit:1.4, armorPen:1.2, magicPen:1.2, manaRegen:0.4, healthRegen:1.8, enduranceRegen:0.7 };
 /* how many distinct stats the level-up screen offers, and how many upgrades can be spent per level */
-const LEVELUP_OFFERS = 5, LEVELUP_PICKS = 10;
-/* UPGRADE QUALITY — every offered stat rolls its own multiplier between 0.5x and 2x;
-   the roll decides the button's tier color, so a level-up feels like a little gacha.
-   The base value also grows with your level, so late picks stay meaningful. */
+const LEVELUP_OFFERS = 3, LEVELUP_PICKS = 5;
+/* UPGRADE QUALITY — every offered stat rolls one of the game's own RARITIES;
+   the rarity names and colors the button and adds a small multiplier: x1 for
+   lame up to x2 for GODLY!! The base value also grows with your level, so late
+   picks stay meaningful. */
 const PICK_LEVEL_GROWTH = 0.15;
-const PICK_TIERS = [
-  { max:0.8,  name:'Cracked',   color:'#6b6b6b' },
-  { max:1.15, name:'Common',    color:'#c8c0b0' },
-  { max:1.5,  name:'Rare',      color:'#4fa0b8' },
-  { max:1.8,  name:'Epic',      color:'#9a4ad8' },
-  { max:9.99, name:'Legendary', color:'#ffd700' },
-];
-function pickTierFor(roll){ return PICK_TIERS.find(t => roll < t.max) || PICK_TIERS[PICK_TIERS.length-1]; }
-function pickValueFor(k, level, roll){
-  const raw = LEVELUP_VALUES[k] * (1 + PICK_LEVEL_GROWTH*level) * roll;
+function pickValueFor(k, level, rarIdx){
+  const raw = LEVELUP_VALUES[k] * (1 + PICK_LEVEL_GROWTH*level) * (1 + rarIdx/8);
   return k==='hp' ? Math.round(raw) : Math.round(raw*10)/10;
 }
 /* souls now define ALL stats — scale factors for the soul stat roll */
