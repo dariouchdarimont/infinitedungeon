@@ -928,6 +928,14 @@ function bpRow(it){
       if (e.shiftKey){ sellItem(it, Math.round(itemValue(b.rarity)/2)); refreshBackpackBig(); return; }
       openBoonSocketDialog(it);
     };
+  } else if (it.kind==='relic'){
+    const rel = RELICS[it.relic];
+    d.innerHTML = `<b style="color:#e8c04a">${rel.icon} ${it.name}</b> <span style="color:#8878aa;font-size:10px">×${it.uses}</span><br>${rel.desc}<div class="use">click: activate · shift-click: sell +20g</div>`;
+    attachTip(d, ()=>itemTipHtml(it));
+    d.onclick = (e)=>{
+      if (e.shiftKey){ sellItem(it, 20); renderInventory(); refreshBackpackBig(); return; }
+      activateRelic(it);
+    };
   } else if (it.kind==='potion'){
     d.innerHTML = `<b>${it.name}</b> <div class="use">click: drink · shift-click: sell +10g</div>`;
     attachTip(d, ()=>itemTipHtml(it));
@@ -943,6 +951,7 @@ const BP_GROUPS = [
   { kind:'item',   label:'Gear' },
   { kind:'scroll', label:'Spell scrolls' },
   { kind:'boon',   label:'Boons' },
+  { kind:'relic',  label:'Relics' },
   { kind:'potion', label:'Potions' },
 ];
 function toggleBackpackBig(){
@@ -1624,6 +1633,12 @@ function render(){
         c.lineTo(mx2, my2); c.lineTo(b2.x, b2.y);
       }
       c.stroke(); c.shadowBlur = 0; c.globalAlpha = 1;
+    } else if (e.type==='wall'){
+      c.globalAlpha = (1-f)*.85;
+      c.fillStyle = e.color || '#a08a68';
+      c.strokeStyle = 'rgba(0,0,0,.4)'; c.lineWidth = 1;
+      for (const pt of (e.pts||[])){ c.fillRect(pt.x-9, pt.y-13, 18, 26); c.strokeRect(pt.x-9, pt.y-13, 18, 26); }
+      c.globalAlpha = 1;
     } else if (e.type==='strikeFlash'){
       c.globalAlpha = 1-f;
       c.fillStyle = e.color;
@@ -3556,6 +3571,12 @@ function attachSpellTip(el, def){
 }
 function itemTipHtml(it){
   const r = RARITIES[it.rarity||0];
+  if (it.kind==='relic'){
+    const rel = RELICS[it.relic];
+    return `<b style="color:#e8c04a">${rel.icon} ${it.name}</b> <span style="color:#8878aa;font-size:10px">×${it.uses} use${it.uses===1?'':'s'} left</span><br>`+
+      `<span style="color:#c8c0b0">${rel.desc}</span><br>`+
+      `<span style="color:#665a80">click: activate · shift-click: sell +20g</span>`;
+  }
   if (it.kind==='boon'){
     const b = BOONS_BY_ID[it.boon] || SPELL_BOONS_BY_ID[it.boon];
     if (!b) return '<b>Ancient Boon</b>';
@@ -3586,24 +3607,49 @@ function itemTipHtml(it){
 
 /* ------------------- Whispering Shrine: three face-down cards ------------------- */
 function rollShrineCard(){
-  // shrines are only generous now: every card is a blessing — but its rarity
-  // stays secret unless an item with the Discover trait peeks at it
+  // shrines are only generous now: every card is a blessing — a GRAND stat, a
+  // hidden stat, a multi-use relic, or a slice of extra soul survival. Its
+  // rarity stays secret unless an item with the Discover trait peeks at it
   const rar = rollRarity(0.4);
-  if (R.chance(.25)) return { type:'potion', rarity:rar, name:'Potion Cache', desc:'A bottled stroke of luck. One potion, free.' };
-  const k = R.pick(ROLLABLE);
-  const mult = RARITIES[rar].mult;
-  let amt = R.f(2,5)*mult;
-  if (k==='hp') amt *= 20;
-  amt = Math.round(amt*10)/10;
-  return { type:'stat', stat:k, good:true, amount:amt, rarity:rar,
-    name:'Blessing of '+STAT_LABEL[k],
-    desc:'+'+amt+' '+STAT_LABEL[k]+' — for this run' };
+  const diff = G.diffScore||0;
+  const roll = R.i(0,3);
+  if (roll===0){
+    // a GRAND stat buff — the deeper (harder) the run, the bigger the gift
+    const k = R.pick(ROLLABLE);
+    const mult = RARITIES[rar].mult;
+    let amt = Math.round(R.f(6,12) * mult * (1 + diff*0.012) * 10)/10;
+    if (k==='hp') amt = Math.round(amt*20);
+    return { type:'stat', stat:k, good:true, amount:amt, rarity:rar,
+      name:'Grand Blessing of '+STAT_LABEL[k],
+      desc:'+'+amt+' '+STAT_LABEL[k]+' — for this run' };
+  }
+  if (roll===1){
+    // a HIDDEN stat: these never roll anywhere else, so make them count
+    const k = R.pick(['speed','atkSpeed','range','scale','vampirism']);
+    const amt = k==='vampirism' ? Math.round(R.f(1.5,4)*(1+diff*0.008)*10)/10
+      : k==='speed' ? Math.round(R.f(8,20)*(1+diff*0.006))
+      : Math.round(R.f(5,14)*(1+diff*0.008));
+    return { type:'stat', stat:k, hidden:true, good:true, amount:amt, rarity:rar,
+      name:'Whisper of '+STAT_LABEL[k],
+      desc:'+'+amt+' '+STAT_LABEL[k]+' (hidden) — for this run' };
+  }
+  if (roll===2){
+    const rel = genRelic(rar);
+    return { type:'relic', item:rel, rarity:rar, name:rel.name,
+      desc:RELICS[rel.relic].desc+' '+rel.uses+' use'+(rel.uses>1?'s':'')+'.' };
+  }
+  // extra soul survival: 5-20%, the harder the run the less fate concedes
+  const pct = clamp(R.i(5,20) - Math.floor(diff/15), 5, 20);
+  return { type:'survival', pct, rarity:clamp(Math.round((pct-5)/15*8),0,8),
+    name:'Echo of Tenacity',
+    desc:'+'+pct+'% soul survival chance — forever' };
 }
 function shrineCardFaceHtml(card){
   const r = RARITIES[card.rarity];
-  const col = card.type==='potion' ? '#7fd4a8' : (card.good ? '#6fe86f' : '#d86a6a');
+  const col = card.type==='survival' ? '#e8c04a' : (card.good ? '#6fe86f' : '#d86a6a');
+  const icon = card.type==='relic' ? '⚱' : card.type==='survival' ? '☽' : '✦';
   return `<div class="rar" style="color:${r.color};font-size:10px;letter-spacing:1px">${r.name.toUpperCase()}</div>`+
-    `<div style="font-size:22px;margin:6px 0">${card.type==='potion' ? '🧪' : (card.good ? '✦' : '☠')}</div>`+
+    `<div style="font-size:22px;margin:6px 0">${icon}</div>`+
     `<b style="color:${col};font-size:12px">${card.name}</b>`+
     `<div style="font-size:10px;color:#9988aa;margin-top:4px">${card.desc}</div>`;
 }
@@ -3668,6 +3714,18 @@ function showShrineCards(isGuest){
 }
 function applyShrineCard(card){
   const p = G.player;
+  if (card.type==='relic'){
+    G.inventory.push(card.item);
+    toast('The shrine hands you: '+card.item.name+' ('+card.item.uses+' use'+(card.item.uses>1?'s':'')+')', 'good');
+    renderInventory();
+    return;
+  }
+  if (card.type==='survival'){
+    p.soul.reviveBonus = (p.soul.reviveBonus||0) + card.pct;
+    saveGame();
+    toast('Your soul clings harder to life: +'+card.pct+'% survival chance', 'good');
+    return;
+  }
   if (card.type==='potion'){
     const pot = genPotion();
     G.inventory.push(pot);

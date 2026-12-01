@@ -1695,6 +1695,111 @@ function updateTraps(dt){
   }
 }
 
+/* ------------------- Shrine relics: activatable charms ------------------- */
+function canStun(m){ return !(m.immune && m.immune.includes('stun')); }
+function titanWallPts(){
+  const pts = [];
+  for (let y = CV.wall+14; y <= CV.h-CV.wall-14; y += 26) pts.push({ x:480, y });
+  return pts;
+}
+/* the dungeon-side truth of a relic — host-authoritative in co-op */
+function relicMobEffect(id){
+  const p = G.player;
+  const dmg = Math.round(80 + (G.diffScore||0)*3 + p.level*6);
+  if (id==='stopwatch'){
+    for (const m of G.mobs){ if (canStun(m)) m.statuses.stun = 5; }
+    G.effects.push({ type:'ring', x:480, y:320, radius:520, t:0, dur:1, color:'#8ad8e8' });
+    addText(480, 250, 'TIME STOPS', '#8ad8e8', 16, true);
+  } else if (id==='pyre'){
+    G.effects.push({ type:'nova', x:480, y:320, radius:560, t:0, dur:1.1, color:'#ff7031' });
+    G.shake = 10;
+    for (const m of [...G.mobs]) damageMob(m, dmg, 'magic', { color:'#ff7031', burn:4 });
+  } else if (id==='storm'){
+    for (const m of [...G.mobs]){
+      G.effects.push({ type:'nova', x:m.x, y:m.y, radius:34, t:0, dur:.35, color:'#e8e86a' });
+      if (canStun(m)) m.statuses.stun = Math.max(m.statuses.stun||0, .4);
+      damageMob(m, dmg, 'magic', { color:'#e8e86a' });
+    }
+    G.shake = 6;
+  } else if (id==='colossus'){
+    const maxHp = Math.round(300 + p.level*40 + (G.diffScore||0)*3);
+    G.minions.push({ id:uid(), isMinion:true, def:{ name:'Colossus', hp:1, dmg:1, speed:80, r:34, color:'#a08a68', life:45, atkInt:1.3 },
+      name:'Colossus', x:p.x+R.f(-40,40), y:p.y+R.f(-40,40),
+      hp:maxHp, maxHp, dmg:Math.round(50 + p.level*8 + (G.diffScore||0)*.8),
+      speed:80, r:34, color:'#a08a68', maxLife:45, life:45, atkInt:1.3, atkCd:0,
+      crit:Math.max(5, Math.round(statOf(p,'crit')*.5)), statuses:{} });
+    G.effects.push({ type:'ring', x:p.x, y:p.y, radius:90, t:0, dur:.8, color:'#c9a227' });
+    G.shake = 8;
+  } else if (id==='titanwall'){
+    G.walls.push({ pts:titanWallPts(), t:0, life:12, tickT:0, dmg:0, type:'stone', color:'#a08a68', block:true });
+    G.shake = 8;
+    G.effects.push({ type:'ring', x:480, y:320, radius:200, t:0, dur:.8, color:'#a08a68' });
+  }
+}
+/* what the other side sees when a relic goes off */
+function relicFxMsg(id, x, y){
+  if (id==='pyre') return { type:'nova', x:480, y:320, radius:560, dur:1.1, color:'#ff7031' };
+  if (id==='stopwatch') return { type:'ring', x:480, y:320, radius:520, dur:1, color:'#8ad8e8' };
+  if (id==='titanwall') return { type:'wall', pts:titanWallPts(), dur:12, color:'#a08a68' };
+  if (id==='storm') return { type:'ring', x:480, y:320, radius:400, dur:.8, color:'#e8e86a' };
+  if (id==='colossus') return { type:'ring', x:Math.round(x), y:Math.round(y), radius:90, dur:.8, color:'#c9a227' };
+  return null;
+}
+/* guest-side cosmetic echo: the mirrored mobs shake, freeze and flash */
+function relicGuestVisual(id, p){
+  if (id==='stopwatch'){
+    for (const m of G.mobs){ if (canStun(m)) m.statuses.stun = 5; }
+    G.effects.push({ type:'ring', x:480, y:320, radius:520, t:0, dur:1, color:'#8ad8e8' });
+  } else if (id==='pyre'){
+    G.effects.push({ type:'nova', x:480, y:320, radius:560, t:0, dur:1.1, color:'#ff7031' });
+    for (const m of G.mobs) m.flash = .15;
+  } else if (id==='storm'){
+    for (const m of G.mobs){ G.effects.push({ type:'nova', x:m.x, y:m.y, radius:34, t:0, dur:.35, color:'#e8e86a' }); m.flash = .15; }
+  } else if (id==='colossus'){
+    G.effects.push({ type:'ring', x:p.x, y:p.y, radius:90, t:0, dur:.8, color:'#c9a227' });
+  } else if (id==='titanwall'){
+    G.effects.push({ type:'wall', pts:titanWallPts(), t:0, dur:12, color:'#a08a68' });
+  }
+}
+function activateRelic(it){
+  const rel = RELICS[it.relic];
+  if (!rel) return;
+  const p = G.player, id = it.relic;
+  const mobSide = id!=='veil' && id!=='chalice';
+  if (id==='chalice'){
+    p.hp = p.stats.hp; p.mana = p.stats.mana; p.endurance = p.stats.endurance;
+    G.effects.push({ type:'ring', x:p.x, y:p.y, radius:70, t:0, dur:.8, color:'#7fd4a8' });
+    spawnParticles(p.x, p.y, '#7fd4a8', 22);
+    addText(p.x, p.y-30, 'RENEWED', '#7fd4a8', 14, true);
+  }
+  if (id==='veil'){
+    p.invulnT = Math.max(p.invulnT||0, 4);
+    G.effects.push({ type:'ring', x:p.x, y:p.y, radius:50, t:0, dur:.7, color:'#b8a8e8' });
+    spawnParticles(p.x, p.y, '#b8a8e8', 18);
+    addText(p.x, p.y-30, 'UNTOUCHABLE', '#b8a8e8', 14, true);
+  }
+  if (mobSide){
+    if (Net.mode==='guest'){
+      relicGuestVisual(id, p);
+      netSend({ t:'relic', relic:id }); // the host's mobs are the truth
+    } else {
+      relicMobEffect(id);
+      if (Net.mode==='host'){
+        const e = relicFxMsg(id, p.x, p.y);
+        if (e) netSend({ t:'fx', k:'fx', e });
+      }
+    }
+  }
+  it.uses--;
+  if (it.uses <= 0){
+    G.inventory.splice(G.inventory.indexOf(it),1);
+    toast(rel.name+' crumbles to dust', 'bad');
+  } else {
+    toast(rel.name+' — '+it.uses+' use'+(it.uses===1?'':'s')+' left', 'good');
+  }
+  renderInventory(); refreshBackpackBig();
+}
+
 function pickupItem(item){
   if (item.kind==='potion'){ G.potions[item.ptype] = (G.potions[item.ptype]||0)+1; toast('Picked up '+item.name, 'good'); return; }
   if (item.kind==='scroll'){

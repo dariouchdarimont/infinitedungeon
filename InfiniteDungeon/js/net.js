@@ -166,6 +166,7 @@ function netHostData(peerId, d){
     else { o.bought = true; gateBroadcastStock(); }
   }
   else if (d.t==='shopReq'){ gateBroadcastStock(); }
+  else if (d.t==='relic'){ relicMobEffect(d.relic); }
   else if (d.t==='shrinePick'){ applyShrineCard(d.card); }
   else if (d.t==='fountain'){
     const p = G.player;

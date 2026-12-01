@@ -757,6 +757,23 @@ function genScroll(luck){
   return { id: uid(), kind:'scroll', rarity: SPELLS[spell] ? (SPELLS[spell].rar||0) : 0, spell, name:'Spell Scroll' };
 }
 
+/* ------------------- Shrine relics: activatable charms with 1-5 uses ------------------- */
+const RELICS = {
+  stopwatch: { name:'Zodiac Stopwatch', icon:'⌛', desc:'Freezes every enemy in the room for 5 seconds.' },
+  pyre:      { name:'Chamber Pyre',     icon:'🔥', desc:'A fire nova engulfs the entire arena, burning everything it touches.' },
+  colossus:  { name:'Colossus Idol',    icon:'🗿', desc:'Summons a gigantic stone ally that fights at your side for 45 seconds.' },
+  titanwall: { name:'Titan Tablet',     icon:'🧱', desc:'Raises a colossal wall that splits the arena in two for 12 seconds.' },
+  veil:      { name:'Phantom Veil',     icon:'👻', desc:'You become untouchable for 4 seconds.' },
+  storm:     { name:'Storm Sigil',      icon:'⚡', desc:'Lightning strikes every enemy in the room.' },
+  chalice:   { name:'Silver Chalice',   icon:'🏆', desc:'Fully restores your health, mana and endurance.' },
+};
+function genRelic(rarIdx){
+  const key = R.pick(Object.keys(RELICS));
+  const uses = Math.min(5, 1 + R.i(0, 1 + Math.floor(rarIdx*0.8))); // higher rarity charms hold more charges
+  const d = RELICS[key];
+  return { id: uid(), kind:'relic', relic:key, rarity:rarIdx, uses, name:d.name };
+}
+
 /* ============================================================
    MOBS — difficulty score, thematic categories, enemy catalog
    ============================================================
