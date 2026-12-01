@@ -928,6 +928,7 @@ function openLevelUpDialogNow(p){
       <div id="lvlup-close" title="close" style="position:absolute;top:-6px;right:-10px;font-size:16px;color:#8878aa;cursor:pointer;line-height:1">✕</div>
       <div style="font-size:10px;color:#c9a227;letter-spacing:2px">LEVEL ${p.level - (p.pendingLevelUps||0)}</div>
       ${(p.pendingLevelUps||0)>0?`<div style="font-size:9px;color:#8878aa">${p.pendingLevelUps} more level-up${p.pendingLevelUps>1?'s':''} queued after this one</div>`:''}
+      ${(typeof levelAutoBonusFor==='function' && p.soul)?(()=>{ const ab = levelAutoBonusFor(p); return `<div style="font-size:9px;color:#7fd4a8;margin-top:2px">Body growth: ${Object.entries(ab).map(([k,v])=>'+'+(Math.round(v*100)/100)+' '+STAT_LABEL[k]).join(' · ')}</div>`; })():''}
       <div style="font-size:17px"><b>Soul Ascension</b></div>
       <div style="font-size:11px;color:#9988aa;margin-top:2px">Fate offers <b style="color:#c9a227">${LEVELUP_OFFERS} stats</b> — every choice re-rolls them, with a rarity from <span style="color:#6b6b6b">lame</span> to <span style="color:#ffd700">GODLY!!</span><br>
       Spend your <b style="color:#c9a227"><span id="lvlup-picks">${picksLeft}</span> upgrades</b> — click a stat each time.

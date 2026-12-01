@@ -155,6 +155,20 @@ function xpNext(level, body){
   return Math.round(18 * Math.pow(level, 1.55) * mult);
 }
 
+/* the automatic per-level body growth (see LEVEL_AUTO_BONUS in data.js) */
+function levelAutoBonusFor(p){
+  const rar = (p.body && p.body.rarity)||0;
+  const k = rar/8;
+  const mult = 1 + ((p.level||1)-1)*0.05;   // grows slowly with soul level
+  const out = {};
+  for (const [s,lv] of Object.entries(LEVEL_AUTO_BONUS)) out[s] = Math.round((lv[0] + (lv[1]-lv[0])*k)*mult*100)/100;
+  return out;
+}
+function applyLevelAutoBonus(p){
+  if (!p.soul || !p.soul.stats) return;
+  for (const [s,v] of Object.entries(levelAutoBonusFor(p))) p.soul.stats[s] = Math.round(((p.soul.stats[s]||0)+v)*100)/100;
+}
+
 function gainXp(p, amount){
   p.xp += amount;
   if (p.soul) p.soul.xp = p.xp; // level & xp belong to the soul, not the body
@@ -172,11 +186,13 @@ function gainXp(p, amount){
   while (p.xp >= xpNext(p.level, p.body)){
     p.xp -= xpNext(p.level, p.body); p.level++;
     if (p.soul) p.soul.level = p.level;   // the level is carried by the soul
+    applyLevelAutoBonus(p);               // the body feeds the soul a little on its own
     leveled++;
-    p.hp = Math.min(p.stats.hp, p.hp + p.stats.hp*0.1);
-    p.mana = p.stats.mana;
   }
   if (leveled){
+    recalcPlayer(p);
+    p.hp = Math.min(p.stats.hp, p.hp + p.stats.hp*0.1);
+    p.mana = p.stats.mana;
     // multi-level gains queue their pick sessions: the first opens now, the
     // rest open one after another as each session is completed
     p.pendingLevelUps = (p.pendingLevelUps||0) + leveled - 1;

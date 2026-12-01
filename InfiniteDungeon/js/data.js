@@ -542,6 +542,18 @@ B('Void Herald',   {kind:'projectile',speed:480,size:10,color:'#d84aff'}, st({hp
    Level-up upgrades are NOT body-defined anymore: every level-up offers a random
    set of stats on screen (openLevelUpDialog in ui.js) with 10 upgrades to spend. */
 const LEVELUP_VALUES = { hp:70, force:0.8, mana:3.5, intelligence:0.8, endurance:0.8, armor:0.5, magicArmor:0.45, crit:0.7, armorPen:0.6, magicPen:0.6, manaRegen:0.2, healthRegen:0.9, enduranceRegen:0.35 };
+
+/* Automatic body growth: every soul level-up ALSO grants a small bump to every
+   regular stat, on top of the player's chosen upgrades. Sized by the BODY's
+   rarity (values below are [lame .. GODLY], interpolated linearly) and it grows
+   slowly with soul level. Balanced by design: lame lvl1 = +20 HP, +2 mana and
+   endurance, +0.2 regens; GODLY lvl1 = +100 HP, +10 mana and endurance, +2 regens. */
+const LEVEL_AUTO_BONUS = {
+  hp:[20,100], mana:[2,10], endurance:[2,10],
+  force:[.4,2], intelligence:[.4,2], armor:[.3,1.5], magicArmor:[.3,1.5],
+  crit:[.2,1], armorPen:[.2,1], magicPen:[.2,1],
+  healthRegen:[.3,1.5], manaRegen:[.2,2], enduranceRegen:[.2,2],
+};
 /* how many distinct stats the level-up screen offers, and how many upgrades can be spent per level */
 const LEVELUP_OFFERS = 3, LEVELUP_PICKS = 5;
 /* UPGRADE QUALITY — every offered stat rolls one of the game's own RARITIES;
