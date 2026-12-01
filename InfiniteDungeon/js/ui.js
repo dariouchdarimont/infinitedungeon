@@ -707,9 +707,9 @@ function refreshSlotCosts(){
     const c = d.querySelector('.cost');
     if (a.spell){
       let def = SPELLS[a.spell];
-      const ab = a.boon ? (BOONS_BY_ID[a.boon] || SPELL_BOONS_BY_ID[a.boon]) : null;
-      if (ab){
-        def = applyBoonToDef(def, a.boon);
+      const ab = actionBoonList(a);
+      if (ab.length){
+        def = applyActionBoons(def, a);
         attachTip2(d, ()=>spellTipHtml(def,false), ()=>spellTipHtml(def,true));
       } else attachSpellTip(d, def);
       c.textContent = def.cost.mana ? def.cost.mana+'m' : def.cost.endurance+'e';
@@ -1302,7 +1302,7 @@ function renderCharSheet(){
     d.style.cssText = 'display:flex;align-items:center;gap:10px;background:#1a1530;border:1px solid #332b52;border-radius:8px;padding:6px 10px;font-size:12px';
     if (a.spell){
       const rawDef = SPELLS[a.spell];
-      const def = (a.boon && (BOONS_BY_ID[a.boon] || SPELL_BOONS_BY_ID[a.boon])) ? applyBoonToDef(rawDef, a.boon) : rawDef;
+      const def = actionBoonList(a).length ? applyActionBoons(rawDef, a) : rawDef;
       const sr = RARITIES[def.rar||0];
       const cost = def.cost.mana ? def.cost.mana+' mana' : def.cost.endurance+' endurance';
       const from = a.bonus ? ' <span style="color:#c9a227;font-size:9px">(from item)</span>' : '';
@@ -3497,8 +3497,9 @@ function spellEffectExplain(def){
   return keys.map(k=>EFFECT_EXPLAIN[k]).filter(Boolean);
 }
 function spellTipHtml(def, shift){
-  const sockA = (G.player && G.player.actions) ? G.player.actions.find(a=>a.spell===def.id && a.boon && (BOONS_BY_ID[a.boon]||SPELL_BOONS_BY_ID[a.boon])) : null;
-  const sockB = sockA ? (BOONS_BY_ID[sockA.boon]||SPELL_BOONS_BY_ID[sockA.boon]) : null;
+  const socks = (G.player && G.player.actions) ? G.player.actions.flatMap(a => actionBoonList(a)
+    .filter(id => a.spell===def.id && (BOONS_BY_ID[id]||SPELL_BOONS_BY_ID[id]))
+    .map(id => BOONS_BY_ID[id]||SPELL_BOONS_BY_ID[id])) : [];
   const cost = def.cost.mana ? def.cost.mana+' mana' : def.cost.endurance+' endurance';
   const fin = spellFinalNumbers(def);
   const bits = [];
@@ -3595,7 +3596,7 @@ function spellTipHtml(def, shift){
     elsHtml + lockHtml +
     (def.desc?`<br><span style="color:#c0b8d0;font-style:italic">${def.desc}</span>`:'')+
     (bits.length?`<br><span style="color:#c8c0b0">${bits.join(' · ')}</span>`:'')+
-    (sockB?`<br><span style="color:${rarColor(sockB.rarity)}">⇑ ${sockB.name}</span> <span style="color:#c8c0b0">— ${sockB.desc}</span>`:'')+tail;
+    (socks.length?`<br>${socks.map(sb=>`<span style="color:${rarColor(sb.rarity)}">⇑ ${sb.name}</span> <span style="color:#c8c0b0">— ${sb.desc}</span>`).join('<br>')}`:'')+tail;
 }
 /* attach a spell tooltip with the Shift-scaling variant */
 function attachSpellTip(el, def){
@@ -4350,7 +4351,7 @@ function openBoonSocketDialog(boonItem){
     const def = SPELLS[a.spell];
     const fits = boonFitsSpell(boonItem.boon, def);
     if (fits) fitsCount++;
-    const curBoon = a.boon && BOONS_BY_ID[a.boon] ? BOONS_BY_ID[a.boon] : null;
+    const curBoons = actionBoonList(a).map(id => BOONS_BY_ID[id] || SPELL_BOONS_BY_ID[id]).filter(Boolean);
     if (i===moveFrom){
       rows += `<div style="display:flex;align-items:center;gap:8px;margin:5px 0;padding:6px 10px;background:#241f30;border:1px dashed #554a77;border-radius:6px;opacity:.6">
         <canvas width="52" height="52" style="width:26px;height:26px;border-radius:4px"></canvas>
@@ -4361,8 +4362,8 @@ function openBoonSocketDialog(boonItem){
     rows += `<div class="boon-slot" data-i="${i}" style="display:flex;align-items:center;gap:8px;margin:5px 0;padding:6px 10px;background:${fits?'#1a2432':'#241a20'};border:1px solid ${fits?'#3a5f66':'#5a3a3a'};border-radius:6px;${fits?'cursor:pointer':'opacity:.55'}">
       <canvas width="52" height="52" style="width:26px;height:26px;border-radius:4px"></canvas>
       <div style="flex:1"><div style="font-size:9px;color:#8878aa">SLOT ${i+1} · ${def.kind}</div>${rarNameHtml(def.rar||0,'<b>'+def.name+'</b>')}
-      ${curBoon?`<span style="color:${rarColor(curBoon.rarity)};font-size:10px">⟡ ${curBoon.name}</span>`:''}</div>
-      <span style="color:${fits?'#6ad88a':'#d86a6a'};font-size:11px">${fits?'bless':'no fit'}</span></div>`;
+      ${curBoons.length?`<span style="color:${rarColor(curBoons[0].rarity)};font-size:10px">⟡ ${curBoons.map(x=>x.name).join(' · ')}${curBoons.length>1?' (stacked)':''}</span>`:''}</div>
+      <span style="color:${fits?'#6ad88a':'#d86a6a'};font-size:11px">${fits?(curBoons.length?'stack':'bless'):'no fit'}</span></div>`;
   });
   el.innerHTML = `<div style="text-align:center;margin-bottom:10px;position:relative">
       <div id="boon-dialog-close" title="close" style="position:absolute;top:-4px;right:-6px;font-size:16px;color:#8878aa;cursor:pointer;line-height:1">✕</div>
@@ -4370,6 +4371,7 @@ function openBoonSocketDialog(boonItem){
       <div style="font-size:17px"><b style="color:${rarColor(b.rarity)}">${b.name}</b></div>
       <div style="font-size:11px;color:#c8c0b0">${b.desc}</div>
       <div style="font-size:10px;color:#8878aa;margin-top:2px">Fits: ${b.spell ? (SPELLS[b.spell] ? SPELLS[b.spell].name+' only' : 'its spell') : (b.kinds ? b.kinds.join(', ') : 'any action')}</div>
+      <div style="font-size:10px;color:#6ad88a;margin-top:2px">Boons stack — different keywords combine, the same keyword twice stacks its value.</div>
     </div>${rows}
     ${(!fitsCount && b.spell && SPELLS[b.spell]) ? '<div style="text-align:center;color:#d86a6a;font-size:10px;margin-top:6px">This boon is married to '+SPELLS[b.spell].name+' — learn that spell first (spell scrolls drop from elites or are sold at the bazaar).</div>' : ''}
     <div style="text-align:center;margin-top:10px"><button id="boon-cancel" style="padding:5px 16px;cursor:pointer;background:#2a2344;color:#ccc;border:1px solid #554a77;border-radius:6px">Not yet</button></div>`;
@@ -4385,12 +4387,22 @@ function openBoonSocketDialog(boonItem){
     row.onclick = ()=>{
       if (!boonFitsSpell(boonItem.boon, def)){ toast('This boon does not fit '+def.name, 'bad'); return; }
       if (moveFrom >= 0){
-        G.player.actions[moveFrom].boon = null;
-        if (G.player.body.boons) delete G.player.body.boons[moveFrom];
+        const src = G.player.actions[moveFrom];
+        src.boons = actionBoonList(src);
+        const si = src.boons.indexOf(boonItem.boon);
+        if (si >= 0) src.boons.splice(si, 1);
+        src.boon = src.boons[0]||null;
+        if (G.player.body.boons){
+          if (src.boons.length) G.player.body.boons[moveFrom] = src.boons.slice();
+          else delete G.player.body.boons[moveFrom];
+        }
       }
-      G.player.actions[i].boon = boonItem.boon;
+      const act = G.player.actions[i];
+      act.boons = actionBoonList(act);
+      act.boons.push(boonItem.boon);
+      act.boon = act.boons[0]||null;
       G.player.body.boons = G.player.body.boons || {};
-      G.player.body.boons[i] = boonItem.boon;
+      G.player.body.boons[i] = act.boons.slice();
       const inv = G.inventory.indexOf(boonItem);
       if (inv >= 0) G.inventory.splice(inv, 1);
       refreshSlotCosts(); renderInventory(); saveGame();
@@ -4653,7 +4665,6 @@ function renderBoonMenu(){
   if (!el) return;
   const p = G.player;
   const boons = (p && p.soul && p.soul.boons) || [];
-  const used = new Set();
   const byName = {};
   Object.keys(BOONS_BY_ID).forEach(k=>{ byName[BOONS_BY_ID[k].name] = BOONS_BY_ID[k]; });
   Object.keys(SPELL_BOONS_BY_ID).forEach(k=>{ byName[SPELL_BOONS_BY_ID[k].name] = SPELL_BOONS_BY_ID[k]; });
@@ -4662,12 +4673,12 @@ function renderBoonMenu(){
     let tie = b.kind==='spell' ? 'not socketed on any action yet' : 'soul passive — always active';
     let btn = '';
     if (b.kind==='spell' && p){
-      const a = p.actions.find(a => a.spell && a.boon && !used.has(a) && (BOONS_BY_ID[a.boon]||SPELL_BOONS_BY_ID[a.boon]) && (BOONS_BY_ID[a.boon]||SPELL_BOONS_BY_ID[a.boon]).name===b.name);
+      const a = p.actions.find(a => a.spell && actionBoonList(a).some(id => (BOONS_BY_ID[id]||SPELL_BOONS_BY_ID[id]) && (BOONS_BY_ID[id]||SPELL_BOONS_BY_ID[id]).name===b.name));
       if (a){
-        used.add(a);
         const slot = p.actions.indexOf(a);
+        const bid = actionBoonList(a).find(id => (BOONS_BY_ID[id]||SPELL_BOONS_BY_ID[id]) && (BOONS_BY_ID[id]||SPELL_BOONS_BY_ID[id]).name===b.name);
         tie = 'tied to '+SPELLS[a.spell].name+' (slot '+(slot+1)+')';
-        btn = "<button class='bm-move' data-id='"+a.boon+"' data-from='"+slot+"' style='margin-top:5px;padding:2px 10px;cursor:pointer;background:#2a2344;color:#e8c04a;border:1px solid #554a77;border-radius:6px;font-size:10px'>\u21c9 change socket</button>";
+        btn = "<button class='bm-move' data-id='"+bid+"' data-from='"+slot+"' style='margin-top:5px;padding:2px 10px;cursor:pointer;background:#2a2344;color:#e8c04a;border:1px solid #554a77;border-radius:6px;font-size:10px'>\u21c9 change socket</button>";
       } else {
         const inv = G.inventory ? G.inventory.find(it=>it.kind==='boon' && ((BOONS_BY_ID[it.boon]||SPELL_BOONS_BY_ID[it.boon])||{}).name===b.name) : null;
         if (inv){

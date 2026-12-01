@@ -78,6 +78,19 @@ function boonFitsSpell(boonId, def){
   return !b.kinds || b.kinds.includes(def.kind);
 }
 
+/* A slot carries a STACK of boons: different keywords coexist (Vampiric +
+   Piercing both apply) and the same keyword twice stacks its numbers.
+   a.boons is the source of truth; a.boon mirrors the first entry. */
+function actionBoonList(a){
+  if (!a) return [];
+  if (a.boons) return a.boons.filter(Boolean);
+  return a.boon ? [a.boon] : [];
+}
+function applyActionBoons(def, a){
+  for (const bid of actionBoonList(a)) def = applyBoonToDef(def, bid);
+  return def;
+}
+
 /* ------------------- Player ------------------- */
 function makePlayer(bodyInst, soul){
   ensureSoulMinimums(bodyInst, soul);
@@ -100,7 +113,9 @@ function makePlayer(bodyInst, soul){
   const learned = bodyInst.extraActions || [];
   for (let i=0;i<slots;i++){
     const sid = i < bodyInst.archetype.spells.length ? bodyInst.archetype.spells[i] : learned[i - bodyInst.archetype.spells.length];
-    p.actions.push({ spell: sid||null, cd:0, boon:(bodyInst.boons||{})[i]||null });
+    const bvs = (bodyInst.boons||{})[i];
+    const blist = Array.isArray(bvs) ? bvs.filter(Boolean) : (bvs ? [bvs] : []);
+    p.actions.push({ spell: sid||null, cd:0, boons: blist, boon: blist[0]||null });
   }
   applyBonusSpellActions(p);
   applySpellFloors(p);
@@ -431,7 +446,7 @@ function tryAction(p, i){
   if (!a || !a.spell || a.cd > 0 || p.downed || p.statuses.stun > 0) return;
   let def = SPELLS[a.spell];
   if (!def) return;
-  if (a.boon) def = applyBoonToDef(def, a.boon); // Boss Boon socketed on this slot
+  def = applyActionBoons(def, a); // boon stack socketed on this slot (values stack)
   // elemental attunement: a body can only wield spells whose elements it shares
   // (elementless lame spells are usable by everyone)
   const be = (p.body && p.body.elements) || [];
