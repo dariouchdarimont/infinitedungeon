@@ -1,0 +1,490 @@
+/* ============================================================
+   GAME — state machine, input, main loop
+   ============================================================ */
+'use strict';
+
+const G = {
+  state:'hub', time:0, shake:0,
+  ctx:null, room:null,
+  player:null,
+  mobs:[], projectiles:[], fxProjectiles:[], clouds:[], effects:[], texts:[], particles:[], drops:[], minions:[], decals:[],
+  strikes:[], walls:[], orbits:[], mines:[],
+  keys:{}, mouse:{ x:0, y:0, worldX:0, worldY:0, down:false },
+  gold:0, inventory:[], potions:{},
+  difficulty:1, diffGoldMult:1, deepest:0, inspected:null,
+  floorRoll:0, floorCleared:0, roomsVisited:0, diffScore:0, bossPhase:null,
+  floor:1,   // 1-indexed: which dungeon floor the run is on
+  netSid:0, targets:[], viewFeats:null, netRoomKey:null, guestFountainUsed:false,
+  slotEls:[],
+};
+
+/* ------------------- Boot ------------------- */
+window.addEventListener('load', ()=>{
+  loadSave();
+  grantStartersIfEmpty();
+  migrateSave();
+  initTooltip();
+  G.ctx = document.getElementById('canvas').getContext('2d');
+  document.getElementById('toast-wrap') || document.getElementById('game').appendChild(Object.assign(document.createElement('div'),{id:'toast-wrap'}));
+  bindInput();
+  bindHubTabs();
+  bindResetButton();
+  renderHub();
+  requestAnimationFrame(loop);
+});
+
+function grantStartersIfEmpty(){
+  if (SAVE.souls.length || SAVE.bodies.length) return;
+  SAVE.souls.push(genSoul(2), genSoul(0));
+  SAVE.bodies.push(makeBodyInstance(BODIES[0], 1), makeBodyInstance(BODIES[2], 2));
+  saveGame();
+}
+
+/* migration: old souls carried weak stats (bodies used to add to them) and old
+   bodies had no effects / no upgrade rules on their archetype copy. */
+function migrateSave(){
+  let changed = false;
+  for (const s of (SAVE.souls||[])){
+    if (!s.__v2){
+      if (!s.traits) s.traits = [];
+      const r = s.rarity||0;
+      if (!s.stats) s.stats = {};
+      if (!s.stats.hp || s.stats.hp < 500) s.stats.hp = 700 + r*180;
+      for (const k of Object.keys(s.stats)){
+        if (k==='hp' || k==='luck') continue;
+        s.stats[k] = Math.round((s.stats[k]||0)*3*10)/10;
+      }
+      s.__v2 = true; changed = true;
+    }
+    if (!s.__v3){
+      // v3: mana/endurance and health regen rebalance (rarity-blended ranges)
+      if (!s.stats) s.stats = {};
+      const t = clamp(((RARITIES[s.rarity||0]||RARITIES[0]).mult - 0.55) / (3.4 - 0.55), 0, 1);
+      const mix = (lo0, lo1, hi0, hi1) => { const lo = R.f(lo0, lo1), hi = R.f(hi0, hi1); return lo + (hi-lo)*t; };
+      s.stats.mana = Math.round(mix(1,3,20,30)*10)/10;
+      s.stats.endurance = Math.round(mix(1,3,20,30)*10)/10;
+      s.stats.healthRegen = Math.round((5 + mix(1,3,40,60))*10)/10;
+      s.__v3 = true; changed = true;
+    }
+    if (s.__v4 === undefined){
+      // v4: level & xp now live on the SOUL (carried across bodies).
+      // Existing souls inherit the level of the body they are bound to (or 1).
+      if (s.level == null){
+        const bound = (SAVE.bodies||[]).find(b=>b.soulId===s.id);
+        s.level = (bound && bound.level) || 1;
+        s.xp = (bound && bound.xp) || 0;
+      }
+      // minimums belong to the soul: regen floors + action-cost minimums are
+      // raised on binding (ensureSoulMinimums); regen floors here for old souls
+      if (!s.stats) s.stats = {};
+      s.stats.healthRegen = Math.max(s.stats.healthRegen||0, 5);
+      s.stats.manaRegen = Math.max(s.stats.manaRegen||0, 1);
+      s.stats.enduranceRegen = Math.max(s.stats.enduranceRegen||0, 1);
+      s.__v4 = true; changed = true;
+    }
+  }
+  for (const b of (SAVE.bodies||[])){
+    // re-link to the live archetype so upgrades/xpMult exist on old saves
+    const live = BODIES.find(a=>a.name === (b.archetype && b.archetype.name));
+    if (live) b.archetype = live;
+    if (!b.effects){ b.effects = []; changed = true; }
+  }
+  // v5: elemental attunement + new soul minimums (10 mana, 0.5 regens).
+  for (const s of (SAVE.souls||[])){
+    if (s.__v5 === undefined){
+      if (!s.stats) s.stats = {};
+      s.stats.mana = Math.max(s.stats.mana||0, 10);
+      s.stats.manaRegen = Math.max(s.stats.manaRegen||0, 0.5);
+      s.stats.enduranceRegen = Math.max(s.stats.enduranceRegen||0, 0.5);
+      s.__v5 = true; changed = true;
+    }
+  }
+  // v6: mana/endurance/hp now roll from explicit per-rarity tables — re-roll
+  // old souls' mana, endurance and health into the new ranges
+  const MANA_RANGES = [[2,5],[5,10],[8,20],[20,40],[30,50],[40,50],[50,100],[100,500],[250,1000]];
+  const HP_RANGES   = [[600,1300],[800,1550],[1000,1800],[1200,2000],[1400,2300],[1600,2600],[1500,3000],[2500,5000],[3000,10000]];
+  for (const s of (SAVE.souls||[])){
+    if (s.__v6 === undefined){
+      if (!s.stats) s.stats = {};
+      const r = clamp(s.rarity||0, 0, 8);
+      s.stats.mana = Math.round(R.f(MANA_RANGES[r][0], MANA_RANGES[r][1])*10)/10;
+      s.stats.endurance = Math.round(R.f(MANA_RANGES[r][0], MANA_RANGES[r][1])*10)/10;
+      s.stats.hp = R.i(HP_RANGES[r][0], HP_RANGES[r][1]);
+      s.__v6 = true; changed = true;
+    }
+  }
+  for (const b of (SAVE.bodies||[])){
+    if (b.elements === undefined){
+      // old bodies: roll attunement from their archetype's spells (+ rarity extras)
+      const tmp = makeBodyInstance(b.archetype, b.rarity||0);
+      b.elements = tmp.elements;
+      changed = true;
+    }
+  }
+  if (changed) saveGame();
+}
+
+let resetArmed = false, resetTimer = null;
+function bindResetButton(){
+  const btn = document.getElementById('btn-reset');
+  const label = btn.textContent;
+  btn.onclick = ()=>{
+    if (!resetArmed){
+      resetArmed = true;
+      btn.textContent = 'Really wipe ALL souls, bodies and gold?';
+      btn.classList.add('armed');
+      clearTimeout(resetTimer);
+      resetTimer = setTimeout(()=>{ resetArmed = false; btn.textContent = label; btn.classList.remove('armed'); }, 4000);
+      return;
+    }
+    clearTimeout(resetTimer);
+    resetArmed = false;
+    btn.textContent = label; btn.classList.remove('armed');
+    try { localStorage.removeItem(SAVE_KEY); } catch(e){}
+    SAVE = defaultSave();
+    hubSel.soulId = null; hubSel.bodyId = null;
+    grantStartersIfEmpty();
+    saveGame();
+    renderHub();
+    toast('A new dungeon stirs. Everything starts anew.', 'good');
+  };
+}
+
+function bindHubTabs(){
+  document.querySelectorAll('.tab').forEach(btn=>{
+    btn.onclick = ()=>{
+      document.querySelectorAll('.tab').forEach(b=>b.classList.remove('active'));
+      btn.classList.add('active');
+      document.querySelectorAll('.tab-page').forEach(p=>p.classList.add('hidden'));
+      document.getElementById('tab-'+btn.dataset.tab).classList.remove('hidden');
+    };
+  });
+}
+
+/* ------------------- Run lifecycle ------------------- */
+function startRun(soul, body){
+  SAVE.crateItems = SAVE.crateItems || [];
+  body.soulId = soul.id;
+  body.dead = false;
+  G.state = 'playing';
+  G.player = makePlayer(body, soul);
+  G.gold = 0;
+  G.inventory = SAVE.crateItems.slice(); SAVE.crateItems = [];
+  G.potions = {};
+  G.deepest = 0;
+  G.floor = 1;
+  G.floorCleared = 0; G.roomsVisited = 0; G.bossPhase = null;
+  G.diffScore = 0; // a new run, a fresh difficulty score
+  G.floorRoll = rollDice(2); // 2d6: rooms to clear before the floor's boss can be challenged
+  G.boss = pickBoss(1);      // roll this floor's champion now, so host & guests meet the same one
+  G.minions=[];
+  G.mobs=[]; G.projectiles=[]; G.fxProjectiles=[]; G.clouds=[]; G.effects=[]; G.texts=[]; G.particles=[]; G.drops=[]; G.minions=[]; G.decals=[]; G.strikes=[]; G.walls=[]; G.orbits=[]; G.mines=[];
+  G.inspected = null;
+  document.getElementById('hub').classList.add('hidden');
+  document.getElementById('game').classList.remove('hidden');
+  document.getElementById('endscreen').classList.add('hidden');
+  document.getElementById('pause').classList.add('hidden');
+  document.getElementById('inventory').classList.add('hidden');
+  // never carry an open bazaar (or its stuck flag) into a new run
+  G.gateShopOpen = false;
+  G.pendingLevelUp = null;
+  G.boonChoiceOpen = false;
+  const gsEl = document.getElementById('gate-shop');
+  if (gsEl) gsEl.classList.add('hidden');
+  buildActionSlots();
+  renderInventory();
+  drawPortrait();
+  // boons are a per-run record kept on the soul — a new run starts with an empty strip
+  if (soul) soul.boons = [];
+  renderBoonHud();
+  const ns = document.getElementById('net-status');
+  if (Net.mode){ ns.textContent = Net.mode==='host' ? ('CO-OP HOST · '+Net.code) : 'CO-OP GUEST'; ns.classList.remove('hidden'); }
+  else ns.classList.add('hidden');
+  saveGame();
+  if (Net.mode==='guest'){
+    // the host's dungeon is the truth — build a view room and wait for snapshots
+    G.netRoomKey = null; G.guestFountainUsed = false; G.viewFeats = null;
+    G.room = { key:'0,0', x:0, y:0, depth:0, type:'start',
+      doors:{N:true,S:true,E:true,W:true}, state:'idle', visited:true, cleared:true, seed:R.f(0,1) };
+    banner('Soul bound. Waiting for the host to wake you…');
+    return;
+  }
+  D.rooms = {};                      // fresh dungeon every run
+  D.floorDicts = {};                 // one room map per floor
+  G.netSid = 0;
+  if (Net.mode==='host'){
+    for (const id in Net.guests){ const g = Net.guests[id]; g.dead = false; g.x = 540; g.y = 480; netSendTo(id, { t:'start' }); }
+    netSend({ t:'roll', n:G.floorRoll, b:G.boss.id });
+  }
+  banner('🎲 The dice decree: '+G.floorRoll+' rooms before '+G.boss.name);
+  const room = enterRoom(0,0,G);
+  G.room = room;
+  spawnRoomMobs(room);
+  G.player.x = 480; G.player.y = 480;
+  banner('You wake up in the dungeon. Find the Heart. '+(SAVE.hasCompass?'Your compass hums.':'Nobody knows the way.'));
+}
+
+function spawnRoomMobs(room){
+  if (!room.spawnQueue) return;
+  for (const s of room.spawnQueue){
+    if (s.spawned) continue;
+    s.spawned = true;
+    if (s.def==='BOSS') spawnBoss(room);
+    else spawnMob(room, s.def, s.elite);
+  }
+}
+
+function enterRoomWrap(x,y){
+  const room = enterRoom(x,y,G);
+  G.room = room;
+  // minions survive room changes: keep them alive, just herd them into the new room
+  G.mobs=[]; G.projectiles=[]; G.fxProjectiles=[]; G.clouds=[]; G.effects=[]; G.texts=[]; G.particles=[]; G.drops=[]; G.decals=[];
+  G.strikes=[]; G.walls=[]; G.orbits=[]; G.mines=[];
+  for (const mn of G.minions){ mn.x = clamp(G.player.x+R.f(-50,50), CV.wall+mn.r, CV.w-CV.wall-mn.r); mn.y = clamp(G.player.y+R.f(-50,50), CV.wall+mn.r, CV.h-CV.wall-mn.r); }
+  closeInspect();
+  G.player.roomKills = 0; G.player.secondWindUsed = false;
+  spawnRoomMobs(room);
+  G.deepest = Math.max(G.deepest, room.depth);
+  toast((room.type===RoomType.BOSS ? bossOf().name : ROOM_LABEL[room.type]) + (room.packName ? ' · '+room.packName : '') + (room.depth>0 ? ' · depth '+room.depth : ''));
+}
+
+function playerDie(abandoned){
+  const p = G.player;
+  if (!p || !p.alive) return;
+  p.alive = false;
+  const body = p.body, soul = p.soul;
+  body.dead = true;
+  body.deepest = Math.max(body.deepest, G.deepest);
+  body.soulId = null;
+  SAVE.deaths++; SAVE.runs++;
+  SAVE.gold += G.gold;
+  const chance = soulSurvivalChance(soul);
+  let msg;
+  if (R.chance(chance)){
+    soul.deaths++;
+    msg = `Your soul “${soul.name}” tore itself free of the corpse and fled back to the surface.\nIt can be bound again — but its grip weakens. Next survival chance: ${Math.round(soulSurvivalChance(soul)*100)}%.`;
+  } else {
+    const i = SAVE.souls.indexOf(soul);
+    if (i>=0) SAVE.souls.splice(i,1);
+    msg = `Your soul “${soul.name}” was devoured by the dungeon.\nIt is gone. Forever.`;
+  }
+  saveGame();
+  if (Net.mode==='host') netSend({ t:'dead', reason:'Your host has fallen. The dungeon claims another body.' });
+  if (Net.mode==='guest') netSend({ t:'dead' });
+  G.state = 'over';
+  showEndScreen('death', abandoned ? 'RUN ABANDONED' : 'YOU DIED',
+    `${body.archetype.name} (level ${p.level}, ${RARITIES[body.rarity].name}) perished at depth ${G.deepest}.\n\n${msg}\n\nBanked: ${G.gold} gold`);
+}
+
+function bossDefeated(){
+  const p = G.player;
+  const room = G.room;
+  room.state = 'cleared'; room.cleared = true; room.clearedOnce = true;
+  if (G.floor >= FLOORS.length){
+    // last floor: the run is won
+    SAVE.beaten = true;
+    SAVE.gold += 1000; G.gold += 1000;
+    saveGame();
+    if (Net.mode==='host') netSend({ t:'victory' });
+    if (Net.mode==='guest') netSend({ t:'dead', reason:bossOf().name+' is dust. Your host returns to the surface — follow them.' });
+    G.state = 'over';
+    const el = document.getElementById('endscreen');
+    el.innerHTML = `<h1 class="victory">${bossOf().name} IS DUST</h1>
+      <div class="sub">Ten floors of dark, and you walked out of all of them.\nThe dungeon will grow another. It always does.\n+1000 gold\n\n${p.body.archetype.name} reached level ${p.level}.</div>
+      <div style="display:flex;gap:12px">
+        <button id="btn-keep">Keep diving (endless)</button>
+        <button id="btn-leave">Return to the surface</button>
+      </div>`;
+    el.classList.remove('hidden');
+    document.getElementById('btn-keep').onclick = ()=>{
+      el.classList.add('hidden'); G.state = 'playing';
+    };
+    document.getElementById('btn-leave').onclick = ()=>{
+      el.classList.add('hidden');
+      saveGame();
+      backToHub();
+    };
+    return;
+  }
+  // mid-run boss: reward chest + a giant gate down to the next floor
+  const gold = 300 + 300*G.floor;
+  G.gold += gold;
+  saveGame();
+  room.bossChest = { x:480, y:320, opened:false };
+  room.exitPortal = { x:480, y:160, used:false };
+  banner(bossOf().name.replace('THE ','')+' is slain! A hoard chest and a colossal gate appear.');
+  toast('+'+gold+'g — claim the chest, then take the gate down', 'good');
+  G.effects.push({ type:'ring', x:480, y:160, radius:150, t:0, dur:1, color:'#7fd4a8' });
+  // Boss Boon: every player chooses one — a spell boon or a soul passive
+  if (Net.mode==='host') netSend({ t:'bossdead' });
+  try { showBoonChoice(); }
+  catch(e){ console.error('boon choice failed:', e); G.boonChoiceOpen = false; }  // never soft-lock the run
+}
+
+/* ------------------- Floors ------------------- */
+function setFloorRooms(n){
+  D.floorDicts = D.floorDicts || {};
+  if (!D.floorDicts[n]) D.floorDicts[n] = {};
+  D.rooms = D.floorDicts[n];
+}
+function beginFloorTransition(){
+  const next = G.floor+1;
+  if (next > FLOORS.length) return;
+  if (Net.mode==='guest'){ netSend({ t:'exit' }); return; } // guests ask the host to descend everyone
+  if (G.room.exitPortal) G.room.exitPortal.used = true;
+  if (Net.mode==='host') netSend({ t:'floor', floor:next });
+  enterFloor(next);
+}
+function enterFloor(n){
+  G.floor = n;
+  G.floorCleared = 0; G.bossPhase = null;
+  G.floorRoll = rollDice(n+1); // each floor deeper adds another D6
+  G.boss = pickBoss(n);        // every floor rolls its own champion
+  if (Net.mode==='host') netSend({ t:'roll', n:G.floorRoll, b:G.boss.id });
+  setFloorRooms(n);
+  G.mobs=[]; G.projectiles=[]; G.fxProjectiles=[]; G.clouds=[]; G.effects=[]; G.texts=[]; G.particles=[]; G.drops=[]; G.decals=[];
+  G.strikes=[]; G.walls=[]; G.orbits=[]; G.mines=[]; // minions survive the descent if still alive
+  closeInspect(); closePortalPrompt();
+  // leaving a room closes the bazaar if it was somehow left open
+  G.gateShopOpen = false;
+  const gsEl = document.getElementById('gate-shop');
+  if (gsEl) gsEl.classList.add('hidden');
+  const room = enterRoom(0,0,G);
+  G.room = room;
+  spawnRoomMobs(room);
+  G.player.x = 480; G.player.y = 480;
+  G.deepest = 0;
+  banner('FLOOR '+n+' — '+FLOORS[n-1].name);
+  toast('🎲 The dice decree: '+G.floorRoll+' rooms before '+bossOf().name);
+}
+
+function backToHub(){
+  G.state = 'hub';
+  if (G.player && G.player.alive){
+    SAVE.gold += G.gold;
+    SAVE.crateItems = SAVE.crateItems||[];
+    saveGame();
+  }
+  document.getElementById('game').classList.add('hidden');
+  document.getElementById('hub').classList.remove('hidden');
+  document.getElementById('inventory').classList.add('hidden');
+  document.getElementById('pause').classList.add('hidden');
+  G.player = null;
+  renderHub();
+}
+
+function endRun(){ backToHub(); }
+
+/* ------------------- Room transitions ------------------- */
+const DOOR_GAP = 55;
+function checkTransitions(){
+  const p = G.player, room = G.room;
+  if (room.state==='fighting') return; // doors locked
+  // the edge trigger scales with the body's radius: the wall clamp stops the
+  // center at exactly p.r from the wall, so the zone must reach at least that far
+  const edge = p.r + 2;
+  if (room.doors.E && p.x > CV.w-CV.wall-edge && Math.abs(p.y-CV.h/2)<DOOR_GAP){ enterRoomWrap(room.x+1, room.y); p.x = CV.wall+26; p.y = CV.h/2; }
+  else if (room.doors.W && p.x < CV.wall+edge && Math.abs(p.y-CV.h/2)<DOOR_GAP){ enterRoomWrap(room.x-1, room.y); p.x = CV.w-CV.wall-26; p.y = CV.h/2; }
+  else if (room.doors.N && p.y < CV.wall+edge && Math.abs(p.x-CV.w/2)<DOOR_GAP){ enterRoomWrap(room.x, room.y-1); p.y = CV.h-CV.wall-26; p.x = CV.w/2; }
+  else if (room.doors.S && p.y > CV.h-CV.wall-edge && Math.abs(p.x-CV.w/2)<DOOR_GAP){ enterRoomWrap(room.x, room.y+1); p.y = CV.wall+26; p.x = CV.w/2; }
+}
+
+/* A modal flag left set with no visible modal (a throw mid-build, a reload edge
+   case) must not block re-opening it — heal the flag instead of honoring it. */
+function healStuckModals(){
+  if (G.boonChoiceOpen){
+    const be = document.getElementById('boon-choice');
+    if (!be || be.classList.contains('hidden')) G.boonChoiceOpen = false;
+  }
+  if (G.portalPromptOpen){
+    const pe = document.getElementById('portal-prompt');
+    if (!pe || pe.classList.contains('hidden')) G.portalPromptOpen = false;
+  }
+}
+
+/* ------------------- Input ------------------- */
+function bindInput(){
+  const canvas = document.getElementById('canvas');
+  window.addEventListener('keydown', e=>{
+    const k = e.key.toLowerCase();
+    if (k==='tab'){ e.preventDefault(); if (G.state==='playing'||G.state==='paused') toggleInventory(); return; }
+    if (k==='c'){ if (G.state==='playing'||G.state==='paused') toggleCharSheet(); return; }
+    if (k==='escape'){ if (G.state==='playing') togglePause(); else if (G.state==='paused') togglePause(); return; }
+    if (G.state!=='playing') return;
+    G.keys[k] = true;
+    if (k>='1' && k<='8') tryAction(G.player, +k-1);
+    if (k==='q') usePotion('heal');
+    if (k==='e') usePotion('mana');
+    if (k===' ') e.preventDefault();
+  });
+  window.addEventListener('keyup', e=>{ G.keys[e.key.toLowerCase()] = false; });
+  canvas.addEventListener('mousemove', e=>{
+    const rect = canvas.getBoundingClientRect();
+    G.mouse.x = (e.clientX-rect.left)*(CV.w/rect.width);
+    G.mouse.y = (e.clientY-rect.top)*(CV.h/rect.height);
+    G.mouse.worldX = G.mouse.x; G.mouse.worldY = G.mouse.y;
+  });
+  canvas.addEventListener('mousedown', e=>{
+    if (e.button!==0) return;
+    G.mouse.down = true; // clicking always attacks
+    const rect = canvas.getBoundingClientRect();
+    const mx = (e.clientX-rect.left)*(CV.w/rect.width), my = (e.clientY-rect.top)*(CV.h/rect.height);
+    const hit = G.mobs.find(m => dist(mx,my,m.x,m.y) <= m.r+6);
+    if (hit){
+      if (G.inspected === hit) closeInspect();      // same enemy again: close
+      else { G.inspected = hit; showInspect(hit); } // new enemy: show its stats
+    }
+    // clicking elsewhere: keep the panel open
+  });
+  window.addEventListener('mouseup', ()=>{ G.mouse.down = false; });
+  canvas.addEventListener('contextmenu', e=>e.preventDefault());
+
+  document.getElementById('btn-resume').onclick = togglePause;
+  document.getElementById('btn-abandon').onclick = ()=>{
+    document.getElementById('pause').classList.add('hidden');
+    playerDie(true);
+  };
+}
+function toggleInventory(){
+  const inv = document.getElementById('inventory');
+  inv.classList.toggle('hidden');
+  if (!inv.classList.contains('hidden')) renderInventory();
+}
+function togglePause(){
+  if (G.state==='playing'){
+    G.state = 'paused';
+    document.getElementById('pause').classList.remove('hidden');
+  } else if (G.state==='paused'){
+    G.state = 'playing';
+    document.getElementById('pause').classList.add('hidden');
+  }
+}
+
+/* ------------------- Main loop ------------------- */
+let lastTs = 0;
+function loop(ts){
+  const dt = Math.min(0.05, (ts-lastTs)/1000 || 0);
+  lastTs = ts;
+  try {
+    if (G.state==='playing' && G.player){
+      G.time += dt;
+      healStuckModals();
+      if ((G.keys[' '] || G.mouse.down)) tryBasicAttack(G.player);
+      if (Net.mode==='guest'){
+        updateCombatGuest(dt);
+        guestCheckTransitions();
+      } else {
+        updateCombat(dt);
+        checkTransitions();
+        if (Net.mode==='host') netHostTick();
+      }
+      updateHUD();
+      render();
+    }
+  } catch(e){
+    // never let one bad frame kill the rAF loop — an uncaught throw here used
+    // to freeze the whole game permanently
+    console.error('loop error:', e);
+  }
+  requestAnimationFrame(loop);
+}

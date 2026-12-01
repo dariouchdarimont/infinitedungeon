@@ -1,0 +1,100 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>INFINITE DUNGEON</title>
+<link rel="stylesheet" href="style.css">
+<script src="https://unpkg.com/mqtt@5.10.1/dist/mqtt.min.js"></script>
+<script>if (typeof mqtt === 'undefined') document.write('<script src="https://cdn.jsdelivr.net/npm/mqtt@5.10.1/dist/mqtt.min.js"><\/script>');</script>
+</head>
+<body>
+<div id="app">
+  <!-- ==================== HUB (menu) ==================== -->
+  <div id="hub" class="screen">
+    <div id="hub-stars"></div>
+    <h1 class="title">INFINITE<br>DUNGEON</h1>
+    <div class="hub-gold"><span class="gold-pill">🜚 <span id="hub-gold">0</span></span> Runs: <span id="hub-runs">0</span> · Kills: <span id="hub-kills">0</span> · Bodies lost: <span id="hub-deaths">0</span></div>
+    <div class="tabs">
+      <button class="tab active" data-tab="souls">Souls</button>
+      <button class="tab" data-tab="bodies">Bodies</button>
+      <button class="tab" data-tab="shop">Gacha</button>
+      <button class="tab" data-tab="descend">Descend</button>
+      <button class="tab" data-tab="mp">Multiplayer</button>
+    </div>
+    <div id="tab-souls" class="tab-page"></div>
+    <div id="tab-bodies" class="tab-page hidden"></div>
+    <div id="tab-shop" class="tab-page hidden"></div>
+    <div id="tab-descend" class="tab-page hidden"></div>
+    <div id="tab-mp" class="tab-page hidden"></div>
+    <div class="hub-footer">WASD move · Mouse aim · Click / Space attack · 1-4 actions · Q/E potions · Shift sprint · Tab inventory · C character · Esc pause
+      <button id="btn-reset">⟲ Reset game (wipe everything)</button></div>
+  </div>
+
+  <!-- ==================== GAME ==================== -->
+  <div id="game" class="screen hidden">
+    <canvas id="canvas" width="960" height="640"></canvas>
+
+    <!-- HUD -->
+    <div id="hud">
+      <div id="hud-left">
+        <div id="portrait">
+          <canvas id="portrait-cv" width="52" height="52"></canvas>
+          <div id="portrait-info">
+            <div id="portrait-name">—</div>
+            <div id="portrait-level">Lv 1</div>
+          </div>
+        </div>
+        <div class="bar hp"><div id="bar-hp"></div><span id="txt-hp"></span></div>
+        <div class="bar mana"><div id="bar-mana"></div><span id="txt-mana"></span></div>
+        <div class="bar end"><div id="bar-end"></div><span id="txt-end"></span></div>
+        <div class="bar xp"><div id="bar-xp"></div><span id="txt-xp"></span></div>
+        <div id="hud-buffs"></div>
+      </div>
+      <div id="hud-top">
+        <span id="hud-room"></span>
+        <span id="hud-gold"></span>
+        <span id="hud-potions"></span>
+      </div>
+      <div id="net-status" class="hidden"></div>
+      <canvas id="minimap" width="190" height="190"></canvas>
+      <div id="hud-actions"></div>
+      <div id="hud-hint">WASD move · Mouse aim · Click/Space attack · 1-4 actions · Q/E potions · Shift sprint · Tab inventory · C character · Esc pause</div>
+    </div>
+
+    <!-- Inventory panel -->
+    <div id="inventory" class="hidden">
+      <h3>Equipment</h3>
+      <div id="equip-slots"></div>
+      <h3>Actions</h3>
+      <div id="action-list"></div>
+      <h3>Backpack</h3>
+      <div id="backpack"></div>
+      <div id="inv-hint">Click item: equip · Shift-click: sell · Click scroll: learn (first free slot, else last) · Click action ×: forget it · Q: heal potion · E: mana potion · TAB: close</div>
+    </div>
+
+    <!-- Enemy inspector -->
+    <div id="inspect" class="hidden"></div>
+
+    <!-- Pause -->
+    <div id="pause" class="hidden">
+      <h2>PAUSED</h2>
+      <button id="btn-resume">Resume</button>
+      <button id="btn-abandon">Abandon run (the dungeon keeps the body)</button>
+    </div>
+
+    <!-- Big center messages -->
+    <div id="banner" class="hidden"></div>
+
+    <!-- Death / Victory -->
+    <div id="endscreen" class="hidden"></div>
+  </div>
+</div>
+<script src="js/core.js"></script>
+<script src="js/data.js"></script>
+<script src="js/dungeon.js"></script>
+<script src="js/combat.js"></script>
+<script src="js/net.js"></script>
+<script src="js/ui.js"></script>
+<script src="js/game.js"></script>
+</body>
+</html>

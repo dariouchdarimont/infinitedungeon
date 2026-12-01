@@ -1,0 +1,1291 @@
+/* ============================================================
+   DATA — rarities, spells, bodies (54), mobs, items, souls
+   ============================================================ */
+'use strict';
+
+/* ------------------- Rarities ------------------- */
+const RARITIES = [
+  { name:'lame',           color:'#6b6b6b', mult:0.55, weight:24 },
+  { name:'Ok',             color:'#8f8f6b', mult:0.75, weight:22 },
+  { name:'nearly good',    color:'#5fa860', mult:0.95, weight:17 },
+  { name:'not bad',        color:'#4fa0b8', mult:1.15, weight:12 },
+  { name:'cool',           color:'#4a72d8', mult:1.4,  weight:8.5 },
+  { name:'amazing',        color:'#9a4ad8', mult:1.7,  weight:5 },
+  { name:'crazy',          color:'#d84ab8', mult:2.1,  weight:3 },
+  { name:'MOTHERFUCKER',   color:'#e8781e', mult:2.6,  weight:1.8 },
+  { name:'GODLY!!',        color:'#ffd700', mult:3.4,  weight:1  },
+];
+const rollRarity = (bias=0) => R.weighted(RARITIES.map((r,i)=>[i, r.weight * (bias>0 ? 1+bias*i*0.35 : 1)]));
+/* rarity odds (bias 0) in percent — shown in the gacha tab */
+const RARITY_ODDS = (()=>{ const tot = RARITIES.reduce((s,r)=>s+r.weight,0); return RARITIES.map(r=>Math.round(r.weight/tot*1000)/10); })();
+
+/* enemy rarity: deeper rooms, luck and uncovered rooms tilt the roll; rare mobs hit harder and loot better */
+function rollMobRarity(depth, luck, rooms){
+  // tuned DOWN: rare bloodlines should be genuinely uncommon — depth, luck and
+  // exploration still push the roll, but at a much gentler slope than before
+  const d = Math.max(0, depth||0);
+  let rar = rollRarity(0.05 + d*0.028 + (luck||0)*0.05 + (rooms||0)*0.007);
+  // rare gate: every bloodline 'cool' or better must pass an extra roll, so truly
+  // rare enemies stay rare (elite spawns re-floor their rarity afterwards, and
+  // deeper floors pass the gate a bit more easily)
+  while (rar >= 4 && !R.chance(0.35 + Math.min(0.2, d*0.02))) rar--;
+  return rar;
+}
+
+/* ------------------- Spells -------------------
+   kind: melee | projectile | nova | cloud | heal | buff | dash | blink | summon | drain
+   scale: force | intelligence                                  */
+const SPELLS = {};
+function S(def){ SPELLS[def.id] = def; }
+
+S({ id:'slash',       name:'Slash',        kind:'melee', cd:0.55, cost:{endurance:4},  dmg:8,  scale:'force',         arc:1.9, reach:74, color:'#e8e3d0' });
+S({ id:'cleave',      name:'Cleave',       kind:'melee', cd:0.9,  cost:{endurance:9},  dmg:16, scale:'force',         arc:3.1, reach:86, color:'#ff9c4a' });
+S({ id:'stab',        name:'Stab',         kind:'melee', cd:0.3,  cost:{endurance:3},  dmg:6,  scale:'force',         arc:1.1, reach:66, color:'#cfd8e8', critBonus:15 });
+S({ id:'whirlwind',   name:'Whirlwind',    kind:'melee', cd:1.2,  cost:{endurance:14}, dmg:20, scale:'force',         arc:6.4, reach:96, color:'#9adcff' });
+S({ id:'shieldbash',  name:'Shield Bash',  kind:'melee', cd:1.4,  cost:{endurance:10}, dmg:10, scale:'force',         arc:1.5, reach:70, color:'#8fb0c8', stun:0.9 });
+S({ id:'execution',   name:'Execution',    kind:'melee', cd:2.2,  cost:{endurance:16}, dmg:34, scale:'force',         arc:1.3, reach:80, color:'#ff3355', execBonus:1 });
+S({ id:'bladestorm',  name:'Blade Storm',  kind:'cloud', cd:3.5,  cost:{mana:22},      dmg:12, scale:'force',         radius:110, ticks:6, duration:2.2, color:'#9adcff' });
+S({ id:'charge',      name:'Charge',       kind:'dash',  cd:2.0,  cost:{endurance:12}, dmg:14, scale:'force',         color:'#ff9c4a', dashDist:260 });
+
+S({ id:'fireball',    name:'Fireball',     kind:'projectile', cd:0.7, cost:{mana:9},  dmg:14, scale:'intelligence', speed:340, size:9, color:'#ff7031', burn:3 });
+S({ id:'iceshard',    name:'Ice Shard',    kind:'projectile', cd:0.6, cost:{mana:8},  dmg:10, scale:'intelligence', speed:380, size:7, color:'#7ad8ff', chill:1.4 });
+S({ id:'poisonbolt',  name:'Poison Bolt',  kind:'projectile', cd:0.8, cost:{mana:10}, dmg:7,  scale:'intelligence', speed:300, size:8, color:'#7fc832', dot:5, dotDur:4 });
+S({ id:'shadowbolt',  name:'Shadow Bolt',  kind:'projectile', cd:0.75,cost:{mana:11}, dmg:13, scale:'intelligence', speed:360, size:9, color:'#a05ad8' });
+S({ id:'voidlance',   name:'Void Lance',   kind:'projectile', cd:1.6, cost:{mana:20}, dmg:30, scale:'intelligence', speed:520, size:12, pierce:3, trail:true, rar:5, color:'#d84aff' });
+S({ id:'lightning',   name:'Lightning',    kind:'projectile', cd:0.9, cost:{mana:13}, dmg:17, scale:'intelligence', speed:700, size:6, color:'#ffe95a', pierce:2 });
+S({ id:'arcanemissile',name:'Arcane Missiles',kind:'projectile',cd:1.1,cost:{mana:14}, dmg:7, scale:'intelligence', speed:400, size:6, color:'#c878ff', count:3, spread:0.35 });
+S({ id:'rockthrow',   name:'Rock Throw',   kind:'projectile', cd:1.0, cost:{mana:9},  dmg:16, scale:'force',        speed:320, size:11, color:'#a08a68', stun:0.5 });
+S({ id:'bullet',      name:'Quick Shot',   kind:'projectile', cd:0.35,cost:{mana:3},  dmg:7,  scale:'force',        speed:520, size:5, color:'#ffe9b0' });
+S({ id:'powerbolt',   name:'Power Bolt',   kind:'projectile', cd:0.8, cost:{mana:10}, dmg:13, scale:'intelligence', speed:380, size:9, color:'#ffd75a' });
+S({ id:'venomspit',   name:'Venom Spit',   kind:'projectile', cd:0.7, cost:{mana:8},  dmg:6,  scale:'intelligence', speed:330, size:8, color:'#8fd832', dot:7, dotDur:3 });
+S({ id:'holybolt',    name:'Holy Bolt',    kind:'projectile', cd:0.6, cost:{mana:8},  dmg:11, scale:'intelligence', speed:420, size:8, color:'#fff2b0' });
+S({ id:'meteor',      name:'Meteor',       kind:'cloud', cd:5,    cost:{mana:34},      dmg:45, scale:'intelligence', radius:130, ticks:1, duration:0.7, delay:0.8, boom:8, trail:true, rar:6, color:'#ff5020' });
+S({ id:'arrowrain',   name:'Arrow Rain',   kind:'cloud', cd:3,    cost:{mana:20},      dmg:9,  scale:'force',        radius:100, ticks:5, duration:1.8, color:'#d8c88f' });
+S({ id:'plaguecloud', name:'Plague Cloud', kind:'cloud', cd:4,    cost:{mana:24},      dmg:6,  scale:'intelligence', radius:120, ticks:8, duration:3.2, color:'#7fc832', dot:4, dotDur:2 });
+
+S({ id:'frostnova',   name:'Frost Nova',   kind:'nova', cd:3.2, cost:{mana:22}, dmg:18, scale:'intelligence', radius:150, chill:2.2, color:'#7ad8ff' });
+S({ id:'firenova',    name:'Flame Ring',   kind:'nova', cd:3.6, cost:{mana:26}, dmg:26, scale:'intelligence', radius:160, burn:4, color:'#ff7031' });
+S({ id:'holyburst',   name:'Holy Burst',   kind:'nova', cd:3.0, cost:{mana:20}, dmg:20, scale:'intelligence', radius:150, color:'#fff2b0' });
+S({ id:'shockwave',   name:'Shockwave',    kind:'nova', cd:3.4, cost:{endurance:18}, dmg:24, scale:'force', radius:160, stun:0.7, color:'#c8b088' });
+S({ id:'wail',        name:'Dread Wail',   kind:'nova', cd:3.8, cost:{mana:22}, dmg:12, scale:'intelligence', radius:170, fear:2.5, color:'#a05ad8' });
+
+S({ id:'heal',        name:'Heal',         kind:'heal', cd:3.0, cost:{mana:16}, heal:330, scale:'intelligence', color:'#6fe86f' });
+S({ id:'greaterheal', name:'Greater Heal', kind:'heal', cd:5.0, cost:{mana:32}, heal:770, scale:'intelligence', color:'#6fe86f' });
+S({ id:'regen',       name:'Regeneration', kind:'heal', cd:6.0, cost:{mana:20}, heal:66,  scale:'intelligence', hot:8, hotDur:8, color:'#a8f0a8' });
+S({ id:'pray',        name:'Prayer',       kind:'heal', cd:4.5, cost:{mana:24}, heal:440, scale:'intelligence', color:'#fff2b0', buff:'blessing', buffDur:6 });
+S({ id:'lifedrain',   name:'Life Drain',   kind:'drain',cd:1.4, cost:{mana:12}, dmg:12, scale:'intelligence', speed:260, size:10, color:'#c03090', leech:0.8 });
+S({ id:'vampiretouch',name:'Vampiric Touch',kind:'melee',cd:1.0, cost:{mana:10}, dmg:16, scale:'intelligence', arc:1.6, reach:70, color:'#c03090', leech:0.6 });
+
+S({ id:'rage',        name:'Rage',         kind:'buff', cd:8, cost:{endurance:12}, buff:'rage',    dur:8, amount:0.45, color:'#ff5533' });
+S({ id:'blessing',    name:'Blessing',     kind:'buff', cd:8, cost:{mana:18},      buff:'blessing',dur:10, amount:0.4, color:'#ffe95a' });
+S({ id:'haste',       name:'Haste',        kind:'buff', cd:8, cost:{mana:16},      buff:'haste',   dur:6, amount:0.5,  color:'#7ad8ff' });
+S({ id:'stoneskin',   name:'Stoneskin',    kind:'buff', cd:9, cost:{mana:20},      buff:'stoneskin',dur:8, amount:0.5, color:'#c8b088' });
+S({ id:'warcry',      name:'War Cry',      kind:'buff', cd:9, cost:{endurance:14}, buff:'rage',    dur:6, amount:0.35, color:'#ff9c4a', novaStun:0.6, radius:170 });
+S({ id:'curse',       name:'Curse',        kind:'nova', cd:5, cost:{mana:18}, dmg:0, scale:'intelligence', radius:180, curse:5, color:'#a05ad8' });
+
+S({ id:'dash',        name:'Dash',         kind:'dash',  cd:1.2, cost:{endurance:8},  color:'#d8d2c4', dashDist:200 });
+S({ id:'shadowstep',  name:'Shadow Step',  kind:'dash',  cd:2.0, cost:{mana:12},      color:'#a05ad8', dashDist:260, invuln:0.5 });
+S({ id:'blink',       name:'Blink',        kind:'blink', cd:2.5, cost:{mana:14},      color:'#c878ff', blinkDist:280 });
+
+S({ id:'summon_skel', name:'Raise Skeleton', kind:'summon', cd:6, cost:{mana:26}, summon:'skel_minion', count:1, color:'#d8d2c4' });
+S({ id:'summon_wolf', name:'Spirit Wolf',    kind:'summon', cd:7, cost:{mana:28}, summon:'wolf_minion', count:1, color:'#8fa8c8' });
+S({ id:'summon_golem',name:'Stone Golem',    kind:'summon', cd:10,cost:{mana:40}, summon:'golem_minion',count:1, color:'#a08a68' });
+S({ id:'summon_imp',  name:'Call Imp',       kind:'summon', cd:6, cost:{mana:24}, summon:'imp_minion',  count:1, color:'#ff7031' });
+S({ id:'summon_bat',  name:'Swarm Bats',     kind:'summon', cd:7, cost:{mana:26}, summon:'bat_minion',  count:3, color:'#6b5a7a' });
+
+/* ------------------- New-generation spells -------------------
+   New kinds: strike (delayed AOE at cursor) · wall (a line that burns/blocks)
+   leap (jump + slam) · chain (bounces between mobs) · orbit (spinning blades)
+   mine (armed trap) · wave is a projectile with knock + pierce.
+   Higher rarity = more effect stats, and cost scales in the rarity pass below. */
+
+/* melee */
+S({ id:'riposte',      name:'Riposte',        kind:'melee', cd:0.8,  cost:{endurance:7},  dmg:12, scale:'force', arc:1.2, reach:72,  color:'#cfd8e8', critBonus:25 });
+S({ id:'crushingblow', name:'Crushing Blow',  kind:'melee', cd:1.8,  cost:{endurance:15}, dmg:22, scale:'force', arc:1.4, reach:76,  color:'#c8b088', stun:1.2, shake:3 });
+S({ id:'reap',         name:'Reap',           kind:'melee', cd:1.2,  cost:{endurance:12}, dmg:15, scale:'force', arc:2.4, reach:84,  color:'#c03090', leech:.35 });
+S({ id:'skewer',       name:'Skewer',         kind:'melee', cd:0.9,  cost:{endurance:8},  dmg:11, scale:'force', arc:0.5, reach:112, color:'#d8d2c4' });
+S({ id:'mooncleave',   name:'Moon Cleave',    kind:'melee', cd:1.1,  cost:{endurance:11}, dmg:14, scale:'force', arc:2.8, reach:90,  color:'#bfe8ff', burn:2.5 });
+S({ id:'frostedge',    name:'Frost Edge',     kind:'melee', cd:1.0,  cost:{endurance:10}, dmg:12, scale:'force', arc:1.8, reach:78,  color:'#7ad8ff', chill:1.8 });
+S({ id:'bloodboil',    name:'Blood Boil',     kind:'melee', cd:1.2,  cost:{mana:12},      dmg:18, scale:'intelligence', arc:1.5, reach:74, color:'#c03090', leech:.5 });
+
+/* strikes — delayed AOE at the cursor */
+S({ id:'skyfall',       name:'Skyfall Bolt',   kind:'strike', cd:2.2, cost:{mana:16}, dmg:34, scale:'intelligence', radius:80,  delay:.5,  stun:.4, rar:5, color:'#ffe95a' });
+S({ id:'icecomet',      name:'Ice Comet',      kind:'strike', cd:2.4, cost:{mana:18}, dmg:28, scale:'intelligence', radius:95,  delay:.7,  chill:2.5, color:'#7ad8ff' });
+S({ id:'holypillar',    name:'Holy Pillar',    kind:'strike', cd:2.6, cost:{mana:20}, dmg:30, scale:'intelligence', radius:100, delay:.8,  selfHeal:260, rar:5, color:'#fff2b0' });
+S({ id:'rockfall',      name:'Rockfall',       kind:'strike', cd:2.0, cost:{mana:14}, dmg:26, scale:'intelligence', radius:90,  delay:.6,  stun:.6, color:'#a08a68' });
+S({ id:'shadowrift',    name:'Shadow Rift',    kind:'strike', cd:2.8, cost:{mana:22}, dmg:24, scale:'intelligence', radius:110, delay:.7,  fear:2.5, color:'#a05ad8' });
+S({ id:'poisongeyser',  name:'Poison Geyser',  kind:'strike', cd:2.2, cost:{mana:16}, dmg:14, scale:'intelligence', radius:90,  delay:.6,  dot:9, dotDur:4, color:'#7fc832' });
+S({ id:'embercrash',    name:'Ember Crash',    kind:'strike', cd:1.8, cost:{mana:14}, dmg:24, scale:'intelligence', radius:85,  delay:.55, burn:4, color:'#ff7031' });
+S({ id:'voidimplosion', name:'Void Implosion', kind:'strike', cd:3.0, cost:{mana:26}, dmg:44, scale:'intelligence', radius:115, delay:.9,  rar:6, shake:5, color:'#d84aff' });
+S({ id:'stormcall',     name:'Storm Call',     kind:'strike', cd:3.2, cost:{mana:24}, dmg:20, scale:'intelligence', radius:80,  delay:.8,  count:3, stun:1, rar:5, color:'#9adcff' });
+
+/* walls */
+S({ id:'firewall',  name:'Wall of Fire',   kind:'wall', cd:5, cost:{mana:20}, dmg:10, scale:'intelligence', segs:7, wallDur:5, burn:3, color:'#ff7031' });
+S({ id:'stonewall', name:'Wall of Stone',  kind:'wall', cd:6, cost:{mana:16}, dmg:0,  scale:'force', segs:5, wallDur:7, block:true, rar:5, color:'#a08a68' });
+S({ id:'thornwall', name:'Wall of Thorns', kind:'wall', cd:5, cost:{mana:18}, dmg:8,  scale:'intelligence', segs:6, wallDur:5, dot:6, dotDur:3, color:'#5a8f3a' });
+S({ id:'frostwall', name:'Frost Wall',     kind:'wall', cd:5, cost:{mana:18}, dmg:8,  scale:'intelligence', segs:6, wallDur:5, chill:2, color:'#7ad8ff' });
+S({ id:'voidwall',  name:'Void Wall',      kind:'wall', cd:6, cost:{mana:24}, dmg:14, scale:'intelligence', segs:7, wallDur:5, rar:5, color:'#a05ad8' });
+S({ id:'lightwall', name:'Wall of Dawn',   kind:'wall', cd:6, cost:{mana:22}, dmg:12, scale:'intelligence', segs:7, wallDur:6, rar:5, color:'#ffe9b0' });
+
+/* leaps — a forward jump that slams down */
+S({ id:'swordjump',   name:'Sword Leap',    kind:'leap', cd:2.4, cost:{endurance:14}, dmg:26, scale:'force', radius:100, leapDist:260, shake:3, color:'#e8e3d0' });
+S({ id:'seismicleap', name:'Seismic Leap',  kind:'leap', cd:3.0, cost:{endurance:18}, dmg:32, scale:'force', radius:130, leapDist:240, stun:.8, shake:5, rar:5, color:'#c8b088' });
+S({ id:'shadowpounce',name:'Shadow Pounce', kind:'leap', cd:2.6, cost:{mana:16}, dmg:22, scale:'intelligence', radius:100, leapDist:280, fear:2, color:'#a05ad8' });
+S({ id:'cometdive',   name:'Comet Dive',    kind:'leap', cd:3.2, cost:{mana:20}, dmg:30, scale:'intelligence', radius:120, leapDist:300, burn:4, shake:4, rar:5, color:'#ff5020' });
+
+/* waves — short-range piercing knockback projectiles */
+S({ id:'flamewave', name:'Flame Wave', kind:'projectile', cd:2.2, cost:{mana:16}, dmg:18, scale:'intelligence', speed:300, size:26, pierce:99, projLife:.55, knock:40, burn:3, color:'#ff7031' });
+S({ id:'tidalwave', name:'Tidal Wave', kind:'projectile', cd:2.4, cost:{mana:18}, dmg:16, scale:'intelligence', speed:280, size:30, pierce:99, projLife:.6,  knock:70, chill:2.5, color:'#4a8fd8' });
+S({ id:'sandwave',  name:'Sand Wave',  kind:'projectile', cd:2.0, cost:{endurance:12}, dmg:14, scale:'force', speed:320, size:24, pierce:99, projLife:.5, knock:30, stun:.5, color:'#c8b088' });
+S({ id:'sonicwave', name:'Sonic Wave', kind:'projectile', cd:1.8, cost:{endurance:10}, dmg:16, scale:'force', speed:380, size:22, pierce:99, projLife:.45, knock:45, color:'#d8d2c4' });
+S({ id:'soulwave',  name:'Soul Wave',  kind:'projectile', cd:2.6, cost:{mana:20}, dmg:20, scale:'intelligence', speed:260, size:28, pierce:99, projLife:.6, knock:50, fear:1.5, rar:5, color:'#a05ad8' });
+
+/* chains — bounces from mob to mob */
+S({ id:'chainlightning', name:'Chain Lightning', kind:'chain', cd:2.0, cost:{mana:15}, dmg:22, scale:'intelligence', jumps:4, rar:4, color:'#ffe95a' });
+S({ id:'chainfrost',     name:'Chain Frost',     kind:'chain', cd:2.2, cost:{mana:16}, dmg:14, scale:'intelligence', jumps:4, chill:2, color:'#7ad8ff' });
+S({ id:'chaincurse',     name:'Chain Curse',     kind:'chain', cd:2.8, cost:{mana:18}, dmg:6,  scale:'intelligence', jumps:5, curse:4, color:'#a05ad8' });
+S({ id:'chainvenom',     name:'Chain Venom',     kind:'chain', cd:2.2, cost:{mana:15}, dmg:10, scale:'intelligence', jumps:4, dot:8, dotDur:3, color:'#7fc832' });
+
+/* orbits — blades spinning around you */
+S({ id:'bladeorbit',  name:'Blade Orbit',  kind:'orbit', cd:6, cost:{endurance:16}, dmg:12, scale:'force',         count:3, radius:74, duration:6, color:'#9adcff' });
+S({ id:'frostorbit',  name:'Frost Orbit',  kind:'orbit', cd:6, cost:{mana:18},      dmg:9,  scale:'intelligence', count:4, radius:80, duration:6, chill:1.5, color:'#7ad8ff' });
+S({ id:'fireorbit',   name:'Fire Orbit',   kind:'orbit', cd:7, cost:{mana:20},      dmg:11, scale:'intelligence', count:4, radius:78, duration:6, burn:2, rar:5, color:'#ff7031' });
+S({ id:'spiritorbit', name:'Spirit Orbit', kind:'orbit', cd:7, cost:{mana:22},      dmg:13, scale:'intelligence', count:5, radius:86, duration:7, rar:5, color:'#c878ff' });
+
+/* mines — armed traps at the cursor */
+S({ id:'firemine',   name:'Fire Mine',   kind:'mine', cd:3,   cost:{mana:12},     dmg:30, scale:'intelligence', radius:100, burn:4, color:'#ff7031' });
+S({ id:'frostmine',  name:'Frost Mine',  kind:'mine', cd:3,   cost:{mana:12},     dmg:22, scale:'intelligence', radius:100, chill:3, color:'#7ad8ff' });
+S({ id:'shockmine',  name:'Shock Mine',  kind:'mine', cd:3.4, cost:{endurance:14},dmg:26, scale:'force',        radius:110, stun:1, color:'#ffe95a' });
+S({ id:'plaguemine', name:'Plague Mine', kind:'mine', cd:3,   cost:{mana:14},     dmg:14, scale:'intelligence', radius:110, dot:10, dotDur:4, color:'#7fc832' });
+
+/* summons — they have HP and a lifetime, and follow you room to room */
+S({ id:'summon_archer',  name:'Raise Archers',   kind:'summon', cd:7,  cost:{mana:24}, summon:'skel_archer', count:1, color:'#d8c8a8' });
+S({ id:'summon_wisp',    name:'Call Marsh Wisps',kind:'summon', cd:8,  cost:{mana:26}, summon:'fen_wisp',    count:2, color:'#7ad8a0' });
+S({ id:'summon_brute',   name:'Raise Brute',     kind:'summon', cd:10, cost:{mana:36}, summon:'grave_brute', count:1, rar:5, color:'#8a7a9a' });
+S({ id:'summon_voidling',name:'Summon Voidlings',kind:'summon', cd:8,  cost:{mana:28}, summon:'void_bat',    count:3, rar:5, color:'#6b4a9a' });
+
+/* buffs (reuse the four buff engines with new identities) */
+S({ id:'berserk',   name:'Berserk',    kind:'buff', cd:10, cost:{endurance:16}, buff:'rage',    dur:6,  amount:.6,  color:'#ff2233' });
+S({ id:'swiftness', name:'Swiftness',  kind:'buff', cd:9,  cost:{mana:14},      buff:'haste',   dur:8,  amount:.45, color:'#7ad8ff' });
+S({ id:'aegis',     name:'Aegis',      kind:'buff', cd:10, cost:{mana:20},      buff:'blessing',dur:10, amount:.5,  color:'#ffe95a' });
+
+/* novas */
+S({ id:'blizzard',    name:'Blizzard',    kind:'nova', cd:4,   cost:{mana:26}, dmg:16, scale:'intelligence', radius:180, chill:3, color:'#bfe8ff' });
+S({ id:'emberstorm',  name:'Ember Storm', kind:'nova', cd:4,   cost:{mana:26}, dmg:22, scale:'intelligence', radius:170, burn:4, color:'#ff7031' });
+S({ id:'thunderclap', name:'Thunder Clap',kind:'nova', cd:3.8, cost:{endurance:20}, dmg:20, scale:'force', radius:170, stun:1.1, shake:3, color:'#ffe95a' });
+S({ id:'voidnova',    name:'Void Nova',   kind:'nova', cd:4.4, cost:{mana:30}, dmg:34, scale:'intelligence', radius:175, rar:5, color:'#d84aff' });
+S({ id:'hallow',      name:'Hallow',      kind:'nova', cd:4,   cost:{mana:22}, dmg:14, scale:'intelligence', radius:160, selfHeal:300, color:'#fff2b0' });
+
+/* projectiles */
+S({ id:'frostlance', name:'Frost Lance',  kind:'projectile', cd:1.4, cost:{mana:14}, dmg:20, scale:'intelligence', speed:420, size:10, chill:2.5, color:'#7ad8ff' });
+S({ id:'magmaball',  name:'Magma Ball',   kind:'projectile', cd:1.6, cost:{mana:15}, dmg:22, scale:'intelligence', speed:300, size:13, burn:4, color:'#ff5020' });
+S({ id:'stormarrow', name:'Storm Arrow',  kind:'projectile', cd:0.8, cost:{mana:9},  dmg:12, scale:'intelligence', speed:560, size:6,  pierce:2, color:'#ffe95a' });
+S({ id:'skullshot',  name:'Skull Shot',   kind:'projectile', cd:1.5, cost:{mana:13}, dmg:16, scale:'intelligence', speed:340, size:10, fear:2, color:'#a8b0d8' });
+S({ id:'sunlance',   name:'Sun Lance',    kind:'projectile', cd:1.8, cost:{mana:18}, dmg:30, scale:'intelligence', speed:480, size:11, rar:5, trail:true, color:'#fff2b0' });
+S({ id:'shrapnel',   name:'Shrapnel',     kind:'projectile', cd:1.2, cost:{mana:12}, dmg:8,  scale:'force', speed:440, size:5,  count:5, spread:.5, color:'#c8c0b0' });
+S({ id:'darkorb',    name:'Dark Orb',     kind:'projectile', cd:1.9, cost:{mana:16}, dmg:14, scale:'intelligence', speed:220, size:15, dot:7, dotDur:4, color:'#5a3a8a' });
+S({ id:'deadeye',    name:'Deadeye Shot', kind:'projectile', cd:2.4, cost:{mana:12}, dmg:30, scale:'force', speed:640, size:7,  critBonus:30, rar:5, color:'#ffd75a' });
+
+/* heals */
+S({ id:'mending',     name:'Mending',      kind:'heal', cd:1.6, cost:{mana:10}, heal:180, scale:'intelligence', color:'#6fe86f' });
+S({ id:'regenfield',  name:'Regen Field',  kind:'cloud', cd:8, cost:{mana:26}, heal:70, scale:'intelligence', radius:110, ticks:6, duration:3, healCloud:true, rar:5, color:'#a8f0a8' });
+S({ id:'sanctuary',   name:'Sanctuary',    kind:'heal', cd:7,  cost:{mana:24}, heal:350, scale:'intelligence', buff:'blessing', buffDur:6, color:'#fff2b0' });
+
+/* dashes & blinks */
+S({ id:'flamestride', name:'Flame Stride', kind:'dash', cd:2.2, cost:{endurance:10}, dmg:18, scale:'force', dashDist:240, burn:3, color:'#ff7031' });
+S({ id:'phasedash',   name:'Phase Dash',   kind:'dash', cd:2.4, cost:{mana:12}, dashDist:250, invuln:.8, color:'#c8e8ff' });
+S({ id:'riftblink',   name:'Rift Blink',   kind:'blink', cd:3,  cost:{mana:16}, blinkDist:340, rar:5, color:'#d84aff' });
+
+/* drains */
+S({ id:'soulrip',     name:'Soul Rip',     kind:'drain', cd:1.6, cost:{mana:14}, dmg:18, scale:'intelligence', speed:280, size:11, leech:.9, color:'#c03090' });
+
+/* ------------------- Spell descriptions (shown in every tooltip) -------------------
+   One short line per spell. Only used when the def itself has no desc. */
+const SPELL_DESC = {
+  /* melee */
+  slash:'A quick sword arc in front of you.',
+  cleave:'A wide, heavy swing that hits everything around.',
+  stab:'A fast, precise thrust. Crits more often.',
+  whirlwind:'Spin, blades out — hits all around you.',
+  shieldbash:'Slam with your shield, stunning the target.',
+  execution:'A brutal blow that hits far harder on wounded enemies.',
+  riposte:'A swift counter-cut with a high crit chance.',
+  crushingblow:'An armor-cracking smash that staggers.',
+  reap:'A scything cut that drinks a share of the damage as health.',
+  skewer:'A long, narrow thrust reaching far in front.',
+  mooncleave:'A cold crescent slash that sets enemies burning.',
+  frostedge:'A chilled blade arc that slows whoever it touches.',
+  bloodboil:'A burning magic strike that leeches life.',
+  vampiretouch:'A grasping melee touch that drains the target\'s life.',
+  /* clouds */
+  bladestorm:'Blades rain around you, cutting everything inside for a few seconds.',
+  meteor:'Calls a meteor after a short delay — one huge impact that shakes the screen.',
+  arrowrain:'Arrows pepper an area, striking several times.',
+  plaguecloud:'A poisonous haze lingers, poisoning everything inside.',
+  /* dashes & blinks */
+  charge:'Rush forward, trampling enemies in your path.',
+  dash:'A quick burst of speed forward.',
+  shadowstep:'Melt through the shadows, briefly untouchable.',
+  flamestride:'Dash wreathed in fire, burning everything you pass.',
+  phasedash:'Shift out of phase — you cannot be hurt while dashing.',
+  riftblink:'Tear a rift and reappear a long distance ahead.',
+  blink:'Teleport a short distance toward the cursor.',
+  /* projectiles */
+  fireball:'A burning bolt that sets enemies on fire.',
+  iceshard:'A razor of ice that chills the target.',
+  poisonbolt:'Injects a venom that keeps eating at the target.',
+  shadowbolt:'A bolt of condensed darkness.',
+  voidlance:'A piercing spear of void that passes through ranks of enemies.',
+  lightning:'A lightning-fast jolt that pierces the line.',
+  arcanemissile:'Three arcane darts fan out toward the cursor.',
+  rockthrow:'Hurls a heavy rock, knocking the target senseless.',
+  bullet:'A cheap, very quick shot.',
+  powerbolt:'A dense bolt of raw power.',
+  venomspit:'Spits toxic bile that poisons badly.',
+  holybolt:'A searing dart of holy light.',
+  frostlance:'A heavy ice lance that chills deeply.',
+  magmaball:'A slow blob of magma that burns fiercely.',
+  stormarrow:'An electrified arrow that pierces two enemies.',
+  skullshot:'A screaming skull that terrifies the target.',
+  sunlance:'A lance of dawnlight, fast and punishing.',
+  shrapnel:'A burst of five fragments scattering forward.',
+  darkorb:'A creeping orb of decay that poisons on contact.',
+  deadeye:'A aimed shot with a huge crit bonus.',
+  flamewave:'A wall of fire rolling forward, shoving and burning.',
+  tidalwave:'A surge of water that pushes enemies back, chilled.',
+  sandwave:'A grinding wave of grit that knocks and staggers.',
+  sonicwave:'A pressure wave that hurls enemies away.',
+  soulwave:'A wave of screaming souls that frightens everything it touches.',
+  /* novas */
+  frostnova:'An icy blast freezing all nearby enemies.',
+  firenova:'A ring of flame erupts around you, igniting everything.',
+  holyburst:'A burst of radiance sears the area around you.',
+  shockwave:'Slam the ground — a shock stuns everything near.',
+  wail:'A dreadful howl that sends enemies fleeing.',
+  curse:'Curses all nearby enemies: they deal far less damage.',
+  blizzard:'A freezing storm chills everything in a wide ring.',
+  emberstorm:'A storm of embers ignites the area around you.',
+  thunderclap:'A thunderclap stuns all enemies around you.',
+  voidnova:'A devastating implosion of void energy.',
+  hallow:'Consecrated ground — the blast heals you as it burns them.',
+  /* heals */
+  heal:'Mends your wounds on the spot.',
+  greaterheal:'A powerful burst of restoration.',
+  regen:'A blessing that keeps healing you for several seconds.',
+  pray:'Pray — a large heal wrapped in a blessing.',
+  mending:'A small, quick patch-up.',
+  regenfield:'A field of light that regenerates you while you stand in it.',
+  sanctuary:'A strong heal and a blessing of protection.',
+  /* drains */
+  lifedrain:'A tether that siphons the target\'s life into yours.',
+  soulrip:'Rip the soul out of a target — most of the damage comes back as health.',
+  /* buffs */
+  rage:'Fury floods you: +45% Force for a while.',
+  blessing:'A protective ward: +40% Armor and Magic Armor.',
+  haste:'The air carries you: +50% movement speed.',
+  stoneskin:'Your skin hardens: +50% Armor.',
+  warcry:'A rallying cry that stuns foes and hardens your body.',
+  berserk:'Total slaughter mode: +60% Force for a short, dangerous while.',
+  swiftness:'A lasting tailwind: +45% movement speed for 8s.',
+  aegis:'A grand ward: +50% Armor and Magic Armor for 10s.',
+  /* summons */
+  summon_skel:'Raises a skeleton that fights beside you.',
+  summon_wolf:'A spirit wolf hunts at your side.',
+  summon_golem:'A stone golem tanks and smashes for you.',
+  summon_imp:'A little imp that flings fire.',
+  summon_bat:'A swarm of bats harries your enemies.',
+  summon_archer:'A skeletal archer picks off foes from afar.',
+  summon_wisp:'Marsh wisps spit at whatever comes close.',
+  summon_brute:'A grave brute — a massive undead bodyguard.',
+  summon_voidling:'Void bats that swarm and bite.',
+  /* strikes */
+  skyfall:'A bolt of heaven crashes on the spot after a delay.',
+  icecomet:'A comet of ice lands after a delay, chilling hard.',
+  holypillar:'A pillar of light descends — the blast heals you.',
+  rockfall:'A chunk of ceiling drops on the marked spot.',
+  shadowrift:'The shadow splits open, terrifying what stands there.',
+  poisongeyser:'A geyser of venom erupts, leaving a strong poison.',
+  embercrash:'Embers crash down and set the area burning.',
+  voidimplosion:'A void pocket collapses — massive damage after a delay.',
+  stormcall:'Three lightning bolts strike in succession.',
+  /* walls */
+  firewall:'A wall of fire that burns everything trying to pass.',
+  stonewall:'Raises a solid wall that enemies cannot cross.',
+  thornwall:'A hedge of thorns that poisons whoever pushes through.',
+  frostwall:'A frozen barrier that chills anyone near it.',
+  voidwall:'A curtain of void that sears the touch.',
+  lightwall:'A wall of dawnlight that scorching-photos everything passing.',
+  /* leaps */
+  swordjump:'Leap forward and land blade-first.',
+  seismicleap:'A massive leap that stuns everything on landing.',
+  shadowpounce:'Pounce from the shadows, spreading fear on landing.',
+  cometdive:'Dive like a comet — the impact sets everything burning.',
+  /* chains */
+  chainlightning:'Lightning arcs between up to four enemies.',
+  chainfrost:'Cold jumps from foe to foe, chilling each one.',
+  chaincurse:'A curse that leaps between five enemies.',
+  chainvenom:'Venom that hops from body to body.',
+  /* orbits */
+  bladeorbit:'Blades circle you for 6 seconds, cutting what comes close.',
+  frostorbit:'Ice shards orbit you, chilling whatever they touch.',
+  fireorbit:'Flames circle you, igniting everything near.',
+  spiritorbit:'Spirits wheel around you, striking again and again.',
+  /* mines */
+  firemine:'Plants a mine that erupts in fire when an enemy nears.',
+  frostmine:'Plants a mine that freezes in a burst of cold.',
+  shockmine:'Plants a mine that detonates with a stunning shock.',
+  plaguemine:'Plants a mine that bursts into a poisoned cloud.',
+};
+for (const id in SPELLS){ const d = SPELLS[id]; if (!d.desc && SPELL_DESC[id]) d.desc = SPELL_DESC[id]; }
+
+/* ------------------- Spell rarity pass (applied once to all spells) -------------------
+   A spell's rarity is intrinsic: the more effect stats it has (burn, stun, pierce,
+   summons, big raw power...), the rarer it is. Rarer spells also cost more.
+   Scrolls inherit their spell's rarity, so rarity shows everywhere a spell does. */
+const SPELL_EFFECT_KEYS = ['burn','chill','stun','fear','curse','dot','hot','pierce','count','leech','buff','summon','invuln','execBonus','critBonus','novaStun','blinkDist','radius','duration','jumps','knock','wallDur','segs','selfHeal','healCloud','block','trail'];
+for (const id in SPELLS){
+  const d = SPELLS[id];
+  if (d.rar === undefined){
+    let score = 0;
+    for (const k of SPELL_EFFECT_KEYS) if (d[k]) score++;
+    if (d.buff) score++;   // buffs carry amount + duration
+    if (d.dmg >= 30 || (d.heal||0) >= 700) score += 2;      // raw power counts too
+    else if (d.dmg >= 18 || (d.heal||0) >= 400) score += 1;
+    d.rar = clamp(score, 0, RARITIES.length-1);
+  }
+  const costMult = 1 + d.rar * 0.05;
+  if (d.cost.mana) d.cost.mana = Math.round(d.cost.mana * costMult);
+  if (d.cost.endurance) d.cost.endurance = Math.round(d.cost.endurance * costMult);
+}
+
+/* ------------------- Elements -------------------
+   Eight elements: water, fire, air, earth, life, death, void, time.
+   ONLY lame spells are elementless (usable by every body). Every other spell
+   carries one or more elements, and a body can only wield spells whose
+   elements are all among its own. Elements also bend the spell's behaviour:
+   water chills, fire burns, air knocks back, earth staggers, life mends the
+   caster, death steals life, void ignores armor (true damage + executes),
+   time paralyses and briefly makes the caster untouchable. */
+const ELEMENTS = ['water','fire','air','earth','life','death','void','time'];
+const ELEMENT_INFO = {
+  water:{ name:'Water', icon:'💧', color:'#4a8fd8', desc:'Water: chills enemies, slowing them down.' },
+  fire: { name:'Fire',  icon:'🔥', color:'#ff7031', desc:'Fire: sets enemies ablaze.' },
+  air:  { name:'Air',   icon:'🌬️', color:'#9adcf0', desc:'Air: hurls enemies backwards.' },
+  earth:{ name:'Earth', icon:'🪨', color:'#a08a68', desc:'Earth: staggers enemies with crushing weight.' },
+  life: { name:'Life',  icon:'🌿', color:'#7fd48a', desc:'Life: mends you as you strike.' },
+  death:{ name:'Death', icon:'💀', color:'#9a5ad8', desc:'Death: steals life from your victims.' },
+  void: { name:'Void',  icon:'🕳️', color:'#d84aff', desc:'Void: a share of the damage is true — it ignores armor. Wounds low-health enemies deeply.' },
+  time: { name:'Time',  icon:'⏳', color:'#ffe95a', desc:'Time: paralyses enemies for a heartbeat; casting makes you briefly untouchable.' },
+};
+const ELEMENT_COMBO = {
+  'air+fire':  { name:'Storm',        color:'#ffe95a' },
+  'earth+water':{ name:'Overgrowth',  color:'#6fae3a' },
+  'earth+fire':{ name:'Magma',        color:'#ff5020' },
+  'air+water': { name:'Tempest',      color:'#9adcf0' },
+  'death+life':{ name:'Equilibrium',  color:'#c86bc8' },
+  'time+void': { name:'Collapsed Moment', color:'#b090ff' },
+  'death+fire':{ name:'Hellfire',     color:'#ff3366' },
+  'life+water':{ name:'Springbloom',  color:'#58c8a0' },
+  'air+earth': { name:'Duststorm',    color:'#c8b088' },
+  'death+void':{ name:'Necrovoid',    color:'#8a4ad8' },
+};
+/* elementless lame spells: pure technique and raw energy — usable by all */
+const SPELL_ELEMENTS = {
+  slash:[], cleave:[], stab:[], whirlwind:[], shieldbash:[], execution:[], charge:[],
+  bullet:[], arcanemissile:[], powerbolt:[], arrowrain:[], rage:[], warcry:[], dash:[],
+  riposte:[], skewer:[], swordjump:[], bladeorbit:[], berserk:[], bladestorm:[],
+  voidlance:['void'], sunlance:['life','fire'],
+  fireball:['fire'], iceshard:['water'], poisonbolt:['death'], shadowbolt:['void'],
+  lightning:['air','fire'], rockthrow:['earth'], venomspit:['death'], holybolt:['life'],
+  meteor:['fire','earth'], plaguecloud:['death'], frostnova:['water'], firenova:['fire'],
+  holyburst:['life'], shockwave:['air','earth'], wail:['air'], heal:['life'],
+  greaterheal:['life'], regen:['life'], pray:['life'], lifedrain:['death'],
+  vampiretouch:['death'], blessing:['life'], haste:['time'], stoneskin:['earth'],
+  curse:['death'], shadowstep:['void'], blink:['void'],
+  summon_skel:['death'], summon_wolf:['life'], summon_golem:['earth'], summon_imp:['fire'],
+  summon_bat:['death'], crushingblow:['earth'], reap:['death'], mooncleave:['void'],
+  frostedge:['water'], bloodboil:['death','fire'], skyfall:['air','earth'],
+  icecomet:['water','air'], holypillar:['life','fire'], rockfall:['earth'],
+  shadowrift:['void'], poisongeyser:['death','water'], embercrash:['fire','earth'],
+  voidimplosion:['void'], stormcall:['air','water'], firewall:['fire'], stonewall:['earth'],
+  thornwall:['life'], frostwall:['water'], voidwall:['void'], lightwall:['life','fire'],
+  seismicleap:['earth'], shadowpounce:['void'], cometdive:['water','earth'],
+  flamewave:['fire'], tidalwave:['water'], sandwave:['earth','air'], sonicwave:['air'],
+  soulwave:['death'], chainlightning:['air','fire'], chainfrost:['water'],
+  chaincurse:['death'], chainvenom:['death'], frostorbit:['water'], fireorbit:['fire'],
+  spiritorbit:['death'], firemine:['fire'], frostmine:['water'], shockmine:['air','earth'],
+  plaguemine:['death'], summon_archer:['death'], summon_wisp:['water','life'],
+  summon_brute:['death'], summon_voidling:['void'], swiftness:['air'], aegis:['earth'],
+  blizzard:['water','air'], emberstorm:['fire','air'], thunderclap:['air','fire'],
+  voidnova:['void'], hallow:['life'], frostlance:['water'], magmaball:['fire','earth'],
+  stormarrow:['air','water'], skullshot:['death'], shrapnel:['earth'], darkorb:['void'],
+  deadeye:['air'], mending:['life'], regenfield:['life'], sanctuary:['life'],
+  flamestride:['fire'], phasedash:['time'], riftblink:['void','time'], soulrip:['death'],
+};
+function elementComboOf(els){
+  if (!els || els.length < 2) return null;
+  const key = [...els].sort().join('+');
+  return ELEMENT_COMBO[key] || null;
+}
+/* element pass: assign elements, promote elemental lame spells to Ok, and
+   retune the cheap tiers — low-rarity spells cost little (3-15) but crawl on
+   a long cooldown. */
+for (const id in SPELLS){
+  const d = SPELLS[id];
+  d.elements = SPELL_ELEMENTS[id] || [];
+  if (d.elements.length === 0) d.rar = 0;          // elementless ⇒ lame (mundane technique)
+  else if ((d.rar||0) === 0) d.rar = 1;            // elemental spells are never lame
+  if ((d.rar||0) <= 1){
+    if (d.cost.mana) d.cost.mana = Math.round(clamp(d.cost.mana, 3, 15));
+    if (d.cost.endurance) d.cost.endurance = Math.round(clamp(d.cost.endurance, 3, 15));
+    d.cd = Math.round(d.cd * (d.rar === 0 ? 1.9 : 1.6) * 100)/100;   // cheap but sluggish
+    const combo = elementComboOf(d.elements);
+    if (combo) d.color = combo.color;   // two elements bend the spell's look
+  }
+}
+
+/* ------------------- Minions -------------------
+   Minions have their own HP pool and a lifetime (life, in seconds); they follow
+   the player from room to room until they die or their time runs out. */
+const MINIONS = {
+  skel_minion:  { name:'Skeleton',     hp:264, dmg:54, speed:150, r:9,  color:'#d8d2c4', life:20, scaleWith:'intelligence', atkInt:.8 },
+  wolf_minion:  { name:'Spirit Wolf',  hp:216, dmg:66, speed:230, r:9,  color:'#8fa8c8', life:18, scaleWith:'endurance',   atkInt:.7 },
+  golem_minion: { name:'Golem',        hp:720, dmg:84, speed:90,  r:14, color:'#a08a68', life:24, scaleWith:'endurance',    atkInt:1.2 },
+  imp_minion:   { name:'Imp',          hp:168, dmg:60, speed:200, r:8,  color:'#ff7031', life:16, scaleWith:'intelligence', atkInt:1.5, attack:'spell',  spell:'fireball' },
+  bat_minion:   { name:'Bat',          hp:96,  dmg:30, speed:260, r:6,  color:'#6b5a7a', life:12, scaleWith:'intelligence', atkInt:.5 },
+  skel_archer:  { name:'Bone Archer',  hp:200, dmg:48, speed:160, r:9,  color:'#d8c8a8', life:22, scaleWith:'intelligence', atkInt:1.3, attack:'ranged', critWith:'crit' },
+  fen_wisp:     { name:'Marsh Wisp',   hp:150, dmg:55, speed:190, r:8,  color:'#7ad8a0', life:20, scaleWith:'intelligence', atkInt:1.4, attack:'spell',  spell:'iceshard' },
+  grave_brute:  { name:'Grave Brute',  hp:900, dmg:90, speed:85,  r:15, color:'#8a7a9a', life:26, scaleWith:'endurance',    atkInt:1.1 },
+  void_bat:     { name:'Voidling',     hp:120, dmg:40, speed:270, r:6,  color:'#6b4a9a', life:14, scaleWith:'intelligence', atkInt:.6,  attack:'spell',  spell:'shadowbolt' },
+};
+
+/* ------------------- Body archetypes (54) -------------------
+   B(name, rarityFloor, atk, stats, growth, spells, color, desc)
+   atk: {kind:'melee'} or {kind:'projectile', speed, size, color}             */
+const BODIES = [];
+function B(name, atk, stats, growth, spells, color, desc, tags){
+  BODIES.push({ name, atk, stats, growth, spells, color, desc, tags: tags||[] });
+}
+const st = (o) => Object.assign({hp:0,force:0,mana:0,intelligence:0,endurance:0,armor:0,magicArmor:0,crit:0,armorPen:0,magicPen:0,manaRegen:0,healthRegen:0,enduranceRegen:0,luck:0}, o);
+const gr = (o) => st(o);
+
+B('Warrior',       {kind:'melee'}, st({hp:120,force:14,endurance:12,armor:8,crit:5,manaRegen:1,healthRegen:.5,enduranceRegen:6}), gr({hp:9,force:1.8,armor:.8,endurance:.5}), ['slash','shieldbash'], '#c88a4a', 'A honest blade and a thick skull.', ['phys']);
+B('Assassin',      {kind:'melee'}, st({hp:80,force:12,endurance:10,crit:22,armorPen:15,manaRegen:1,healthRegen:.3,enduranceRegen:8}), gr({hp:5,force:1.6,crit:.9,armorPen:.6}), ['stab','dash'], '#5a6b8f', 'You will not hear the second cut.', ['phys']);
+B('Mage',          {kind:'projectile',speed:340,size:8,color:'#c878ff'}, st({hp:60,mana:60,intelligence:16,manaRegen:4,magicPen:10}), gr({hp:3,mana:4,intelligence:2.2,manaRegen:.35}), ['fireball','blink'], '#8f5ad8', 'Squishy, but the squishing goes both ways.', ['magic']);
+B('Priest',        {kind:'projectile',speed:380,size:7,color:'#fff2b0'}, st({hp:75,mana:50,intelligence:12,armor:3,magicArmor:8,manaRegen:4,healthRegen:1}), gr({hp:4,mana:3.5,intelligence:1.6,healthRegen:.12}), ['holybolt','heal'], '#e8d9a0', 'Keeps you alive out of professional habit.', ['magic']);
+B('Necromancer',   {kind:'projectile',speed:300,size:9,color:'#a05ad8'}, st({hp:70,mana:55,intelligence:14,manaRegen:3.5,healthRegen:.4}), gr({hp:4,mana:4,intelligence:2,manaRegen:.3}), ['shadowbolt','summon_skel'], '#6b5a8f', 'Death is a staffing solution.', ['magic','summoner']);
+B('Paladin',       {kind:'melee'}, st({hp:110,force:11,mana:30,intelligence:6,armor:12,magicArmor:8,manaRegen:2.5,healthRegen:.8,enduranceRegen:5}), gr({hp:8,force:1.3,armor:.9,mana:2}), ['slash','pray'], '#d8c88f', 'Heavy armor, heavier convictions.', ['phys','magic']);
+B('Ranger',        {kind:'projectile',speed:520,size:5,color:'#d8c88f'}, st({hp:85,force:10,endurance:10,crit:14,manaRegen:2,healthRegen:.4,enduranceRegen:7}), gr({hp:6,force:1.5,crit:.6}), ['bullet','arrowrain'], '#7a8f5a', 'The forest sent a bill.', ['phys']);
+B('Rogue',         {kind:'melee'}, st({hp:82,force:11,endurance:12,crit:18,armorPen:10,manaRegen:1.5,enduranceRegen:9}), gr({hp:5,force:1.5,crit:.8,endurance:.4}), ['stab','shadowstep'], '#4a6b6b', 'Loves locked chests more than people.', ['phys']);
+B('Monk',          {kind:'melee'}, st({hp:95,force:12,endurance:16,armor:4,magicArmor:6,crit:10,manaRegen:2,healthRegen:1,enduranceRegen:10}), gr({hp:6,force:1.4,endurance:.8}), ['stab','haste'], '#d8a860', 'Punches with inner peace. Mostly.', ['phys']);
+B('Barbarian',     {kind:'melee'}, st({hp:140,force:17,endurance:14,armor:6,crit:8,enduranceRegen:7,healthRegen:.7}), gr({hp:11,force:2.1,endurance:.4}), ['cleave','rage'], '#b85a3a', 'Plan A: hit it. No plan B.', ['phys']);
+B('Druid',         {kind:'projectile',speed:330,size:8,color:'#7fc832'}, st({hp:85,mana:45,intelligence:13,armor:3,manaRegen:3.5,healthRegen:.9}), gr({hp:5,mana:3.5,intelligence:1.8,healthRegen:.1}), ['venomspit','summon_wolf'], '#5a8f3a', 'Speaks for the trees. The trees bite.', ['magic','summoner']);
+B('Warlock',       {kind:'projectile',speed:320,size:10,color:'#c03090'}, st({hp:75,mana:55,intelligence:15,manaRegen:3.5,magicPen:12}), gr({hp:4,mana:4,intelligence:2.1,magicPen:.5}), ['lifedrain','summon_imp'], '#8f3a6b', 'Borrowed power, crushing interest rates.', ['magic','summoner']);
+B('Bard',          {kind:'projectile',speed:360,size:7,color:'#ff9cc8'}, st({hp:78,mana:42,intelligence:11,charm:0,armor:2,crit:8,manaRegen:3.5}), gr({hp:5,mana:3,intelligence:1.5}), ['holybolt','blessing'], '#c86b9a', 'Buffs the party and annoys the boss.', ['magic']);
+B('Knight',        {kind:'melee'}, st({hp:125,force:12,armor:15,magicArmor:6,endurance:10,manaRegen:1,healthRegen:.6,enduranceRegen:5}), gr({hp:9,force:1.4,armor:1.1}), ['slash','stoneskin'], '#8f9bb8', 'A wall that walks.', ['phys']);
+B('Samurai',       {kind:'melee'}, st({hp:100,force:15,endurance:12,crit:14,armor:7,manaRegen:1,healthRegen:.5,enduranceRegen:7}), gr({hp:7,force:1.9,crit:.7}), ['slash','execution'], '#c84a5a', 'One cut, one poem.', ['phys']);
+B('Ninja',         {kind:'melee'}, st({hp:75,force:12,endurance:12,crit:24,armorPen:18,enduranceRegen:10,manaRegen:1.5}), gr({hp:4,force:1.5,crit:1,armorPen:.8}), ['stab','shadowstep'], '#3a3a4a', 'Shadows with a salary.', ['phys']);
+B('Pirate',        {kind:'melee'}, st({hp:105,force:14,endurance:12,crit:10,armor:5,healthRegen:.6,enduranceRegen:7}), gr({hp:8,force:1.7,armor:.5}), ['cleave','pistolshot' in SPELLS?'pistolshot':'bullet'], '#a8783a', 'Takes what it wants, mostly rum.', ['phys']);
+B('Alchemist',     {kind:'projectile',speed:300,size:9,color:'#7fc832'}, st({hp:80,mana:48,intelligence:13,manaRegen:3.5,healthRegen:.8}), gr({hp:5,mana:3.5,intelligence:1.8,healthRegen:.1}), ['poisonbolt','plaguecloud'], '#6b8f3a', 'Do not drink the purple one.', ['magic']);
+B('Summoner',      {kind:'projectile',speed:310,size:8,color:'#a05ad8'}, st({hp:70,mana:60,intelligence:14,manaRegen:4}), gr({hp:4,mana:4.5,intelligence:2}), ['summon_skel','summon_bat'], '#7a5a9a', 'Never fights alone. Never fights, really.', ['magic','summoner']);
+B('Witch Hunter',  {kind:'projectile',speed:480,size:6,color:'#ffe9b0'}, st({hp:88,force:11,intelligence:8,crit:15,armorPen:12,manaRegen:2.5}), gr({hp:6,force:1.3,intelligence:.7,crit:.7}), ['bullet','fireball'], '#8f6b4a', 'Hates magic. Uses fireball. Irony noted.', ['phys','magic']);
+B('Gladiator',     {kind:'melee'}, st({hp:115,force:15,endurance:13,armor:9,crit:9,enduranceRegen:7}), gr({hp:8,force:1.8,armor:.7}), ['cleave','whirlwind'], '#c89a4a', 'Crowd favorite in a dead arena.', ['phys']);
+B('Duelist',       {kind:'melee'}, st({hp:90,force:13,endurance:12,crit:20,armorPen:14,armor:4,enduranceRegen:9}), gr({hp:6,force:1.7,crit:.9,armorPen:.7}), ['stab','riposte' in SPELLS?'riposte':'slash'], '#5a7a9a', 'Fights one at a time, politely.', ['phys']);
+B('Vampire',       {kind:'melee'}, st({hp:95,force:13,intelligence:10,crit:12,manaRegen:2.5,healthRegen:1.2}), gr({hp:7,force:1.5,intelligence:1,healthRegen:.15}), ['vampiretouch','lifedrain'], '#8f2a3a', 'The dungeon is a buffet.', ['phys','magic']);
+B('Golemancer',    {kind:'projectile',speed:300,size:10,color:'#a08a68'}, st({hp:90,mana:50,intelligence:13,armor:5,manaRegen:3}), gr({hp:6,mana:3.5,intelligence:1.8,armor:.4}), ['rockthrow','summon_golem'], '#8a7a5a', 'Prefers rocky relationships.', ['magic','summoner']);
+B('Time Mage',     {kind:'projectile',speed:380,size:8,color:'#7ad8ff'}, st({hp:68,mana:58,intelligence:15,manaRegen:4}), gr({hp:3,mana:4.5,intelligence:2.1}), ['iceshard','haste'], '#4a8fb8', 'Already knows how this fight ends.', ['magic']);
+B('Blood Mage',    {kind:'projectile',speed:340,size:10,color:'#c03050'}, st({hp:110,mana:40,intelligence:15,magicPen:15,healthRegen:0}), gr({hp:7,mana:3,intelligence:2.2,magicPen:.6}), ['lifedrain','firenova'], '#8f1a3a', 'Fuel: self. Warranty: void.', ['magic']);
+B('Frost Mage',    {kind:'projectile',speed:360,size:8,color:'#7ad8ff'}, st({hp:70,mana:55,intelligence:15,manaRegen:4}), gr({hp:3,mana:4.5,intelligence:2.1}), ['iceshard','frostnova'], '#3a7ab8', 'Chills out. You do not.', ['magic']);
+B('Pyromancer',    {kind:'projectile',speed:340,size:10,color:'#ff7031'}, st({hp:75,mana:52,intelligence:16,manaRegen:3.5}), gr({hp:4,mana:4,intelligence:2.3}), ['fireball','meteor'], '#b84a1a', 'Solution: fire. Problem: irrelevant.', ['magic']);
+B('Storm Caller',  {kind:'projectile',speed:650,size:6,color:'#ffe95a'}, st({hp:72,mana:54,intelligence:15,magicPen:10,manaRegen:4}), gr({hp:4,mana:4,intelligence:2.2,magicPen:.4}), ['lightning','shockwave'], '#b8a83a', 'Speaks softly, calls lightning.', ['magic']);
+B('Shaman',        {kind:'projectile',speed:320,size:9,color:'#4ad8b8'}, st({hp:85,mana:48,intelligence:12,armor:4,manaRegen:3.5,healthRegen:.7}), gr({hp:6,mana:3.5,intelligence:1.7,healthRegen:.1}), ['lightning','summon_wolf'], '#3a8f7a', 'Listens to spirits. They gossip.', ['magic','summoner']);
+B('Beast Tamer',   {kind:'projectile',speed:440,size:6,color:'#c8a86b'}, st({hp:92,force:10,intelligence:9,crit:10,manaRegen:3}), gr({hp:7,force:1.2,intelligence:.8}), ['bullet','summon_wolf'], '#8f7a4a', 'Has friends. They have teeth.', ['phys','summoner']);
+B('Gunslinger',    {kind:'projectile',speed:560,size:5,color:'#ffe9b0'}, st({hp:82,force:12,crit:20,armorPen:18,endurance:8,manaRegen:2}), gr({hp:5,force:1.5,crit:.9,armorPen:.9}), ['bullet','dash'], '#a87a3a', 'Solves dungeons at 600 m/s.', ['phys']);
+B('Illusionist',   {kind:'projectile',speed:350,size:8,color:'#c878ff'}, st({hp:70,mana:55,intelligence:14,manaRegen:4}), gr({hp:3,mana:4.5,intelligence:2}), ['arcanemissile','blink'], '#8f5ab8', 'Was never here in the first place.', ['magic']);
+B('Reaper',        {kind:'melee'}, st({hp:95,force:16,intelligence:8,crit:15,armorPen:15,manaRegen:2}), gr({hp:7,force:1.9,crit:.8,armorPen:.5}), ['execution','wail'], '#4a3a5a', 'Freelance mortality auditor.', ['phys','magic']);
+B('Valkyrie',      {kind:'melee'}, st({hp:105,force:14,armor:10,magicArmor:8,crit:10,manaRegen:2.5,healthRegen:.6}), gr({hp:7,force:1.6,armor:.8}), ['slash','holyburst'], '#d8d8e8', 'Choses the slain. You are preferred alive.', ['phys','magic']);
+B('Berserker',     {kind:'melee'}, st({hp:130,force:18,endurance:15,crit:12,armor:3,enduranceRegen:8}), gr({hp:10,force:2.3,crit:.6}), ['whirlwind','rage'], '#a83a2a', 'Anger management: failed, weaponized.', ['phys']);
+B('Crusader',      {kind:'melee'}, st({hp:120,force:13,armor:13,magicArmor:10,endurance:10,manaRegen:2,healthRegen:.7}), gr({hp:8,force:1.4,armor:1}), ['cleave','blessing'], '#b8b89a', 'A very slow, very loud blessing.', ['phys','magic']);
+B('Shadow Dancer', {kind:'melee'}, st({hp:80,force:13,endurance:14,crit:22,armorPen:12,enduranceRegen:10}), gr({hp:5,force:1.6,crit:1,endurance:.5}), ['stab','blink'], '#2a2a3a', 'Fights like a bad omen.', ['phys']);
+B('Plague Doctor', {kind:'projectile',speed:310,size:9,color:'#7fc832'}, st({hp:85,mana:48,intelligence:13,armor:3,manaRegen:3.5,healthRegen:.6}), gr({hp:6,mana:3.5,intelligence:1.8}), ['poisonbolt','plaguecloud'], '#5a6b5a', 'The cure is worse. Much worse.', ['magic']);
+B('Rune Knight',   {kind:'melee'}, st({hp:115,force:13,mana:35,intelligence:8,armor:12,magicArmor:8,manaRegen:2.5}), gr({hp:8,force:1.5,armor:.9,mana:2}), ['slash','stoneskin'], '#5a6b9a', 'Armor with a subscription plan.', ['phys','magic']);
+B('Spellblade',    {kind:'melee'}, st({hp:95,force:12,mana:38,intelligence:12,armor:7,crit:10,manaRegen:3}), gr({hp:6,force:1.4,intelligence:1.4,mana:2}), ['slash','arcanemissile'], '#6b8fb8', 'Sword in one hand, homework in the other.', ['phys','magic']);
+B('Dragoon',       {kind:'melee'}, st({hp:110,force:16,endurance:12,armor:9,crit:12,armorPen:10}), gr({hp:8,force:1.8,armor:.6}), ['charge','execution'], '#4a6b4a', 'Jumps first, asks never.', ['phys']);
+B('Inquisitor',    {kind:'projectile',speed:400,size:8,color:'#fff2b0'}, st({hp:92,force:10,intelligence:13,armor:5,magicArmor:8,manaRegen:3}), gr({hp:6,force:1.2,intelligence:1.8}), ['holybolt','curse'], '#9a8f6b', 'Everyone is guilty of something.', ['magic']);
+B('Oracle',        {kind:'projectile',speed:360,size:8,color:'#c8e8ff'}, st({hp:72,mana:56,intelligence:14,magicArmor:10,manaRegen:4.5}), gr({hp:4,mana:4.5,intelligence:2}), ['holybolt','regen'], '#8fb8c8', 'Saw your death. Did not warn you.', ['magic']);
+B('Geomancer',     {kind:'projectile',speed:320,size:11,color:'#a08a68'}, st({hp:95,mana:46,intelligence:13,armor:6,manaRegen:3}), gr({hp:7,mana:3.5,intelligence:1.8,armor:.4}), ['rockthrow','shockwave'], '#8f7a4a', 'Grounds the argument. Literally.', ['magic']);
+B('Death Knight',  {kind:'melee'}, st({hp:120,force:15,armor:11,magicArmor:6,intelligence:6,manaRegen:2,healthRegen:.3}), gr({hp:9,force:1.7,armor:.9}), ['cleave','curse'], '#3a4a5a', 'HR said no. Necromancy said yes.', ['phys','magic']);
+B('Battle Monk',   {kind:'melee'}, st({hp:100,force:14,endurance:15,crit:12,armor:5,enduranceRegen:10}), gr({hp:7,force:1.6,endurance:.7}), ['whirlwind','haste'], '#c89a5a', 'Martial arts, minus the art school.', ['phys']);
+B('Beastheart',    {kind:'melee'}, st({hp:105,force:15,endurance:13,crit:10,healthRegen:1,enduranceRegen:8}), gr({hp:8,force:1.7,healthRegen:.12}), ['cleave','summon_bat'], '#8f6b3a', 'Half hero, half kennel.', ['phys','summoner']);
+B('Occultist',     {kind:'projectile',speed:330,size:9,color:'#a05ad8'}, st({hp:72,mana:58,intelligence:15,magicPen:12,manaRegen:4}), gr({hp:4,mana:4.5,intelligence:2.1,magicPen:.5}), ['voidlance','curse'], '#5a3a7a', 'Read the forbidden appendix.', ['magic']);
+B('Warden',        {kind:'melee'}, st({hp:118,force:12,armor:14,endurance:12,manaRegen:1.5,healthRegen:.8}), gr({hp:9,force:1.3,armor:1,endurance:.4}), ['shieldbash','shockwave'], '#6b7a8f', 'The dungeon is an escaped inmate.', ['phys']);
+B('Trickster',     {kind:'projectile',speed:380,size:7,color:'#4ad8b8'}, st({hp:78,force:9,intelligence:11,crit:18,endurance:10,enduranceRegen:9,manaRegen:2.5}), gr({hp:5,force:1,intelligence:1.2,crit:.9}), ['arcanemissile','dash'], '#3a8f7a', 'Rules are a suggestion with good PR.', ['phys','magic']);
+B('Warlord',       {kind:'melee'}, st({hp:135,force:16,armor:11,endurance:12,enduranceRegen:6,healthRegen:.6}), gr({hp:10,force:1.9,armor:.7}), ['cleave','warcry'], '#9a5a2a', 'Promotes himself with every corpse.', ['phys']);
+B('Star Caller',   {kind:'projectile',speed:420,size:9,color:'#c8e8ff'}, st({hp:70,mana:58,intelligence:16,magicPen:14,manaRegen:4.5}), gr({hp:3,mana:4.5,intelligence:2.3,magicPen:.5}), ['meteor','lightning'], '#7a8fd8', 'Books appointments with meteors.', ['magic']);
+B('Grave Warden',  {kind:'melee'}, st({hp:110,force:14,intelligence:8,armor:10,magicArmor:8,manaRegen:2.5}), gr({hp:8,force:1.5,armor:.8}), ['shieldbash','summon_skel'], '#5a6b5a', 'Evicts the living from the dead\'s home.', ['phys','magic']);
+B('Feral Shifter', {kind:'melee'}, st({hp:105,force:16,endurance:14,crit:14,enduranceRegen:9,healthRegen:.7}), gr({hp:7,force:1.9,crit:.7}), ['stab','rage'], '#7a5a3a', 'The leash is on the inside.', ['phys']);
+B('Hollow Saint',  {kind:'projectile',speed:390,size:8,color:'#fff2b0'}, st({hp:80,mana:54,intelligence:14,magicArmor:12,manaRegen:4.5,healthRegen:.6}), gr({hp:5,mana:4,intelligence:2,magicArmor:.5}), ['pray','holyburst'], '#c8c8a8', 'Empty inside, full of light.', ['magic']);
+B('Wretch',        {kind:'melee'}, st({hp:70,force:9,endurance:8,crit:6,enduranceRegen:6,healthRegen:.3}), gr({hp:5,force:1.3}), ['stab','dash'], '#6b6b5a', 'The dungeon gives everyone a chance. This was yours.', []);
+B('Dungeon Floozy',{kind:'projectile',speed:350,size:7,color:'#ff9cc8'}, st({hp:76,mana:44,intelligence:12,crit:12,armor:2,manaRegen:3.5}), gr({hp:5,mana:3.5,intelligence:1.7}), ['holybolt','blessing'], '#c86b7a', 'Charms monsters before melting them.', ['magic']);
+B('Iron Monk',     {kind:'melee'}, st({hp:110,force:13,armor:10,magicArmor:8,endurance:16,enduranceRegen:9}), gr({hp:7,force:1.4,armor:.8,endurance:.8}), ['whirlwind','stoneskin'], '#8f8f7a', 'Prays with his fists. Loudly.', ['phys']);
+B('Void Herald',   {kind:'projectile',speed:480,size:10,color:'#d84aff'}, st({hp:68,mana:60,intelligence:17,magicPen:18,manaRegen:4}), gr({hp:3,mana:4.5,intelligence:2.4,magicPen:.7}), ['voidlance','wail'], '#8f3ab8', 'Speaks for the space between rooms.', ['magic']);
+
+/* ------------------- Body rules pass (applied once to all archetypes) -------------------
+   Souls now define ALL stats. A body only defines:
+   - its base spells/actions and attack kind
+   - its xp curve multiplier (how fast it levels)
+   - its effects: rolled at creation, affinity-filtered, more on rarer bodies
+   Level-up upgrades are NOT body-defined anymore: every level-up offers a random
+   set of stats on screen (openLevelUpDialog in ui.js) with 10 upgrades to spend. */
+const LEVELUP_VALUES = { hp:140, force:1.6, mana:7, intelligence:1.6, endurance:1.6, armor:1.0, magicArmor:0.9, crit:1.4, armorPen:1.2, magicPen:1.2, manaRegen:0.4, healthRegen:1.8, enduranceRegen:0.7 };
+/* how many distinct stats the level-up screen offers, and how many upgrades can be spent per level */
+const LEVELUP_OFFERS = 5, LEVELUP_PICKS = 10;
+/* souls now define ALL stats — scale factors for the soul stat roll */
+const SOUL_STAT_SCALE = { force:1.5, mana:7, intelligence:1.5, endurance:1.5, armor:1.0, magicArmor:0.9, crit:1.8, armorPen:1.4, magicPen:1.4, manaRegen:0.4, healthRegen:2.4, enduranceRegen:0.8 };
+const ROLLABLE = STAT_KEYS.filter(k => !['hp','luck','speed','atkSpeed','range','scale','vampirism'].includes(k)); // hidden stats are NOT rolled normally: very rare
+const LAME_BODIES = ['Wretch'];
+for (const a of BODIES){
+  a.xpMult = 0.9 + ((a.name.length*7) % 25)/100;             // 0.90 - 1.14 xp curve
+}
+
+/* ------------------- Soul generation ------------------- */
+/* ------------------- Body effects -------------------
+   Effects are a body property (NOT the soul): rolled when a body is created.
+   `only`/`not` are body-tag affinities — some bodies can never get some effects.
+   The rarer the body, the more effects it can carry. */
+const SOUL_TRAITS = [
+  { id:'action_slot',  name:'Extra Action Slot',  desc:'+1 action slot' },
+  { id:'lifesteal',    name:'Leeching Essence',   desc:'Heal 6% of damage dealt' },
+  { id:'thorns',       name:'Vengeful Spirit',    desc:'Reflect 20% of melee damage', not:['magic'] },
+  { id:'second_wind',  name:'Second Wind',        desc:'Revive once per room at 40% HP' },
+  { id:'mana_shield',  name:'Mana Ward',          desc:'25% of damage taken goes to mana', only:['magic'] },
+  { id:'executioner',  name:'Executioner',        desc:'+35% damage to enemies below 30% HP' },
+  { id:'bloodlust',    name:'Bloodlust',          desc:'+3% damage per kill this room (max +30%)', not:['magic'] },
+  { id:'greed',        name:'Gilded Soul',        desc:'+60% gold from kills' },
+  { id:'scavenger',    name:'Scavenger',          desc:'+40% drop chance' },
+  { id:'phoenix',      name:'Phoenix Ember',      desc:'Revive at full HP once per run' },
+  { id:'vampiric',     name:'Crimson Thirst',     desc:'Heal 4 HP on kill' },
+  { id:'swift',        name:'Fleet Soul',         desc:'+18% movement speed' },
+  { id:'iron_hide',    name:'Iron Hide',          desc:'+15% effective armor', not:['magic'] },
+  { id:'arcane_mind',  name:'Arcane Mind',        desc:'+50% mana regeneration', only:['magic'] },
+  { id:'giant',        name:'Titan Blood',        desc:'+25% max HP', not:['magic'] },
+];
+/* LEVELUP_VALUES, SOUL_STAT_SCALE and ROLLABLE are declared above,
+   before the body rules pass that uses them */
+
+function genSoul(rarIdx){
+  const rar = RARITIES[rarIdx];
+  const stats = {};
+  // souls define EVERY stat now — bodies give none.
+  // t: 0 for lame souls, 1 for GODLY souls — used to blend stat ranges by rarity
+  const t = clamp((rar.mult - 0.55) / (3.4 - 0.55), 0, 1);
+  const mix = (lo0, lo1, hi0, hi1) => { const lo = R.f(lo0, lo1), hi = R.f(hi0, hi1); return lo + (hi-lo)*t; };
+  // mana/endurance/health use explicit per-rarity tables
+  const MANA_RANGES = [[2,5],[5,10],[8,20],[20,40],[30,50],[40,50],[50,100],[100,500],[250,1000]];
+  const HP_RANGES   = [[600,1300],[800,1550],[1000,1800],[1200,2000],[1400,2300],[1600,2600],[1500,3000],[2500,5000],[3000,10000]];
+  for (const k of STAT_KEYS){
+    if (['hp','luck','speed','atkSpeed','range','scale','vampirism'].includes(k)) continue;
+    if (k==='mana' || k==='endurance'){ const [lo,hi] = MANA_RANGES[clamp(rarIdx,0,8)]; stats[k] = Math.round(R.f(lo,hi)*10)/10; continue; }
+    // regen minimums live on the soul: always "minimum + random"
+    if (k==='healthRegen'){ stats[k] = Math.round((5 + mix(1,3,40,60))*10)/10; continue; }
+    if (k==='manaRegen' || k==='enduranceRegen'){ stats[k] = Math.round((0.5 + mix(0,.2,0,4))*10)/10; continue; }
+    if (R.chance(.22)){ stats[k] = 0; continue; }   // some souls are simply poor in some stats
+    const v = (R.f(0.8, 2.6) + R.f(0, 2.2) * rar.mult) * (SOUL_STAT_SCALE[k]||1);
+    stats[k] = Math.max(1, Math.round(v*10)/10);
+  }
+  stats.hp = R.i(HP_RANGES[clamp(rarIdx,0,8)][0], HP_RANGES[clamp(rarIdx,0,8)][1]);
+  // hidden stats: very rare rolls, shown on the character page when present
+  if (R.chance(.015 + rarIdx*.012)) stats.luck = Math.round(R.f(1, 2.5)*10)/10;
+  if (R.chance(.02 + rarIdx*.015)) stats.speed = Math.round(R.f(4, 9)*10)/10;      // % movement speed
+  if (R.chance(.02 + rarIdx*.015)) stats.atkSpeed = Math.round(R.f(4, 9)*10)/10;   // % attack/cast speed
+  if (R.chance(.015 + rarIdx*.012)) stats.range = Math.round(R.f(4, 9)*10)/10;     // % attack/spell range
+  if (R.chance(.015 + rarIdx*.012)) stats.scale = Math.round(R.f(4, 9)*10)/10;     // % spell scaling factor
+  if (R.chance(.015 + rarIdx*.012)) stats.vampirism = Math.round(R.f(2, 5)*10)/10; // % of damage dealt healed
+  const traits = []; // traits are a BODY property now
+  return {
+    id: uid(), rarity: rarIdx,
+    name: soulName(rarIdx),
+    stats, traits,
+    level: 1, xp: 0, // the level is carried by the soul, body to body
+    deaths: 0, // survival chance 50% -> -10% each death
+  };
+}
+const SOUL_A = ['Ashen','Whispering','Starved','Gilded','Broken','Radiant','Howling','Frostbitten','Weeping','Crimson','Hollow','Thundertouched','Rotten','Silent','Burning'];
+const SOUL_B = ['Wanderer','King','Beggar','Child','Beast','Choir','Doubt','Vow','Remnant','Echo','Regret','Hunter','Oracle','Fool','Titan'];
+function soulName(rarIdx){
+  let base = R.pick(SOUL_A)+' '+R.pick(SOUL_B);
+  if (rarIdx >= 6) base = R.pick(['Ancient','Primeval','Unchained','Deathless'])+' '+base;
+  return base;
+}
+function soulSurvivalChance(soul){ return Math.min(0.95, Math.max(0.05, 0.5 - soul.deaths*0.1 + (soul.reviveBonus||0)/100)); }
+function rollDice(n){ let s=0; for (let i=0;i<n;i++) s += R.i(1,6); return s; }
+
+/* ------------------- Items ------------------- */
+const ITEM_SLOTS = ['weapon','armor','trinket'];
+const ITEM_NAMES = {
+  weapon: ['Rusty Sword','Iron Blade','Bone Axe','Runed Dagger','Warhammer','Soul Reaver','Cursed Falchion','Starforged Edge','Witherbrand','Kingslayer'],
+  armor:  ['Torn Tunic','Leather Vest','Chainmail','Plate Cuirass','Shadowweave','Dragonplate','Ward of Whispers','Bloodwrought Mail','Aegis of the Deep'],
+  trinket:['Cracked Ring','Bone Charm','Lucky Coin','Mana Locket','Eye Pendant','Voidstone','Heart of Ember','Idol of the Dungeon','Compass Shard'],
+};
+const ITEM_PREFIX = ['Cracked','Plain','Sturdy','Fine','Enchanted','Runed','Accursed','Godforged','Doomtouched'];
+/* spells that high-rarity "spellwoven" items can carry as a bonus action */
+const BONUS_SPELL_POOL = ['cleave','whirlwind','execution','charge','fireball','iceshard','lightning','shadowbolt','voidlance','arcanemissile','rockthrow','meteor','arrowrain','plaguecloud','frostnova','firenova','holyburst','shockwave','wail','greaterheal','regen','lifedrain','rage','haste','stoneskin','warcry','blink','shadowstep','summon_wolf','summon_imp','summon_golem','skyfall','icecomet','holypillar','chainlightning','bladeorbit','firemine','flamewave','tidalwave','swordjump','seismicleap','firewall','voidnova','blizzard','emberstorm','sunlance','deadeye','riftblink','soulrip','spiritorbit'];
+function genItem(rarIdx){
+  const rar = RARITIES[rarIdx];
+  const slot = R.pick(ITEM_SLOTS);
+  const bonus = {};
+  const n = 1 + Math.floor(rarIdx/2) + (R.chance(.3)?1:0);
+  const pool = R.shuffle(ROLLABLE).slice(0, Math.min(n, 5));
+  for (const k of pool){
+    let v = R.f(1, 4) * rar.mult;
+    if (k==='hp') v = R.i(6, 25) * 20 * rar.mult;
+    if (['crit','armorPen','magicPen'].includes(k)) v = Math.round(R.f(2, 8) * Math.sqrt(rar.mult));
+    // mana/endurance regen on items is much smaller: ~0.1-0.5 on lame items
+    if (k==='manaRegen' || k==='enduranceRegen') v = R.f(0.1, 0.5) * (1 + rarIdx*0.8);
+    bonus[k] = (k==='manaRegen' || k==='enduranceRegen')
+      ? Math.max(0.1, Math.round(v*10)/10)
+      : Math.max(1, Math.round(v*10)/10);
+  }
+  const it = {
+    id: uid(), kind:'item', slot, rarity: rarIdx,
+    name: (rarIdx>=4 ? R.pick(ITEM_PREFIX.slice(2)) : R.pick(ITEM_PREFIX.slice(0,4)))+' '+R.pick(ITEM_NAMES[slot]),
+    bonus,
+  };
+  if (R.chance(.02)) it.bonus.luck = Math.round(R.f(1,2)*10)/10; // hidden Luck: very rare on items
+  // hidden stats on items are vanishingly rare — they stack on top of the soul's base
+  const HIDDEN_ITEM = { speed:.012, atkSpeed:.012, range:.012, scale:.012, vampirism:.008 };
+  for (const k in HIDDEN_ITEM){
+    if (R.chance(HIDDEN_ITEM[k]*(1 + rarIdx*.5))) it.bonus[k] = Math.round(R.f(2,5)*10)/10;
+  }
+  // the rare DISCOVER trait: each item holding it reveals one shrine card
+  if (rarIdx >= 4 && R.chance(.05 + rarIdx*.015)){ it.discover = 1; it.name = 'All-Seeing ' + it.name; }
+  if (rarIdx >= 6 && R.chance(.5)){ // top rarities can weave a spell into the item — a bonus action slot
+    it.spell = R.pick(BONUS_SPELL_POOL);
+    it.name = 'Spellwoven ' + it.name;
+  }
+  return it;
+}
+function genPotion(){
+  const t = R.chance(.6) ? 'heal' : 'mana';
+  return { id: uid(), kind:'potion', ptype:t, rarity:0, name: t==='heal'?'Healing Draught':'Mana Philtre', heal: t==='heal'? 520 : 0, mana: t==='mana'? 560 : 0 };
+}
+function genScroll(luck){
+  // a learnable spell the body doesn't necessarily know; luck tilts the roll toward rarer spells
+  const learnable = ['cleave','whirlwind','execution','fireball','iceshard','lightning','shadowbolt','voidlance','arcanemissile','meteor','arrowrain','plaguecloud','frostnova','firenova','holyburst','shockwave','heal','greaterheal','regen','lifedrain','rage','blessing','haste','stoneskin','warcry','blink','charge','summon_wolf','summon_imp',
+    'riposte','crushingblow','reap','mooncleave','frostedge','skyfall','icecomet','rockfall','embercrash','poisongeyser','shadowrift','firewall','frostwall','thornwall','swordjump','shadowpounce','flamewave','tidalwave','sonicwave','chainlightning','chainfrost','chainvenom','bladeorbit','frostorbit','fireorbit','firemine','frostmine','shockmine','plaguemine','berserk','swiftness','blizzard','emberstorm','thunderclap','frostlance','magmaball','stormarrow','skullshot','shrapnel','darkorb','mending','flamestride','phasedash','soulrip','bloodboil','stormcall','holypillar'];
+  const lk = Math.max(0, luck||0);
+  const entries = learnable.map(id => [id, 1 + (SPELLS[id].rar||0) * 0.35 * (1 + lk*0.45)]);
+  const spell = R.weighted(entries);
+  return { id: uid(), kind:'scroll', rarity: SPELLS[spell] ? (SPELLS[spell].rar||0) : 0, spell, name:'Spell Scroll' };
+}
+
+/* ============================================================
+   MOBS — difficulty score, thematic categories, enemy catalog
+   ============================================================
+
+   ENEMY APPARITION — the dungeon keeps a difficulty SCORE: a plain
+   number (not a coefficient) that grows every time you uncover a room.
+   Each floor hands out a bigger random chunk per room: floor 1 gives
+   +0..5, floor 2 +2..10, floor 3 +5..20, and so on. The score maps onto
+   the enemy DIFFICULTY TIER (1-20). There are 100 distinct enemy designs
+   at tier 1, 95 at tier 2, … down to 5 at tier 20 (count = 105 - 5·tier).
+
+   ENEMY DESIGN — every enemy's stats are GENERATED from its difficulty
+   tier and role, then boosted by a rolled rarity (rollMobRarity, same as
+   before). Designs are grouped into thematic categories; each category
+   lives inside a difficulty band and the highest bands (void, draconic,
+   celestial) deliberately only contain high-tier mobs. A room draws 1-3
+   themes and spends its budget on enemies from those themes. */
+
+/* ------------------- Difficulty score ------------------- */
+const DIFF_ROOM_GAIN = {
+  1:[0,5], 2:[2,10], 3:[5,20], 4:[10,32], 5:[15,45], 6:[22,60],
+  7:[30,80], 8:[40,105], 9:[52,130], 10:[65,160],
+};
+/* every newly uncovered room grants this much difficulty score on the current floor */
+function rollDiffGain(floor){
+  const [lo,hi] = DIFF_ROOM_GAIN[clamp(floor,1,10)];
+  return R.i(lo,hi);
+}
+/* difficulty score → enemy tier (1-20). Floor 1 ends around score 35 (tier ~2),
+   floor 2 stacks up to ~120 (tier ~7), floor 3 to ~295 (tier ~17) — the cap is
+   hit on floor 4, and deeper floors keep throwing tier-20 designs at you. */
+function diffTierFor(score){ return clamp(1 + Math.floor((score||0)/18), 1, 20); }
+/* distinct designs per tier: 100 at tier 1 … 5 at tier 20 */
+function enemyCountForTier(t){ return 105 - 5*t; }
+
+/* ------------------- Roles -------------------
+   Every design fills one role; the role shapes the generated stats,
+   the budget cost (swarm vermin are cheap, horrors are expensive),
+   the AI behavior and whether the enemy casts magic. */
+const MOB_ROLES = {
+  swarm:   { label:'Swarm',   hp:.4,  dmg:.65, speed:205, cost:1, behavior:'zigzag' },
+  stalker: { label:'Stalker', hp:.7,  dmg:1.0, speed:180, cost:2, behavior:'zigzag' },
+  hunter:  { label:'Hunter',  hp:1.0, dmg:1.1, speed:140, cost:3, behavior:'chase' },
+  caster:  { label:'Caster',  hp:.6,  dmg:1.25,speed:95,  cost:4, behavior:'shooter', magic:true },
+  brute:   { label:'Brute',   hp:1.9, dmg:1.4, speed:80,  cost:5, behavior:'chase' },
+  tank:    { label:'Bulwark', hp:2.8, dmg:.8,  speed:55,  cost:6, behavior:'chase' },
+  horror:  { label:'Horror',  hp:1.5, dmg:1.6, speed:95,  cost:7, behavior:'chase' },
+};
+
+/* ------------------- Thematic categories -------------------
+   lo/hi: the difficulty tiers this theme's designs live in. Themes with a
+   high `lo` are end-game-only. Each theme carries its visual identity
+   (palette, size), the resistances / immunities / special attack its
+   designs grow into (unlocked at their tier), and its name vocabulary. */
+const MOB_THEMES = [
+  { id:'vermin', name:'Vermin & Rodents', lo:1, hi:8, size:.75,
+    colors:['#8a7a6a','#9a8a5a','#7a6a5a','#a89a6a','#6b5f4a'],
+    bases:[ {n:'Rat',role:'swarm',s:.8}, {n:'Bat',role:'swarm',s:.65}, {n:'Roach',role:'swarm',s:.6},
+            {n:'Weasel',role:'stalker',s:.7}, {n:'Spider',role:'stalker',s:.8}, {n:'Beetle',role:'hunter',s:.95},
+            {n:'Centipede',role:'stalker',s:.85}, {n:'Plague Rat',role:'hunter',s:1} ],
+    epithets:['Sewer','Gutter','Starved','Gnawing','Feral','Bloated','Rabid','Dungeon'],
+    resist:{ type:'phys', tier:5 },
+    immune:[ ['fear',4], ['stun',8] ],
+    special:{ kind:'summon', tier:6, cd:8 },
+    desc:'Cheap vermin — they swarm, they bite, they die. Mostly.' },
+
+  { id:'swamp', name:'The Drowned Fen', lo:1, hi:12, size:1,
+    colors:['#7fc832','#4a7a5a','#7ad8a0','#5a9f4a','#3a5a4a'],
+    bases:[ {n:'Leech',role:'swarm',s:.7}, {n:'Bog Frog',role:'swarm',s:.9}, {n:'Marsh Wisp',role:'caster',s:.9},
+            {n:'Slime',role:'swarm',s:1}, {n:'Fen Stalker',role:'stalker',s:1}, {n:'Plague Toad',role:'hunter',s:1.15},
+            {n:'Leech Bloater',role:'brute',s:1.3}, {n:'The Drowned',role:'hunter',s:1.05} ],
+    epithets:['Fen','Bog','Murky','Drowned','Foaming','Sodden','Pox-ridden','Putrid'],
+    resist:{ type:'magic', tier:6 },
+    immune:[ ['burn',5], ['stun',10] ],
+    special:{ kind:'volley', tier:4, cd:5 },
+    desc:'Rot taken root in standing water. Everything here spits.' },
+
+  { id:'undead', name:'The Restless Dead', lo:1, hi:15, size:1.05,
+    colors:['#d8d2c4','#8f8f6b','#a05ad8','#5a3a8a','#c8c8a8'],
+    bases:[ {n:'Skeleton',role:'hunter',s:.95}, {n:'Zombie',role:'hunter',s:1}, {n:'Ghoul',role:'stalker',s:1},
+            {n:'Wraith',role:'caster',s:.95}, {n:'Bone Archer',role:'caster',s:.9}, {n:'Banshee',role:'stalker',s:.95},
+            {n:'Crypt Horror',role:'horror',s:1.35}, {n:'Death Knight',role:'brute',s:1.3} ],
+    epithets:['Restless','Grave-bound','Mouldering','Wailing','Consecrated','Ossified','Revenant','Cathedral'],
+    resist:{ type:'phys', tier:4 },
+    immune:[ ['fear',1], ['chill',9], ['curse',12] ],
+    special:{ kind:'summon', tier:5, cd:9 },
+    desc:'What the dungeon buries, it keeps. Death here is a career.' },
+
+  { id:'nature', name:'The Verdant Rot', lo:2, hi:13, size:1.1,
+    colors:['#4a7a3a','#5a8f3a','#7fd48a','#3a5a2a','#6fae3a'],
+    bases:[ {n:'Moss Beast',role:'tank',s:1.3}, {n:'Thorn Stalker',role:'stalker',s:1}, {n:'Pollen Wisp',role:'caster',s:.9},
+            {n:'Vine Lurker',role:'hunter',s:1.05}, {n:'Sporeling',role:'swarm',s:.7}, {n:'Root Horror',role:'horror',s:1.3},
+            {n:'Bark Bulwark',role:'tank',s:1.35}, {n:'Grove Tyrant',role:'brute',s:1.4} ],
+    epithets:['Blooming','Overgrown','Sap-fed','Choking','Photosynthetic','Rusted','Primordial','World'],
+    resist:{ type:'phys', tier:5 },
+    immune:[ ['burn',6], ['dot',9] ],
+    special:{ kind:'heal', tier:7, cd:8 },
+    desc:'The dungeon garden grows. You are the compost.' },
+
+  { id:'arcane', name:'Arcane Aberrations', lo:2, hi:17, size:.95,
+    colors:['#8f5ad8','#c878ff','#4a8fb8','#a05ad8','#6b5ab8'],
+    bases:[ {n:'Mad Mage',role:'caster',s:.95}, {n:'Watchful Eye',role:'caster',s:.85}, {n:'Mimic',role:'hunter',s:1},
+            {n:'Rune Horror',role:'horror',s:1.25}, {n:'Floating Tome',role:'caster',s:.85}, {n:'Prism Wisp',role:'swarm',s:.65},
+            {n:'Spell Eater',role:'stalker',s:1}, {n:'Aether Brute',role:'brute',s:1.3} ],
+    epithets:['Unbound','Glyph-wrought','Resonant','Distorted','Forbidden','Ninth-circle','Non-Euclidean','Eldritch'],
+    resist:{ type:'magic', tier:5 },
+    immune:[ ['curse',7], ['fear',13] ],
+    special:{ kind:'blink', tier:6, cd:6 },
+    desc:'Magic that stopped needing a wielder. It remembers being cast.' },
+
+  { id:'construct', name:'Dungeon Constructs', lo:3, hi:16, size:1.2,
+    colors:['#a08a68','#8f9bb8','#6a5a4a','#b0b0c0','#7a6a5a'],
+    bases:[ {n:'Stone Golem',role:'tank',s:1.4}, {n:'Dungeon Jailer',role:'brute',s:1.3}, {n:'Sentry',role:'caster',s:.9},
+            {n:'Crusher',role:'brute',s:1.35}, {n:'Pillar Horror',role:'horror',s:1.35}, {n:'Chainsworn',role:'hunter',s:1.05},
+            {n:'Vault Warden',role:'tank',s:1.45}, {n:'Lockwork',role:'stalker',s:.95} ],
+    epithets:['Rusted','Runed','Load-bearing','Oiled','Counterweighted','Torqued','Monolithic','Foundational'],
+    resist:{ type:'phys', tier:3 },
+    immune:[ ['fear',1], ['chill',8], ['dot',9], ['stun',13] ],
+    special:{ kind:'nova', tier:8, cd:7 },
+    desc:'The dungeon builds its own staff. Nobody signed for them.' },
+
+  { id:'fire', name:'The Cinder Cult', lo:4, hi:19, size:1,
+    colors:['#ff7031','#ff5020','#ffb05a','#d84a2a','#a83a1a'],
+    bases:[ {n:'Cinder Imp',role:'caster',s:.85}, {n:'Flame Cultist',role:'caster',s:1}, {n:'Magma Hound',role:'stalker',s:1},
+            {n:'Ash Revenant',role:'hunter',s:1.05}, {n:'Forge Brute',role:'brute',s:1.35}, {n:'Ember Wisp',role:'swarm',s:.65},
+            {n:'Pyre Horror',role:'horror',s:1.3}, {n:'Slag Titan',role:'tank',s:1.45} ],
+    epithets:['Smoldering','Blistered','Furnace-fed','Kindled','Molten','Scorched','White-hot','Solar'],
+    resist:{ type:'magic', tier:7 },
+    immune:[ ['burn',1], ['chill',15] ],
+    special:{ kind:'nova', tier:5, cd:6 },
+    desc:'Everything down here burns on purpose.' },
+
+  { id:'beast', name:'Mythical Beasts', lo:5, hi:20, size:1.2,
+    colors:['#c88a4a','#4a6b4a','#a84a5a','#8f7a3a','#5a7a9a'],
+    bases:[ {n:'Dire Wolf',role:'stalker',s:1.05}, {n:'Griffon',role:'hunter',s:1.2}, {n:'Basilisk',role:'hunter',s:1.15},
+            {n:'Chimera',role:'brute',s:1.4}, {n:'Manticore',role:'caster',s:1.1}, {n:'Roc',role:'hunter',s:1.25},
+            {n:'Behemoth',role:'tank',s:1.5}, {n:'Kirin',role:'caster',s:1.1} ],
+    epithets:['Elder','Primeval','Sovereign','Maneless','Ashmane','Stormmane','Gods-born','Apocryphal'],
+    resist:{ type:'phys', tier:8 },
+    immune:[ ['fear',9], ['curse',16] ],
+    special:{ kind:'volley', tier:7, cd:5 },
+    desc:'Beasts that outgrew their legends.' },
+
+  { id:'corruption', name:'The Flesh Warrens', lo:6, hi:18, size:1.15,
+    colors:['#c03090','#8f2a3a','#ff5a7a','#7a3a5a','#a84a5a'],
+    bases:[ {n:'Flesh Blob',role:'swarm',s:.8}, {n:'Gutter Abomination',role:'hunter',s:1.15}, {n:'Bone Flute',role:'caster',s:.95},
+            {n:'Goremaw',role:'brute',s:1.35}, {n:'Sinew Stalker',role:'stalker',s:1}, {n:'The Molar',role:'horror',s:1.3},
+            {n:'Womb Spawn',role:'swarm',s:.7}, {n:'Devourer',role:'tank',s:1.45} ],
+    epithets:['Weeping','Pulsating','Stitched','Glistening','Perfected','Extra-jointed','Famished','Gravid'],
+    resist:{ type:'phys', tier:9 },
+    immune:[ ['dot',8], ['chill',11] ],
+    special:{ kind:'heal', tier:8, cd:7 },
+    desc:'Meat that refuses its place in the food chain.' },
+
+  { id:'void', name:'The Void', lo:8, hi:20, size:1,
+    colors:['#d84aff','#5a3a8a','#a05ad8','#2a1a4a','#8a4ad8'],
+    bases:[ {n:'Voidling',role:'swarm',s:.65}, {n:'Shade',role:'stalker',s:.95}, {n:'Rift Horror',role:'horror',s:1.3},
+            {n:'Null Knight',role:'brute',s:1.3}, {n:'Entropy Maw',role:'horror',s:1.4}, {n:'Star Devourer',role:'tank',s:1.5},
+            {n:'The Unnamed',role:'caster',s:1.05}, {n:'Silence',role:'stalker',s:1} ],
+    epithets:['Hollow','Unlit','Negative','Absent','Outside','Unwritten','Null','Final'],
+    resist:{ type:'magic', tier:10 },
+    immune:[ ['burn',9], ['stun',14], ['fear',17] ],
+    special:{ kind:'blink', tier:8, cd:5 },
+    desc:'Where the dungeon ends, this begins.' },
+
+  { id:'draconic', name:'Draconic Echoes', lo:10, hi:20, size:1.25,
+    colors:['#d84a2a','#ffb05a','#c9a227','#8f2a1a','#ffd75a'],
+    bases:[ {n:'Drake Hatchling',role:'stalker',s:1}, {n:'Wyvern',role:'hunter',s:1.25}, {n:'Drake',role:'brute',s:1.4},
+            {n:'Ancient Wyrm',role:'tank',s:1.55}, {n:'Elder Dragon',role:'horror',s:1.5}, {n:'Dragonspawn',role:'swarm',s:.75},
+            {n:'Dragon Cultist',role:'caster',s:1.05}, {n:'Dragon Knight',role:'brute',s:1.35} ],
+    epithets:['Sootscale','Emberthroat','Aurum','Worldscorch','Six-winged','Oathflame','Hoarded','Heir of Ash'],
+    resist:{ type:'magic', tier:12 },
+    immune:[ ['burn',10], ['fear',16] ],
+    special:{ kind:'volley', tier:10, cd:5 },
+    desc:'Dragons are not born down here. These are what is left of them.' },
+
+  { id:'celestial', name:'The Hourglass Court', lo:12, hi:20, size:1.1,
+    colors:['#ffe95a','#e8e0b0','#fff2b0','#c8a84a','#d8e8f0'],
+    bases:[ {n:'Chrono Wisp',role:'caster',s:.9}, {n:'Hourglass Sentinel',role:'tank',s:1.45}, {n:'Moment Stalker',role:'stalker',s:1},
+            {n:'Time Eater',role:'horror',s:1.4}, {n:'Paradox Twin',role:'hunter',s:1.15}, {n:'Sand Brute',role:'brute',s:1.35},
+            {n:'Eternity Warden',role:'brute',s:1.4}, {n:'Clockwork Seraph',role:'caster',s:1.1} ],
+    epithets:['Unwinding','Second-drawn','Half-past','Greenwich','Recursive','Ticking','Terminal','Zeroth'],
+    resist:{ type:'magic', tier:13 },
+    immune:[ ['stun',12], ['chill',15], ['curse',16] ],
+    special:{ kind:'nova', tier:12, cd:6 },
+    desc:'The last court. Time files every grievance eventually.' },
+];
+/* tier-16+ designs wear a mythic prefix in their name */
+const MOB_MYTHIC_PREFIX = ['Ancient','Deathless','Primeval','Unchained','Absolute'];
+
+/* ------------------- Enemy catalog generation -------------------
+   Deterministic (fixed-seed RNG) so co-op partners generate the exact
+   same 1,050 designs. Stats are GENERATED from the difficulty tier —
+   HP and damage grow super-linearly, so tier-20 designs are genuinely
+   apocalyptic next to tier-1 vermin — then rarity rolls boost spawns. */
+function catalogRng(seed){
+  let s = seed>>>0;
+  return function(){ s = (Math.imul(s,1664525) + 1013904223)>>>0; return s/4294967296; };
+}
+function genEnemyCatalog(){
+  const crng = catalogRng(0x1D006E01);
+  const cf = (a,b)=>a+crng()*(b-a);
+  const defs = [];
+  for (let t=1; t<=20; t++){
+    const elig = MOB_THEMES.filter(th=>t>=th.lo && t<=th.hi);
+    // spread the tier's design count over the eligible themes; themes whose
+    // band center is close to this tier carry more of its designs
+    const need = enemyCountForTier(t);
+    const weights = elig.map(th=>1/(1+Math.abs(t-(th.lo+th.hi)/2)));
+    const W = weights.reduce((a,b)=>a+b,0);
+    const counts = elig.map((th,i)=>Math.floor(need*weights[i]/W));
+    let left = need - counts.reduce((a,b)=>a+b,0), k=0;
+    while (left>0){ counts[k%counts.length]++; left--; k++; }
+    elig.forEach((th,ti)=>{
+      for (let i=0;i<counts[ti];i++){
+        const base = th.bases[i % th.bases.length];
+        const epi = th.epithets[Math.floor(i/th.bases.length) % th.epithets.length];
+        const role = MOB_ROLES[base.role];
+        const slug = base.n.toLowerCase().replace(/[^a-z0-9]+/g,'_');
+        const id = th.id+'_'+slug+'_'+t+'_'+i;
+        const size = (base.s||1) * th.size * (1 + (t-1)*0.025);
+        // generated stats — the difficulty tier is the engine, the role is the shape
+        const hp = Math.max(15, Math.round((110 + (t-1)*130 + Math.pow(t-1,2.1)*17) * role.hp * cf(.9,1.1)));
+        const dmg = Math.max(3, Math.round((30 + (t-1)*19 + Math.pow(t-1,1.9)*2.1) * role.dmg * cf(.9,1.1)));
+        const speed = Math.round(role.speed * cf(.9,1.1));
+        const r = Math.round(clamp(9*size, 6, 26)*10)/10;
+        const xp = Math.max(2, Math.round(8 * (1 + (t-1)*.9 + Math.pow(t-1,1.8)*.06) * (.6+role.cost*.25) * cf(.9,1.1)));
+        const resist = (th.resist && t>=th.resist.tier)
+          ? { [th.resist.type]: Math.round(Math.min(.5,.12+t*.018)*100)/100 } : null;
+        const immune = th.immune.filter(([,tr])=>t>=tr).map(([s])=>s);
+        const special = th.special && t>=th.special.tier
+          ? { kind:th.special.kind, cd:th.special.cd, color:th.colors[i%th.colors.length] } : null;
+        let name = epi+' '+base.n;
+        if (t>=16) name = MOB_MYTHIC_PREFIX[(t+i)%MOB_MYTHIC_PREFIX.length]+' '+name;
+        defs.push({ id, name, theme:th.id, themeName:th.name, themeDesc:th.desc,
+          diff:t, role:base.role, hp, dmg, speed, r, color:th.colors[i%th.colors.length],
+          behavior:role.behavior, magic:!!role.magic,
+          resist, immune:immune.length?immune:null, special,
+          projSpeed: role.behavior==='shooter' ? 250+t*8 : null,
+          projColor: role.behavior==='shooter' ? th.colors[i%th.colors.length] : null,
+          xp, gold:[Math.max(1,Math.round(xp*.6)), Math.max(2,Math.round(xp*1.3))],
+          aura: t>=12, desc: th.name+' · difficulty '+t+' · '+role.label });
+      }
+    });
+  }
+  return defs;
+}
+const MOBS = genEnemyCatalog();
+const MOBS_BY_ID = {};
+MOBS.forEach(m => MOBS_BY_ID[m.id] = m);
+/* base difficulty of a mob type: its catalog difficulty tier */
+function mobDifficulty(d){ return d.diff || 1; }
+/* budget cost of an enemy: its role's cost, slightly pricier at high tiers —
+   low-tier rooms swarm with vermin, high-tier rooms field a few monsters */
+function mobCost(m){ return Math.max(1, Math.round((MOB_ROLES[m.role]?.cost||3) * (1 + (m.diff-1)*0.06))); }
+/* themes that can appear at a tier, and a weighted draw of 1-3 of them */
+function themesForTier(t){ return MOB_THEMES.filter(th=>t>=th.lo && t<=th.hi); }
+function pickThemes(tier, n){
+  const pool = themesForTier(tier).slice();
+  const picked = [];
+  for (let i=0;i<n && pool.length;i++){
+    const weights = pool.map(th=>1/(1+Math.abs(tier-(th.lo+th.hi)/2)));
+    const idx = R.weighted(pool.map((th,j)=>[j, weights[j]]));
+    picked.push(pool.splice(idx,1)[0]);
+  }
+  return picked;
+}
+
+/* ------------------- Boss Boons -------------------
+   Defeating a boss offers a choice of Boons. Two kinds:
+   - spell boons: socketed onto an action slot, they warp that spell
+     (mods are consumed by applyBoonToDef in combat.js);
+   - soul passives: written permanently into the soul (stats, hidden stats,
+     soul revivability).
+   kinds:null fits any spell; some boons are useless on some spells. */
+const BOON_TIERS = [
+  { pre:'Lesser',   rar:1, ix:0 },
+  { pre:'Greater',  rar:3, ix:1 },
+  { pre:'Grand',    rar:6, ix:2 },
+];
+const BOON_BASES = [
+  { key:'honed',   n:'Honed',      kinds:['melee','projectile','strike','chain','leap','dash','nova','drain','mine'], m:'dmgMult', tv:[1.25,1.5,1.9], d:v=>'Damage ×'+v },
+  { key:'swift',   n:'Swiftcast',  kinds:null, m:'cdMult', tv:[.8,.6,.45], d:v=>'Cooldown ×'+v },
+  { key:'thrifty', n:'Thrifty',    kinds:null, m:'costMult', tv:[.75,.55,.35], d:v=>'Cost ×'+v },
+  { key:'echo',    n:'Echoing',    kinds:['projectile','nova','strike','melee','chain','cloud','drain'], m:'rangeMult', tv:[1.35,1.7,2.1], d:v=>'Range ×'+v },
+  { key:'vast',    n:'Vast',       kinds:['nova','cloud','strike','mine','wall','heal'], m:'radiusMult', tv:[1.3,1.6,2], d:v=>'Radius ×'+v },
+  { key:'piercing',n:'Piercing',   kinds:['projectile','drain'], m:'pierceAdd', tv:[1,2,4], d:v=>'Pierce +'+v },
+  { key:'bash',    n:'Bulwark',    kinds:['melee','strike','leap','dash'], m:'knock', tv:[1,1,1], d:()=>'Knockback on hit' },
+  { key:'ember',   n:'Embered',    kinds:['melee','projectile','strike','chain','nova','drain','mine'], m:'burnAdd', tv:[2,3,5], d:v=>'Burn '+v+'s on hit' },
+  { key:'frost',   n:'Frostbound', kinds:['melee','projectile','strike','chain','nova','drain','mine'], m:'chillAdd', tv:[1,2,3], d:v=>'Chill '+v+'s on hit' },
+  { key:'concuss', n:'Concussive', kinds:['melee','strike','leap','dash'], m:'stunAdd', tv:[.5,.8,1.2], d:v=>'Stun '+v+'s on hit' },
+  { key:'venom',   n:'Venomed',    kinds:['melee','projectile','chain','cloud','mine'], m:'dotAdd', tv:[4,8,14], d:v=>'Poison +'+v+'/s on hit' },
+  { key:'arcing',  n:'Arcing',     kinds:['projectile','chain'], m:'jumpsAdd', tv:[1,2,3], d:v=>'Bounces +'+v },
+  { key:'legion',  n:'Legion',     kinds:['summon'], m:'countAdd', tv:[1,2,3], d:v=>'Summons +'+v+' extra unit' },
+  { key:'pactlife',n:'Deathless Pact', kinds:['summon'], m:'lifeAdd', tv:[8,16,30], d:v=>'Minions last +'+v+'s' },
+  { key:'pactdmg', n:'Bloodlust Pact', kinds:['summon'], m:'minionDmgMult', tv:[1.3,1.6,2.1], d:v=>'Minion damage ×'+v },
+  { key:'pacthp',  n:'Stout Pact',     kinds:['summon'], m:'minionHpMult', tv:[1.4,1.9,2.6], d:v=>'Minion HP ×'+v },
+  { key:'pactspd', n:'Alacrity Pact',  kinds:['summon'], m:'minionAtkMult', tv:[1.25,1.5,1.8], d:v=>'Minions attack ×'+v+' faster' },
+  { key:'haste',   n:'Accelerated', kinds:['projectile','drain'], m:'projSpeedMult', tv:[1.4,1.8,2.4], d:v=>'Projectile speed ×'+v },
+  { key:'vamp',    n:'Vampiric',    kinds:['melee','projectile','strike','chain','nova','drain'], m:'leechAdd', tv:[.05,.1,.18], d:v=>'Heals '+Math.round(v*100)+'% of damage dealt' },
+  { key:'mend',    n:'Mending',     kinds:['melee','projectile','strike','chain','nova'], m:'selfHealAdd', tv:[6,14,26], d:v=>'Heals you '+v+' on hit' },
+  { key:'sacred',  n:'Sacred',      kinds:['heal'], m:'healMult', tv:[1.4,1.9,2.6], d:v=>'Healing ×'+v },
+  { key:'endure',  n:'Enduring',    kinds:['wall'], m:'wallDurAdd', tv:[3,6,10], d:v=>'Wall lasts +'+v+'s' },
+  { key:'overload',n:'Overload',    kinds:['melee','projectile','strike','nova','chain'], m:'dmgMult', tv:[2,2.75,3.75], d:v=>'Damage ×'+v, extra:{ costMult:1.6 }, warn:'cost ×1.6' },
+  { key:'frenzy',  n:'Frenzied',    kinds:['melee','projectile','strike','chain'], m:'cdMult', tv:[.55,.4,.28], d:v=>'Cooldown ×'+v, extra:{ dmgMult:.7 }, warn:'damage ×0.7' },
+  { key:'keen',    n:'Sundering',   kinds:['projectile','drain','chain'], m:'critAdd', tv:[10,20,35], d:v=>'+ '+v+'% crit chance' },
+  { key:'hex',     n:'Hexbrand',    kinds:['melee','projectile','strike','chain','nova'], m:'curseAdd', tv:[2,3,5], d:v=>'Curses: target deals 30% less dmg for '+v+'s' },
+  { key:'dread',   n:'Terrifying',  kinds:['melee','nova','strike','leap'], m:'fearAdd', tv:[1,1.5,2.5], d:v=>'Fears the target for '+v+'s' },
+  { key:'delay',   n:'Swift Judgment', kinds:['strike'], m:'delayMult', tv:[.6,.4,.25], d:v=>'Strike delay ×'+v },
+  { key:'crush',   n:'Crushing',    kinds:['melee','leap'], m:'dmgMult', tv:[1.6,2.1,2.8], d:v=>'Damage ×'+v, extra:{ cdMult:1.3 }, warn:'cooldown ×1.3' },
+  { key:'twin',    n:'TwinStrike',  kinds:['melee','projectile'], m:'countAdd', tv:[1,1,2], d:v=>'+ '+v+' extra projectile/hit', extra:{ costMult:1.4 }, warn:'cost ×1.4' },
+  { key:'glacial', n:'Glacial',     kinds:['cloud'], m:'dotAdd', tv:[6,12,20], d:v=>'Cloud damage +'+v+'/tick' },
+  { key:'thorn',   n:'Thorned',     kinds:['wall'], m:'dotAdd', tv:[6,12,22], d:v=>'Wall damage +'+v+'/tick' },
+  { key:'reach',   n:'Longarm',     kinds:['melee'], m:'rangeMult', tv:[1.5,2,2.8], d:v=>'Reach ×'+v },
+  { key:'blinkfar',n:'Farslip',     kinds:['blink','dash','leap'], m:'rangeMult', tv:[1.45,1.9,2.5], d:v=>'Distance ×'+v },
+  { key:'mobius',  n:'Mobius',      kinds:['nova','mine'], m:'radiusMult', tv:[1.45,1.9,2.5], d:v=>'Radius ×'+v, extra:{ dmgMult:1.25 }, warn:'damage ×1.25' },
+];
+const BOONS = [];
+BOON_BASES.forEach(b => {
+  BOON_TIERS.forEach((t,ti) => {
+    const mods = {};
+    mods[b.m] = b.tv[ti];
+    if (b.extra) for (const [k,v] of Object.entries(b.extra)) mods[k] = v;
+    // rarity comes from the TIER (bases carry none): Lesser 1, Greater 4, Grand 8.
+    // (b.rar used to be read here, but BOON_BASES have no rar field — every boon
+    // got rarity NaN and every card rendered as '???'.)
+    BOONS.push({ id:b.key+'_t'+ti, name:t.pre+' '+b.n, rarity:Math.min(8,t.rar+ti), kinds:b.kinds,
+      mods, desc:b.d(b.tv[ti]) + (b.warn?' (but '+b.warn+')':'') });
+  });
+});
+const BOONS_BY_ID = {};
+BOONS.forEach(b => BOONS_BY_ID[b.id] = b);
+
+/* Soul-passive boons: written straight into the soul on pick */
+const SOUL_PASSIVES = [
+  { id:'sp_luck1',   name:'Gambler\u2019s Whisper',  rarity:4, desc:'Soul: +2 Luck',                      apply:s=>{ s.stats.luck = (s.stats.luck||0)+2; } },
+  { id:'sp_luck2',   name:'Fortune\u2019s Darling',  rarity:6, desc:'Soul: +4 Luck',                      apply:s=>{ s.stats.luck = (s.stats.luck||0)+4; } },
+  { id:'sp_speed1',  name:'Fleet Spirit',            rarity:3, desc:'Soul: +6% Speed (hidden)',           apply:s=>{ s.stats.speed = (s.stats.speed||0)+6; } },
+  { id:'sp_speed2',  name:'Windborn Spirit',         rarity:6, desc:'Soul: +12% Speed (hidden)',          apply:s=>{ s.stats.speed = (s.stats.speed||0)+12; } },
+  { id:'sp_aspd1',   name:'Quickened Soul',          rarity:3, desc:'Soul: +8% Attack Speed (hidden)',    apply:s=>{ s.stats.atkSpeed = (s.stats.atkSpeed||0)+8; } },
+  { id:'sp_aspd2',   name:'Tempest Soul',            rarity:6, desc:'Soul: +15% Attack Speed (hidden)',   apply:s=>{ s.stats.atkSpeed = (s.stats.atkSpeed||0)+15; } },
+  { id:'sp_range1',  name:'Far Sight',               rarity:3, desc:'Soul: +6% Range (hidden)',           apply:s=>{ s.stats.range = (s.stats.range||0)+6; } },
+  { id:'sp_scale1',  name:'Titan Formula',           rarity:4, desc:'Soul: +8% Scale (hidden)',           apply:s=>{ s.stats.scale = (s.stats.scale||0)+8; } },
+  { id:'sp_vamp1',   name:'Red Thirst',              rarity:4, desc:'Soul: +3% Vampirism (hidden)',       apply:s=>{ s.stats.vampirism = (s.stats.vampirism||0)+3; } },
+  { id:'sp_rev1',    name:'Tenacious Echo',          rarity:3, desc:'Soul revivability +10%',             apply:s=>{ s.reviveBonus = (s.reviveBonus||0)+10; } },
+  { id:'sp_rev2',    name:'Undying Echo',            rarity:5, desc:'Soul revivability +20%',             apply:s=>{ s.reviveBonus = (s.reviveBonus||0)+20; } },
+  { id:'sp_rev3',    name:'Deathless Echo',          rarity:7, desc:'Soul revivability +25%',             apply:s=>{ s.reviveBonus = (s.reviveBonus||0)+25; } },
+  { id:'sp_hp1',     name:'Titan\u2019s Breath',     rarity:2, desc:'Soul: +250 HP',                      apply:s=>{ s.stats.hp += 250; } },
+  { id:'sp_hp2',     name:'Colossus\u2019s Breath',  rarity:5, desc:'Soul: +500 HP',                      apply:s=>{ s.stats.hp += 500; } },
+  { id:'sp_force',   name:'Warcry',                  rarity:3, desc:'Soul: +6 Force, +2 HP Regen',        apply:s=>{ s.stats.force += 6; s.stats.healthRegen += 2; } },
+  { id:'sp_int',     name:'Awakened Mind',           rarity:3, desc:'Soul: +6 Intelligence, +2 Mana Regen', apply:s=>{ s.stats.intelligence += 6; s.stats.manaRegen += 2; } },
+  { id:'sp_end',     name:'Runner\u2019s Lungs',     rarity:3, desc:'Soul: +6 Endurance, +2 Endurance Regen', apply:s=>{ s.stats.endurance += 6; s.stats.enduranceRegen += 2; } },
+  { id:'sp_armors',  name:'Blessed Scales',          rarity:4, desc:'Soul: +5 Armor, +5 Magic Armor',     apply:s=>{ s.stats.armor += 5; s.stats.magicArmor += 5; } },
+  { id:'sp_critpen', name:'Executioner\u2019s Eye',  rarity:4, desc:'Soul: +8% Crit, +6% Armor Pen, +6% Magic Pen', apply:s=>{ s.stats.crit += 8; s.stats.armorPen += 6; s.stats.magicPen += 6; } },
+  { id:'sp_mana',    name:'Deep Well',               rarity:2, desc:'Soul: +15 Mana, +10 Endurance',      apply:s=>{ s.stats.mana += 15; s.stats.endurance += 10; } },
+  { id:'sp_all',     name:'Ascension',               rarity:7, desc:'Soul: +3 to Force, Intelligence, Endurance and Armor', apply:s=>{ s.stats.force += 3; s.stats.intelligence += 3; s.stats.endurance += 3; s.stats.armor += 3; } },
+  { id:'sp_regs',    name:'Everflow',                rarity:5, desc:'Soul: +4 HP Regen, +2 Mana Regen, +2 Endurance Regen', apply:s=>{ s.stats.healthRegen += 4; s.stats.manaRegen += 2; s.stats.enduranceRegen += 2; } },
+];
+
+const SOUL_PASSIVES_BY_ID = {};
+SOUL_PASSIVES.forEach(p => SOUL_PASSIVES_BY_ID[p.id] = p);
+
+/* ------------------- Floors & bosses -------------------
+   10 floors, 10 designed bosses each — every run picks one at random per floor.
+   A boss's real stats are generated at spawn from: its base line, the floor
+   level, the number of rooms uncovered, and a rolled rarity modifier. */
+function FB(id,name,hp,dmg,speed,r,color,sig){ return { id,name,hp,dmg,speed,r,color,sig }; }
+const FLOOR_BOSSES = {
+  /* Floor 1 — The Dungeon: deliberately gentle first champions */
+  gutter_monarch:  FB('gutter_monarch','THE GUTTER MONARCH', 3000,120,60,44,'#9a8a6a','♛'),
+  pit_warden:      FB('pit_warden','THE PIT WARDEN',        3300,130,55,46,'#7a6a5a','⛓'),
+  rusted_colossus: FB('rusted_colossus','THE RUSTED COLOSSUS',3800,115,45,50,'#a06a3a','⚙'),
+  cellar_tyrant:   FB('cellar_tyrant','THE CELLAR TYRANT',  3400,140,65,42,'#6fd86f','👑'),
+  chain_warden:    FB('chain_warden','THE CHAIN WARDEN',    3600,125,58,44,'#8fa8b8','⛓'),
+  iron_mask:       FB('iron_mask','THE IRON MASK',          4000,135,52,45,'#b0b0c0','☠'),
+  ooze_patriarch:  FB('ooze_patriarch','THE OOZE PATRIARCH',3200,110,48,48,'#4ad86a','◉'),
+  gloam_knight:    FB('gloam_knight','THE GLOAM KNIGHT',    4200,150,62,44,'#5a6b8f','⚔'),
+  rat_king:        FB('rat_king','THE RAT KING',            3100,145,72,40,'#8a7a6a','🐀'),
+  warden_twin:     FB('warden_twin','THE WARDEN TWIN',      3500,130,68,42,'#7a8a9a','⚔'),
+  /* Floor 2 — The Foamy Swamp */
+  toad_mother:     FB('toad_mother','THE TOAD MOTHER',      6200,190,50,48,'#5a8f3a','◉'),
+  bog_hydra:       FB('bog_hydra','THE BOG HYDRA',          7000,180,52,50,'#3a7a5a','♆'),
+  leech_matriarch: FB('leech_matriarch','THE LEECH MATRIARCH',6400,200,58,44,'#8a3a5a','✷'),
+  fen_widow:       FB('fen_widow','THE FEN WIDOW',          6800,210,62,42,'#4a3a5a','🕷'),
+  murk_colossus:   FB('murk_colossus','THE MURK COLOSSUS',  7800,170,42,52,'#5a6a4a','⚙'),
+  plaguefather:    FB('plaguefather','THE PLAGUEFATHER',    6600,195,55,46,'#7a9a3a','☣'),
+  root_of_rot:     FB('root_of_rot','THE ROOT OF ROT',      7400,175,40,50,'#6a5a3a','🌿'),
+  swamp_sovereign: FB('swamp_sovereign','THE SWAMP SOVEREIGN',7200,205,60,46,'#4ad88a','👑'),
+  the_drowned_one: FB('the_drowned_one','THE DROWNED ONE',  7000,185,56,46,'#3a6a8a','☂'),
+  moss_behemoth:   FB('moss_behemoth','THE MOSS BEHEMOTH',  8000,165,38,54,'#5a8a4a','🪨'),
+  /* Floor 3 — The Haunted Catacombs */
+  catacomb_king:   FB('catacomb_king','THE CATACOMB KING',  9500,240,60,46,'#a05ad8','☠'),
+  bone_cathedral:  FB('bone_cathedral','THE BONE CATHEDRAL',10500,225,48,52,'#d8d2c4','⛪'),
+  hollow_bride:    FB('hollow_bride','THE HOLLOW BRIDE',    9800,260,66,42,'#c8a8d8','♥'),
+  gravedigger:     FB('gravedigger','THE GRAVEDIGGER',      10200,235,54,48,'#8a7a5a','⛏'),
+  revenant_judge:  FB('revenant_judge','THE REVENANT JUDGE',11000,250,58,44,'#7a5a9a','⚖'),
+  choir_of_worms:  FB('choir_of_worms','THE CHOIR OF WORMS',9600,230,50,50,'#9a8a6a','✷'),
+  pale_shepherd:   FB('pale_shepherd','THE PALE SHEPHERD',  10800,245,56,46,'#d8e0e8','⚰'),
+  ossuary_titan:   FB('ossuary_titan','THE OSSUARY TITAN',  12000,215,40,54,'#b0a890','💀'),
+  wraith_lord:     FB('wraith_lord','THE WRAITH LORD',      10000,265,70,42,'#5a4a8a','👻'),
+  saint_of_nails:  FB('saint_of_nails','THE SAINT OF NAILS',11200,255,52,44,'#c05a5a','✝'),
+  /* Floor 4 — The Ember Forge */
+  forge_heart:     FB('forge_heart','THE FORGE HEART',      13500,300,52,50,'#ff7031','⚙'),
+  magma_tyrant:    FB('magma_tyrant','THE MAGMA TYRANT',    14200,285,48,52,'#ff5020','🌋'),
+  cinder_queen:    FB('cinder_queen','THE CINDER QUEEN',    13000,320,64,42,'#ffb05a','♛'),
+  slag_golem:      FB('slag_golem','THE SLAG GOLEM',        15500,270,40,54,'#8a5a3a','🪨'),
+  ash_saint:       FB('ash_saint','THE ASH SAINT',          13800,310,58,44,'#c8b8a8','✝'),
+  furnace_wraith:  FB('furnace_wraith','THE FURNACE WRAITH',13400,330,68,42,'#ff8844','👻'),
+  hammerfall:      FB('hammerfall','THE HAMMERFALL',        14800,295,50,48,'#b06a2a','⚒'),
+  pyre_knight:     FB('pyre_knight','THE PYRE KNIGHT',      14000,315,60,44,'#d84a2a','⚔'),
+  ember_matron:    FB('ember_matron','THE EMBER MATRON',    13600,305,56,46,'#ff9a5a','🔥'),
+  the_anvil:       FB('the_anvil','THE ANVIL',              16000,280,38,56,'#6a5a5a','⚒'),
+  /* Floor 5 — The Drowned Temple */
+  tide_sovereign:  FB('tide_sovereign','THE TIDE SOVEREIGN',17500,350,54,48,'#4a8fd8','♆'),
+  pearl_idol:      FB('pearl_idol','THE PEARL IDOL',        16800,365,58,44,'#c8e8f0','◉'),
+  depths_maw:      FB('depths_maw','THE MAW BELOW',         18500,340,46,54,'#2a4a6a','👄'),
+  coral_bishop:    FB('coral_bishop','THE CORAL BISHOP',    17200,355,56,46,'#ff9ac8','✝'),
+  drowned_court:   FB('drowned_court','THE DROWNED COURT',  18000,345,50,50,'#3a6a7a','⚰'),
+  leviathan_fry:   FB('leviathan_fry','THE LEVIATHAN FRY',  17600,375,66,42,'#5a9ad8','🐟'),
+  brine_mother:    FB('brine_mother','THE BRINE MOTHER',    18200,350,52,48,'#7ad8c8','✷'),
+  sunken_king:     FB('sunken_king','THE SUNKEN KING',      19000,360,48,52,'#8a9ab0','👑'),
+  temple_storm:    FB('temple_storm','THE TEMPLE STORM',    17000,380,62,44,'#9adcf0','⚡'),
+  abyss_warden:    FB('abyss_warden','THE ABYSS WARDEN',    19500,355,44,54,'#1a3a5a','⛓'),
+  /* Floor 6 — The Storm Spire */
+  thunder_throne:  FB('thunder_throne','THE THUNDER THRONE',22000,410,58,48,'#ffe95a','⚡'),
+  squall_dance:    FB('squall_dance','THE SQUALL DANCER',   21000,430,72,42,'#c8e8ff','🌬'),
+  volt_executioner:FB('volt_executioner','THE VOLT EXECUTIONER',22500,420,62,46,'#f0f0a0','⚔'),
+  cyclone_queen:   FB('cyclone_queen','THE CYCLONE QUEEN',  21500,440,68,44,'#a8d8f0','🌀'),
+  sky_leviathan:   FB('sky_leviathan','THE SKY LEVIATHAN',  24000,395,44,56,'#7a9ab8','🐲'),
+  static_monk:     FB('static_monk','THE STATIC MONK',      21800,425,60,44,'#e8e888','☯'),
+  gale_herald:     FB('gale_herald','THE GALE HERALD',      21200,435,74,40,'#d8f0ff','📯'),
+  stormcrown:      FB('stormcrown','THE STORMCROWN',        23500,415,54,50,'#ffd700','👑'),
+  thunderstruck:   FB('thunderstruck','THE THUNDERSTRUCK',  22800,405,50,52,'#b8a8f0','⚒'),
+  horizon_breaker: FB('horizon_breaker','THE HORIZON BREAKER',24500,400,46,54,'#88a8c8','⚙'),
+  /* Floor 7 — The Verdant Maw */
+  world_root:      FB('world_root','THE WORLD ROOT',        28000,450,42,56,'#6fae3a','🌿'),
+  bloom_tyrant:    FB('bloom_tyrant','THE BLOOM TYRANT',    27000,470,54,48,'#ff9ac8','🌸'),
+  thorn_king:      FB('thorn_king','THE THORN KING',        28500,455,50,52,'#4a7a2a','⚔'),
+  pollen_choir:    FB('pollen_choir','THE POLLEN CHOIR',    26500,480,62,44,'#e8e07a','✷'),
+  grove_guardian:  FB('grove_guardian','THE GROVE GUARDIAN',29000,445,46,54,'#3a7a4a','🛡'),
+  sap_titan:       FB('sap_titan','THE SAP TITAN',          30000,430,38,58,'#8a6a3a','🪵'),
+  vine_matriarch:  FB('vine_matriarch','THE VINE MATRIARCH',27500,465,58,46,'#5a9a4a','🐍'),
+  seed_of_ruin:    FB('seed_of_ruin','THE SEED OF RUIN',    26800,485,60,42,'#c8d84a','◉'),
+  the_green_man:   FB('the_green_man','THE GREEN MAN',      28200,460,52,50,'#4ad86a','🍀'),
+  hungry_garden:   FB('hungry_garden','THE HUNGRY GARDEN',  29500,440,44,56,'#7a8a3a','👄'),
+  /* Floor 8 — The Flesh Warrens */
+  meat_king:       FB('meat_king','THE MEAT KING',          34000,510,46,54,'#c85a5a','👑'),
+  bone_flute:      FB('bone_flute','THE BONE FLUTE',        33000,530,58,44,'#e8dcc8','🎶'),
+  the_molar:       FB('the_molar','THE MOLAR',              36000,495,40,58,'#d8c8b8','🦷'),
+  sinew_weaver:    FB('sinew_weaver','THE SINEW WEAVER',    33500,540,60,46,'#a85a7a','🕸'),
+  heartbeat:       FB('heartbeat','THE HEARTBEAT',          34500,520,52,50,'#ff3a5a','♥'),
+  flesh_sculptor:  FB('flesh_sculptor','THE FLESH SCULPTOR',33800,535,56,48,'#b87a8a','🔪'),
+  womb_of_teeth:   FB('womb_of_teeth','THE WOMB OF TEETH',  37000,505,42,56,'#c8a8a0','👄'),
+  gore_herald:     FB('gore_herald','THE GORE HERALD',      33200,545,64,44,'#d84a4a','📯'),
+  the_patient:     FB('the_patient','THE PATIENT',          35500,515,48,52,'#9a8a9a','⏳'),
+  devourer_womb:   FB('devourer_womb','THE DEVOURER WOMB',  38000,500,38,60,'#8a5a5a','◉'),
+  /* Floor 9 — The Void Rift */
+  void_sovereign:  FB('void_sovereign','THE VOID SOVEREIGN',42000,570,52,52,'#d84aff','👑'),
+  null_knight:     FB('null_knight','THE NULL KNIGHT',      41000,590,60,48,'#8a4ad8','⚔'),
+  entropy_maw:     FB('entropy_maw','THE ENTROPY MAW',      44000,555,44,58,'#5a2a8a','🕳'),
+  star_devourer:   FB('star_devourer','THE STAR DEVOURER',  42500,580,56,50,'#2a1a4a','✦'),
+  the_unnamed:     FB('the_unnamed','THE UNNAMED',          41500,600,58,46,'#6a5a9a','◌'),
+  rift_architect:  FB('rift_architect','THE RIFT ARCHITECT',43000,575,54,50,'#b090ff','⚒'),
+  silence_incarnate:FB('silence_incarnate','THE SILENCE INCARNATE',41800,595,62,44,'#1a1430','✖'),
+  voidling_nest:   FB('voidling_nest','THE VOIDLING NEST',  44500,560,46,56,'#7a4ad8','◉'),
+  event_horizon:   FB('event_horizon','THE EVENT HORIZON',  43500,585,50,52,'#4a3a7a','🌀'),
+  last_mathematician:FB('last_mathematician','THE LAST MATHEMATICIAN',45000,565,48,54,'#e8d8ff','∑'),
+  /* Floor 10 — The Hourglass Sanctum */
+  chronarch:       FB('chronarch','THE CHRONARCH',          52000,640,54,54,'#ffe95a','⏳'),
+  hourglass_tyrant:FB('hourglass_tyrant','THE HOURGLASS TYRANT',54000,620,48,56,'#c8a84a','👑'),
+  yesterday_king:  FB('yesterday_king','THE YESTERDAY KING',53000,630,58,50,'#a89a5a','♻'),
+  frozen_moment:   FB('frozen_moment','THE FROZEN MOMENT',  55000,610,44,58,'#d8e8f0','❄'),
+  time_eater:      FB('time_eater','THE TIME EATER',        54500,635,56,52,'#8a7a3a','🕐'),
+  paradox_twin:    FB('paradox_twin','THE PARADOX TWIN',    52500,650,62,46,'#e8e0b0','⚔'),
+  sand_widow:      FB('sand_widow','THE SAND WIDOW',        53500,640,60,48,'#d8b05a','⌛'),
+  the_last_minute: FB('the_last_minute','THE LAST MINUTE',  56000,615,46,58,'#b8a86a','⏱'),
+  deja_vu:         FB('deja_vu','THE DÉJÀ VU',              52800,655,64,44,'#c8c8a8','👁'),
+  end_of_all_clocks:FB('end_of_all_clocks','THE END OF ALL CLOCKS',58000,625,50,60,'#ffd700','⚙'),
+};
+/* boss base rebase: the raw FB lines above are legacy-scale. Champions now start
+   SMALL — floor-1 bases land at 150-300 hp / 20-50 dmg — and grow per floor;
+   spawning applies only a small rooms-opened modifier and the rarity boost. */
+for (const k in FLOOR_BOSSES){
+  const b = FLOOR_BOSSES[k];
+  b.hp = Math.round(b.hp/15);
+  b.dmg = Math.round(b.dmg*0.3);
+}
+/* theme: floor/wall/edge colors, torch flame tint, crystal & stone tints, ambient darkness */
+const FLOORS = [
+  { id:1, name:'The Dungeon', bosses:['gutter_monarch','pit_warden','rusted_colossus','cellar_tyrant','chain_warden','iron_mask','ooze_patriarch','gloam_knight','rat_king','warden_twin'],
+    bands: [ ['slime','bat','skeleton'], ['skeleton','zombie','bat','spider','cultist'], ['zombie','spider','wraith','cultist','eye','ghoul','bone_hound','necromancer','imp','skel_champ','jailer'] ],
+    circles: ['pillar','rock','crystal'], decor: ['bones','skull','rubble','moss','shroom','crack'],
+    theme: { floor:'#1e1832', wall:'#262040', edge:'#3d3260', torch:'rgba(255,170,60,', stone:['#6a5f8a','#332b52'], crystal:'#785adc', amb:'rgba(5,3,14,0.56)' } },
+  { id:2, name:'The Foamy Swamp', bosses:['toad_mother','bog_hydra','leech_matriarch','fen_widow','murk_colossus','plaguefather','root_of_rot','swamp_sovereign','the_drowned_one','moss_behemoth'],
+    bands: [ ['leech_swarm','swamp_wisp','fen_stalker'], ['fen_stalker','plague_toad','swamp_wisp','leech_swarm','bog_frog','marsh_drone'], ['boglurker','plague_toad','moss_beast','fen_stalker','fen_witch','mud_beast','leech_bloater','drown_ghoul'] ],
+    circles: ['root','boulder','bog_crystal'], decor: ['shroom','moss','rubble','root','root','skull'],
+    theme: { floor:'#16231a', wall:'#22301f', edge:'#3d5a35', torch:'rgba(140,255,120,', stone:['#5a7a4a','#24361f'], crystal:'#4ad88a', amb:'rgba(4,16,8,0.6)' } },
+  { id:3, name:'The Haunted Catacombs', bosses:['catacomb_king','bone_cathedral','hollow_bride','gravedigger','revenant_judge','choir_of_worms','pale_shepherd','ossuary_titan','wraith_lord','saint_of_nails'],
+    bands: [ ['bone_priest','banshee'], ['banshee','tomb_guard','grave_wraith','bone_priest','grave_archer','specter'], ['tomb_guard','grave_wraith','crypt_horror','banshee','soul_eater','cursed_monk','bone_colossus','death_knight'] ],
+    circles: ['ossuary','tombstone','soul_crystal'], decor: ['bones','skull','crack','urn','urn','rubble'],
+    theme: { floor:'#141020', wall:'#2a1a30', edge:'#4a2a50', torch:'rgba(160,90,255,', stone:['#6a5a7a','#2a2038'], crystal:'#5ad8ff', amb:'rgba(10,2,16,0.66)' } },
+  { id:4, name:'The Ember Forge', bosses:['forge_heart','magma_tyrant','cinder_queen','slag_golem','ash_saint','furnace_wraith','hammerfall','pyre_knight','ember_matron','the_anvil'],
+    bands: [ ['imp','skeleton','cultist'], ['cultist','imp','zombie','skel_champ','jailer'], ['skel_champ','jailer','necromancer','wraith','cultist','bone_hound','death_knight','imp'] ],
+    circles: ['pillar','rock','crystal'], decor: ['rubble','crack','bones','skull','rubble','crack'],
+    theme: { floor:'#241410', wall:'#361a12', edge:'#5a2a1a', torch:'rgba(255,120,40,', stone:['#8a5a3a','#3a1a10'], crystal:'#ff7031', amb:'rgba(20,4,0,0.6)' } },
+  { id:5, name:'The Drowned Temple', bosses:['tide_sovereign','pearl_idol','depths_maw','coral_bishop','drowned_court','leviathan_fry','brine_mother','sunken_king','temple_storm','abyss_warden'],
+    bands: [ ['leech_swarm','swamp_wisp','drown_ghoul'], ['drown_ghoul','bog_frog','swamp_wisp','fen_stalker','leech_bloater'], ['mud_beast','drown_ghoul','fen_witch','leech_bloater','boglurker','marsh_drone','soul_eater'] ],
+    circles: ['pillar','bog_crystal','ossuary'], decor: ['urn','rubble','moss','crack','root','skull'],
+    theme: { floor:'#101c28', wall:'#182838', edge:'#2a4a5a', torch:'rgba(90,180,255,', stone:['#4a6a7a','#1a2a38'], crystal:'#5ad8ff', amb:'rgba(2,8,16,0.62)' } },
+  { id:6, name:'The Storm Spire', bosses:['thunder_throne','squall_dance','volt_executioner','cyclone_queen','sky_leviathan','static_monk','gale_herald','stormcrown','thunderstruck','horizon_breaker'],
+    bands: [ ['bat','wraith','cultist'], ['wraith','eye','cultist','specter','bat'], ['specter','eye','wraith','cursed_monk','grave_archer','cultist','soul_eater'] ],
+    circles: ['crystal','pillar','rock'], decor: ['crack','rubble','bones','shroom','moss','crack'],
+    theme: { floor:'#141826', wall:'#1e2438', edge:'#36405a', torch:'rgba(180,220,255,', stone:['#5a6a8a','#222a44'], crystal:'#ffe95a', amb:'rgba(6,8,18,0.58)' } },
+  { id:7, name:'The Verdant Maw', bosses:['world_root','bloom_tyrant','thorn_king','pollen_choir','grove_guardian','sap_titan','vine_matriarch','seed_of_ruin','the_green_man','hungry_garden'],
+    bands: [ ['moss_beast','swamp_wisp','plague_toad'], ['moss_beast','plague_toad','boglurker','fen_witch','moss_beast'], ['fen_witch','mud_beast','moss_beast','boglurker','plague_toad','leech_bloater','soul_eater'] ],
+    circles: ['root','boulder','bog_crystal'], decor: ['moss','shroom','root','moss','root','rubble'],
+    theme: { floor:'#122014', wall:'#1a2e1c', edge:'#2e4a2c', torch:'rgba(120,255,140,', stone:['#4a7a4a','#1c341e'], crystal:'#7fd48a', amb:'rgba(3,14,6,0.6)' } },
+  { id:8, name:'The Flesh Warrens', bosses:['meat_king','bone_flute','the_molar','sinew_weaver','heartbeat','flesh_sculptor','womb_of_teeth','gore_herald','the_patient','devourer_womb'],
+    bands: [ ['ghoul','zombie','slime'], ['ghoul','crypt_horror','zombie','soul_eater','slime'], ['crypt_horror','soul_eater','ghoul','cursed_monk','bone_colossus','death_knight'] ],
+    circles: ['rock','ossuary','pillar'], decor: ['bones','skull','crack','bones','rubble','skull'],
+    theme: { floor:'#201216', wall:'#301820', edge:'#4a2a34', torch:'rgba(255,110,110,', stone:['#7a4a5a','#2a141c'], crystal:'#ff5a7a', amb:'rgba(16,2,6,0.62)' } },
+  { id:9, name:'The Void Rift', bosses:['void_sovereign','null_knight','entropy_maw','star_devourer','the_unnamed','rift_architect','silence_incarnate','voidling_nest','event_horizon','last_mathematician'],
+    bands: [ ['specter','wraith','bat'], ['wraith','specter','eye','soul_eater','bat'], ['specter','soul_eater','wraith','cursed_monk','eye','grave_wraith','banshee'] ],
+    circles: ['crystal','ossuary','rock'], decor: ['crack','bones','crack','skull','rubble','crack'],
+    theme: { floor:'#0e0a1a', wall:'#181030', edge:'#2a1a4a', torch:'rgba(190,120,255,', stone:['#4a3a6a','#140d28'], crystal:'#d84aff', amb:'rgba(4,0,12,0.68)' } },
+  { id:10, name:'The Hourglass Sanctum', bosses:['chronarch','hourglass_tyrant','yesterday_king','frozen_moment','time_eater','paradox_twin','sand_widow','the_last_minute','deja_vu','end_of_all_clocks'],
+    bands: [ ['specter','bone_priest','eye'], ['specter','bone_priest','tomb_guard','cursed_monk','eye'], ['bone_colossus','death_knight','soul_eater','cursed_monk','specter','tomb_guard','crypt_horror'] ],
+    circles: ['pillar','crystal','ossuary'], decor: ['urn','crack','bones','rubble','urn','skull'],
+    theme: { floor:'#1c1a10', wall:'#2a2618', edge:'#46402a', torch:'rgba(255,230,140,', stone:['#7a6a4a','#2a2414'], crystal:'#ffe95a', amb:'rgba(12,10,2,0.6)' } },
+];
+/* pick this floor's champion at random — every run meets a different boss */
+function pickBoss(fl){
+  const f = FLOORS[clamp(fl,1,10)-1];
+  return FLOOR_BOSSES[R.pick(f.bosses)] || FLOOR_BOSSES[f.bosses[0]];
+}
+/* the champion of the current floor this run (G.boss is set per floor) */
+function bossOf(){
+  if (G.boss) return G.boss;
+  const f = FLOORS[(G.floor||1)-1] || FLOORS[0];
+  return FLOOR_BOSSES[f.bosses[0]];
+}
+
+/* ------------------- Character looks (per body design) ------------------- */
+const LOOKS = {};
+function LK(name, weapon, head, cape){ LOOKS[name] = { weapon, head, cape:!!cape }; }
+LK('Warrior','sword','helm');
+LK('Assassin','dagger','hood');
+LK('Mage','staff','wizard');
+LK('Priest','mace','halo',true);
+LK('Necromancer','scythe','hood');
+LK('Paladin','mace','helm',true);
+LK('Ranger','bow','hood');
+LK('Rogue','dagger','bandana');
+LK('Monk','fist','none');
+LK('Barbarian','axe','horns');
+LK('Druid','staff','hood');
+LK('Warlock','wand','horns');
+LK('Bard','wand','hat');
+LK('Knight','sword','helm',true);
+LK('Samurai','katana','kabuto',true);
+LK('Ninja','dagger','mask');
+LK('Pirate','sword','bandana');
+LK('Alchemist','wand','hat');
+LK('Summoner','staff','hat');
+LK('Witch Hunter','gun','hat');
+LK('Gladiator','spear','helm');
+LK('Duelist','sword','hat');
+LK('Vampire','sword','none');
+LK('Golemancer','staff','helm');
+LK('Time Mage','staff','wizard');
+LK('Blood Mage','wand','horns');
+LK('Frost Mage','staff','wizard');
+LK('Pyromancer','staff','wizard');
+LK('Storm Caller','staff','wizard');
+LK('Shaman','staff','horns');
+LK('Beast Tamer','spear','none');
+LK('Gunslinger','gun','hat');
+LK('Illusionist','wand','hat');
+LK('Reaper','scythe','hood');
+LK('Valkyrie','spear','winghelm',true);
+LK('Berserker','axe','horns');
+LK('Crusader','greatsword','helm',true);
+LK('Shadow Dancer','dagger','hood');
+LK('Plague Doctor','dagger','plague');
+LK('Rune Knight','sword','helm',true);
+LK('Spellblade','sword','hat');
+LK('Dragoon','spear','helm',true);
+LK('Inquisitor','mace','hat',true);
+LK('Oracle','staff','halo');
+LK('Geomancer','staff','none');
+LK('Death Knight','greatsword','helm',true);
+LK('Battle Monk','fist','bandana');
+LK('Beastheart','axe','none');
+LK('Occultist','book','hood');
+LK('Warden','spear','helm');
+LK('Trickster','dagger','hat');
+LK('Warlord','greatsword','helm',true);
+LK('Star Caller','staff','wizard');
+LK('Grave Warden','mace','helm');
+LK('Feral Shifter','fist','horns');
+LK('Hollow Saint','mace','halo',true);
+LK('Wretch','dagger','none');
+LK('Dungeon Floozy','wand','hat');
+LK('Iron Monk','fist','bandana');
+LK('Void Herald','staff','horns');
+const BODIES_BY_NAME = {};
+BODIES.forEach(b => BODIES_BY_NAME[b.name] = b);
+function charLook(arch){
+  return Object.assign({ color: arch.color }, LOOKS[arch.name] || { weapon:'sword', head:'none', cape:false });
+}
