@@ -25,6 +25,8 @@ window.addEventListener('load', ()=>{
   migrateSave();
   initTooltip();
   G.ctx = document.getElementById('canvas').getContext('2d');
+  fitScreen();
+  window.addEventListener('resize', fitScreen);
   document.getElementById('toast-wrap') || document.getElementById('game').appendChild(Object.assign(document.createElement('div'),{id:'toast-wrap'}));
   bindInput();
   bindHubTabs();
@@ -401,6 +403,15 @@ function healStuckModals(){
     const pe = document.getElementById('portal-prompt');
     if (!pe || pe.classList.contains('hidden')) G.portalPromptOpen = false;
   }
+}
+
+/* scale the game screen to fill the viewport and render at that resolution */
+function fitScreen(){
+  const scr = document.getElementById('game'), cv = document.getElementById('canvas');
+  const k = Math.max(.35, Math.min(3, Math.min(window.innerWidth/CV.w, window.innerHeight/CV.h)));
+  CV.k = k;
+  scr.style.transform = 'scale('+k+')';
+  cv.width = Math.round(CV.w*k); cv.height = Math.round(CV.h*k);
 }
 
 /* ------------------- Input ------------------- */

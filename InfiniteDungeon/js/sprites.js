@@ -620,8 +620,9 @@ function drawMinionArt(c, mn){
   if (!k) return false;
   const e = spriteEntry('min:'+k, function(){ return minionSpriteSvg(k); });
   if (!e.ready) return false;
-  const size = mn.r*3.2;
-  const cy = mn.y + mn.r*0.8 - size*0.36;
+  const r2 = mn.r*ENT_SCALE;
+  const size = r2*3.2;
+  const cy = mn.y + r2*0.8 - size*0.36;
   const flip = G.player && G.player.x < mn.x;
   const bob = Math.sin(G.time*3.2 + mn.x*0.13)*1.2;
   return drawSpriteCentered(c, e, mn.x, cy, size, flip, bob);

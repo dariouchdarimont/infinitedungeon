@@ -1113,11 +1113,12 @@ function render(){
   const c = G.ctx;
   const p = G.player, room = G.room;
   const theme = (FLOORS[G.floor-1]||FLOORS[0]).theme;
+  c.setTransform(CV.k||1,0,0,CV.k||1,0,0);
   c.save();
   if (G.shake>0) c.translate(R.f(-G.shake,G.shake), R.f(-G.shake,G.shake));
   // ---- floor & walls: baked per-room texture, blitted in one drawImage ----
   c.fillStyle = '#100c1c'; c.fillRect(0,0,CV.w,CV.h);
-  c.drawImage(roomTexture(room, theme), 0, 0);
+  c.drawImage(roomTexture(room, theme), 0, 0, CV.w, CV.h);
   // blood decals
   for (const dcl of G.decals){
     c.fillStyle = 'rgba(115,22,26,'+dcl.a+')';
@@ -1224,7 +1225,7 @@ function render(){
     c.globalAlpha = fade;
     if (!drawMinionArt(c, mn)){
     c.fillStyle = mn.color;
-    c.beginPath(); c.arc(mn.x,mn.y,mn.r,0,7); c.fill();
+    c.beginPath(); c.arc(mn.x,mn.y,mn.r*ENT_SCALE,0,7); c.fill();
     c.strokeStyle='#0006'; c.stroke();
     c.fillStyle='#fff'; c.beginPath(); c.arc(mn.x-2,mn.y-2,1.6,0,7); c.fill();
     }
@@ -1448,7 +1449,7 @@ function drawBossBar(c, boss){
 }
 
 function drawPlayer(c, p){
-  drawCharacter(c, p.x, p.y, p.r, charLook(p.body.archetype), p.aim, p.walk||0, { aura: p.soul ? rarColor(p.soul.rarity) : null, swing: p.atkCd>0 ? 1 - p.atkCd/0.45 : 0 });
+  drawCharacter(c, p.x, p.y, p.r*ENT_SCALE, charLook(p.body.archetype), p.aim, p.walk||0, { aura: p.soul ? rarColor(p.soul.rarity) : null, swing: p.atkCd>0 ? 1 - p.atkCd/0.45 : 0 });
 }
 
 /* ------------------- Character design system ------------------- */
@@ -1678,7 +1679,7 @@ function drawHeadgear(c, hx, hy, r, head, cloth, aim){
 
 function drawMob(c, m){
   const wob = Math.sin(m.wobble)*2;
-  const r = m.r, px = m.x, py = m.y;
+  const r = m.r*ENT_SCALE, px = m.x, py = m.y;
   // rarity / boss glow behind the body
   if ((m.rar||0) >= 2 || m.isBoss){
     const gc = m.isBoss ? '#ffd700' : rarColor(m.rar);
@@ -3294,12 +3295,14 @@ function hexMix(a, b, t){ // blend two #rrggbb colors, returns hex
 }
 
 function roomTexture(room, theme){
-  const stamp = G.floor+':'+room.key+':'+room.seed;
+  const stamp = G.floor+':'+room.key+':'+room.seed+':'+Math.round((CV.k||1)*100);
   let cv = roomTexCache.get(stamp);
   if (cv) return cv;
   cv = document.createElement('canvas');
-  cv.width = CV.w; cv.height = CV.h;
+  const k = CV.k||1;
+  cv.width = Math.round(CV.w*k); cv.height = Math.round(CV.h*k);
   const tc = cv.getContext('2d');
+  tc.setTransform(k,0,0,k,0,0);
   const rng = mulberry32((Math.floor(room.seed*1e9) ^ (room.x*19349663) ^ (room.y*73856093) ^ 0x9E3779B9) >>> 0);
   const cols = roomPalette(theme, rng);
   bakeWalls(tc, theme, rng, cols);

@@ -4,7 +4,7 @@
    ============================================================ */
 'use strict';
 
-const CV = { w:960, h:640, wall:42 };
+const CV = { w:960, h:640, wall:42, k:1 };  // k: viewport zoom set by fitScreen
 
 /* effect check: effects live on the BODY now (old souls may still carry traits) */
 function hasPow(p, id){

@@ -47,6 +47,8 @@ function saveGame(){
 
 /* ------------------- Stat helpers ------------------- */
 // The 13 core stats
+/* bodies are drawn this much larger than their collision radius (mobs, player, minions) */
+const ENT_SCALE = 1.3;
 const STAT_KEYS = ['hp','force','mana','intelligence','endurance','armor','magicArmor','crit','armorPen','magicPen','manaRegen','healthRegen','enduranceRegen','luck','speed','atkSpeed','range','scale','vampirism'];
 const STAT_LABEL = {
   hp:'HP', force:'Force', mana:'Mana', intelligence:'Intelligence', endurance:'Endurance',
