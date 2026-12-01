@@ -711,14 +711,14 @@ function rollDiffGain(floor){
   const [lo,hi] = DIFF_ROOM_GAIN[clamp(floor,1,10)];
   return R.i(lo,hi);
 }
-/* difficulty score → enemy tier (1-20). Floor 1 ends around score 35 (tier ~2),
-   floor 2 stacks up to ~120 (tier ~7), floor 3 to ~295 (tier ~17) — the cap is
-   hit on floor 4, and deeper floors keep throwing tier-20 designs at you. */
+/* difficulty score → enemy tier (1-50). One tier per 50 score: tier 2 at ~50,
+   tier 7 at ~300, tier 20 at ~950 — the cap is
+   hit around score 2450, and deep floors keep climbing to tier 50. */
 function diffTierFor(score){
   const s = score||0;
   if (s < 4) return 0.2;
   if (s < 9) return 0.5;
-  return clamp(1 + Math.floor(s/18), 1, 20);
+  return clamp(1 + Math.floor(s/50), 1, 50);
 }
 /* distinct designs per tier: 100 at tier 1 … 5 at tier 20 */
 function enemyCountForTier(t){ return 105 - 5*t; }
@@ -957,6 +957,53 @@ function genEnemyCatalog(){
         xp, gold:[1,2], aura:false, desc: th.name+' \u00b7 difficulty '+t+' \u00b7 '+role.label });
     }
   });
+  /* extended tier system: deep tiers 21-50 plus a half-tier step between every
+     pair of integer tiers, so the climb to tier 50 is smooth and low tiers
+     linger in the spawn pool as difficulty grows */
+  const endgameElig = () => MOB_THEMES.filter(th=>['beast','void','draconic','celestial'].includes(th.id));
+  const extraTiers = [];
+  for (let t=1; t<50; t++){
+    const v = t + 0.5;
+    extraTiers.push({ t:v, need:6, elig: v<=20 ? MOB_THEMES.filter(th=>v>=th.lo && v<=th.hi) : endgameElig() });
+  }
+  for (let t=21; t<=50; t++) extraTiers.push({ t, need:6, elig:endgameElig() });
+  extraTiers.forEach(({t:v, need, elig})=>{
+    const weights = elig.map(th=>1/(1+Math.abs(v-(th.lo+th.hi)/2)));
+    const W = weights.reduce((a,b)=>a+b,0);
+    const counts = elig.map((th,i)=>Math.floor(need*weights[i]/W));
+    let left = need - counts.reduce((a,b)=>a+b,0), k=0;
+    while (left>0){ counts[k%counts.length]++; left--; k++; }
+    elig.forEach((th,ti)=>{
+      for (let i=0;i<counts[ti];i++){
+        const base = th.bases[i % th.bases.length];
+        const epi = th.epithets[Math.floor(i/th.bases.length) % th.epithets.length];
+        const role = MOB_ROLES[base.role];
+        const slug = base.n.toLowerCase().replace(/[^a-z0-9]+/g,'_');
+        const id = th.id+'_'+slug+'_'+v+'_'+i;
+        const size = (base.s||1) * th.size * (1 + (v-1)*0.025);
+        const hp = Math.max(15, Math.round((110 + (v-1)*130 + Math.pow(v-1,2.1)*17) * role.hp * cf(.9,1.1)));
+        const dmg = Math.max(3, Math.round((30 + (v-1)*19 + Math.pow(v-1,1.9)*2.1) * role.dmg * cf(.9,1.1)));
+        const speed = Math.round(role.speed * cf(.9,1.1));
+        const r = Math.round(clamp(9*size, 6, 26)*10)/10;
+        const xp = Math.max(2, Math.round(8 * (1 + (v-1)*.9 + Math.pow(v-1,1.8)*.06) * (.6+role.cost*.25) * cf(.9,1.1)));
+        const resist = (th.resist && Math.floor(v)>=th.resist.tier)
+          ? { [th.resist.type]: Math.round(Math.min(.5,.12+v*.018)*100)/100 } : null;
+        const immune = th.immune.filter(([,tr])=>Math.floor(v)>=tr).map(([s])=>s);
+        const special = th.special && Math.floor(v)>=th.special.tier
+          ? { kind:th.special.kind, cd:th.special.cd, color:th.colors[i%th.colors.length] } : null;
+        let name = epi+' '+base.n;
+        if (v>=16) name = MOB_MYTHIC_PREFIX[(Math.floor(v)+i)%MOB_MYTHIC_PREFIX.length]+' '+name;
+        defs.push({ id, name, theme:th.id, themeName:th.name, themeDesc:th.desc, base:base.n,
+          diff:v, role:base.role, hp, dmg, speed, r, color:th.colors[i%th.colors.length],
+          behavior:role.behavior, magic:!!role.magic,
+          resist, immune:immune.length?immune:null, special,
+          projSpeed: role.behavior==='shooter' ? 250+v*8 : null,
+          projColor: role.behavior==='shooter' ? th.colors[i%th.colors.length] : null,
+          xp, gold:[Math.max(1,Math.round(xp*.6)), Math.max(2,Math.round(xp*1.3))],
+          aura: v>=12, desc: th.name+' \u00b7 difficulty '+v+' \u00b7 '+role.label });
+      }
+    });
+  });
   return defs;
 }
 const MOBS = genEnemyCatalog();
@@ -968,7 +1015,8 @@ function mobDifficulty(d){ return d.diff || 1; }
    low-tier rooms swarm with vermin, high-tier rooms field a few monsters */
 function mobCost(m){ return Math.max(1, Math.round((MOB_ROLES[m.role]?.cost||3) * (1 + (m.diff-1)*0.06))); }
 /* themes that can appear at a tier, and a weighted draw of 1-3 of them */
-function themesForTier(t){ return MOB_THEMES.filter(th=>t>=th.lo && t<=th.hi); }
+/* deep tiers (21-50) reuse the endgame themes — their bands end at 20 */
+function themesForTier(t){ const tt = Math.min(t, 20); return MOB_THEMES.filter(th=>tt>=th.lo && tt<=th.hi); }
 function pickThemes(tier, n){
   const pool = themesForTier(tier).slice();
   const picked = [];
