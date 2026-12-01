@@ -4503,21 +4503,22 @@ function openBoonSocketDialog(boonItem){
   let rows = '';
   let fitsCount = 0;
   G.player.actions.forEach((a,i)=>{
-    if (!a.spell || a.bonus) return;
+    if (!a.spell) return;
     const def = SPELLS[a.spell];
     const fits = boonFitsSpell(boonItem.boon, def);
     if (fits) fitsCount++;
     const curBoons = actionBoonList(a).map(id => BOONS_BY_ID[id] || SPELL_BOONS_BY_ID[id]).filter(Boolean);
+    const slotTag = 'SLOT '+(i+1)+' · '+def.kind+(a.bonus?' · <span style="color:#c9a227">from item</span>':'');
     if (i===moveFrom){
       rows += `<div style="display:flex;align-items:center;gap:8px;margin:5px 0;padding:6px 10px;background:#241f30;border:1px dashed #554a77;border-radius:6px;opacity:.6">
         <canvas width="52" height="52" style="width:26px;height:26px;border-radius:4px"></canvas>
-        <div style="flex:1"><div style="font-size:9px;color:#8878aa">SLOT ${i+1} · ${def.kind}</div>${rarNameHtml(def.rar||0,'<b>'+def.name+'</b>')}</div>
+        <div style="flex:1"><div style="font-size:9px;color:#8878aa">${slotTag}</div>${rarNameHtml(def.rar||0,'<b>'+def.name+'</b>')}</div>
         <span style="color:#8878aa;font-size:11px">socketed here</span></div>`;
       return;
     }
     rows += `<div class="boon-slot" data-i="${i}" style="display:flex;align-items:center;gap:8px;margin:5px 0;padding:6px 10px;background:${fits?'#1a2432':'#241a20'};border:1px solid ${fits?'#3a5f66':'#5a3a3a'};border-radius:6px;${fits?'cursor:pointer':'opacity:.55'}">
       <canvas width="52" height="52" style="width:26px;height:26px;border-radius:4px"></canvas>
-      <div style="flex:1"><div style="font-size:9px;color:#8878aa">SLOT ${i+1} · ${def.kind}</div>${rarNameHtml(def.rar||0,'<b>'+def.name+'</b>')}
+      <div style="flex:1"><div style="font-size:9px;color:#8878aa">${slotTag}</div>${rarNameHtml(def.rar||0,'<b>'+def.name+'</b>')}
       ${curBoons.length?`<span style="color:${rarColor(curBoons[0].rarity)};font-size:10px">⟡ ${curBoons.map(x=>x.name).join(' · ')}${curBoons.length>1?' (stacked)':''}</span>`:''}</div>
       <span style="color:${fits?'#6ad88a':'#d86a6a'};font-size:11px">${fits?(curBoons.length?'stack':'bless'):'no fit'}</span></div>`;
   });
@@ -4548,7 +4549,11 @@ function openBoonSocketDialog(boonItem){
         const si = src.boons.indexOf(boonItem.boon);
         if (si >= 0) src.boons.splice(si, 1);
         src.boon = src.boons[0]||null;
-        if (G.player.body.boons){
+        if (src.bonus && SPELLS[src.spell]){
+          G.player.body.bonusBoons = G.player.body.bonusBoons || {};
+          if (src.boons.length) G.player.body.bonusBoons[src.spell] = src.boons.slice();
+          else delete G.player.body.bonusBoons[src.spell];
+        } else if (G.player.body.boons){
           if (src.boons.length) G.player.body.boons[moveFrom] = src.boons.slice();
           else delete G.player.body.boons[moveFrom];
         }
@@ -4557,8 +4562,13 @@ function openBoonSocketDialog(boonItem){
       act.boons = actionBoonList(act);
       act.boons.push(boonItem.boon);
       act.boon = act.boons[0]||null;
-      G.player.body.boons = G.player.body.boons || {};
-      G.player.body.boons[i] = act.boons.slice();
+      if (act.bonus){
+        G.player.body.bonusBoons = G.player.body.bonusBoons || {};
+        G.player.body.bonusBoons[act.spell] = act.boons.slice();
+      } else {
+        G.player.body.boons = G.player.body.boons || {};
+        G.player.body.boons[i] = act.boons.slice();
+      }
       const inv = G.inventory.indexOf(boonItem);
       if (inv >= 0) G.inventory.splice(inv, 1);
       refreshSlotCosts(); renderInventory(); saveGame();

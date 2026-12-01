@@ -167,11 +167,17 @@ function recalcPlayer(p){
   applyBonusSpellActions(p);
 }
 
-/* Spellwoven equipment (top rarities) grants an extra action slot at the end */
+/* Spellwoven equipment (top rarities) grants an extra action slot at the end.
+   Item spells can carry socketed boons too — they persist per SPELL id in
+   body.bonusBoons, so they survive recalc and re-equipping the item. */
 function applyBonusSpellActions(p){
   p.actions = p.actions.filter(a=>!a.bonus);
+  const bb = (p.body && p.body.bonusBoons) || {};
   for (const it of Object.values(p.body.equipment)){
-    if (it && it.spell && SPELLS[it.spell]) p.actions.push({ spell:it.spell, cd:0, bonus:true });
+    if (it && it.spell && SPELLS[it.spell]){
+      const blist = (bb[it.spell]||[]).filter(Boolean);
+      p.actions.push({ spell:it.spell, cd:0, bonus:true, boons: blist, boon: blist[0]||null });
+    }
   }
   while (p.actions.length > 8) p.actions.pop();
 }
