@@ -573,7 +573,7 @@ function castSpell(p, def){
       if (def.novaStun) {} // warcry handled in buff
       for (const m of [...G.mobs]){
         if (dist(p.x,p.y,m.x,m.y) <= def.radius + m.r && def.dmg>0)
-          damageMob(m, def.dmg + stat*.5, type, { color:def.color, chill:def.chill, burn:def.burn, stun:def.stun, fear:def.fear, curse:def.curse, dot:def.dot, dotDur:def.dotDur, leech:def.leech, critChance:def.critChance });
+          damageMob(m, def.dmg + stat*.5, type, { color:def.color, chill:def.chill, burn:def.burn, stun:def.stun, fear:def.fear, curse:def.curse, dot:def.dot, dotDur:def.dotDur, leech:def.leech, selfHeal:def.selfHeal, critDmgAdd:def.critDmgAdd, critChance:def.critChance });
         else if (def.curse || def.fear) applyMobStatus(m, def);
       }
       if (def.selfHeal) healPlayer(p, def.selfHeal);
@@ -1503,7 +1503,7 @@ function updateSpellEntities(dt, isHost){
       if (st.selfHeal) healPlayer(p, st.selfHeal);
       for (const m of [...G.mobs]){
         if (dist(st.x,st.y,m.x,m.y) <= st.radius + m.r)
-          damageMob(m, st.dmg, st.type, { color:st.color, burn:st.burn, chill:st.chill, stun:st.stun, fear:st.fear, curse:st.curse, dot:st.dot, dotDur:st.dotDur, leech:st.leech, critBonus:st.critBonus, critDmgAdd:st.critDmgAdd, critChance:st.critChance, knock:st.knock });
+          damageMob(m, st.dmg, st.type, { color:st.color, burn:st.burn, chill:st.chill, stun:st.stun, fear:st.fear, curse:st.curse, dot:st.dot, dotDur:st.dotDur, leech:st.leech, selfHeal:st.selfHeal, critBonus:st.critBonus, critDmgAdd:st.critDmgAdd, critChance:st.critChance, knock:st.knock });
       }
     }
     if (st.t >= st.delay + .15) G.strikes.splice(G.strikes.indexOf(st),1);
