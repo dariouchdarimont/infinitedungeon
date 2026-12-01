@@ -417,20 +417,21 @@ function gachaBox(b){
 function renderTabShop(){
   const el = document.getElementById('tab-shop');
   const boxes = [
-    { id:'buy-soul',      icon:'✦', name:'Soul Summon',  price:50,  bias:0,   blurb:'A random soul with rolled stats.' },
-    { id:'buy-body',      icon:'⚔', name:'Body Summon',  price:150, bias:0,   blurb:'A random body. Death is definitive.' },
-    { id:'buy-soul-prem', icon:'👑', name:'Premium Soul', price:400, bias:1.4, blurb:'Strong rarity bias. GODLY!! territory.' },
-    { id:'buy-body-prem', icon:'👑', name:'Premium Body', price:600, bias:1.4, blurb:'Strong rarity bias. Legendary bodies.' },
+    { id:'buy-soul',        what:'soul', icon:'\u2726', name:'Soul Summon',  price:50,   bias:0,   blurb:'A random soul with rolled stats.' },
+    { id:'buy-soul-adept',  what:'soul', icon:'\u2726', name:'Adept Soul',   price:200,  bias:0.8, blurb:'Better odds, fair price.' },
+    { id:'buy-soul-prem',   what:'soul', icon:'\u{1F451}', name:'Premium Soul', price:400,  bias:1.4, blurb:'Strong rarity bias. GODLY!! territory.' },
+    { id:'buy-soul-mythic', what:'soul', icon:'\u{1F31F}', name:'Mythic Soul',  price:900,  bias:2.2, blurb:'The deepest pull. GODLY!! shines here.' },
+    { id:'buy-body',        what:'body', icon:'\u2694', name:'Body Summon',  price:150,  bias:0,   blurb:'A random body. Death is definitive.' },
+    { id:'buy-body-adept',  what:'body', icon:'\u2694', name:'Adept Body',   price:450,  bias:0.8, blurb:'Better odds, fair price.' },
+    { id:'buy-body-prem',   what:'body', icon:'\u{1F451}', name:'Premium Body', price:600,  bias:1.4, blurb:'Strong rarity bias. Legendary bodies.' },
+    { id:'buy-body-mythic', what:'body', icon:'\u{1F31F}', name:'Mythic Body',  price:1200, bias:2.2, blurb:'The deepest pull. Legendary bodies live here.' },
   ];
   el.innerHTML = `
-    <div class="shop-row">${boxes.slice(0,2).map(gachaBox).join('')}</div>
-    <div class="shop-row">${boxes.slice(2).map(gachaBox).join('')}</div>
+    <div class="shop-row">${boxes.slice(0,4).map(gachaBox).join('')}</div>
+    <div class="shop-row">${boxes.slice(4).map(gachaBox).join('')}</div>
     <div class="gacha-result" id="gacha-result"></div>`;
-  el.querySelector('#buy-soul').onclick = ()=>buy('soul', 50, 0);
-  el.querySelector('#buy-soul-prem').onclick = ()=>buy('soul', 400, 1.4);
-  el.querySelector('#buy-body').onclick = ()=>buy('body', 150, 0);
-  el.querySelector('#buy-body-prem').onclick = ()=>buy('body', 600, 1.4);
   for (const b of boxes){
+    el.querySelector('#'+b.id).onclick = ()=>buy(b.what, b.price, b.bias);
     const box = el.querySelector('#box-'+b.id);
     attachTip(box.querySelector('h3'), `<div style="max-width:230px"><b style="color:#c9a227">Rarity odds</b><br>${gachaOddsHtml(b.bias)}</div>`);
   }
@@ -440,16 +441,45 @@ function gachaResultCards(items){
   const el = document.getElementById('gacha-result');
   el.innerHTML = '';
   const h = document.createElement('div'); h.className='card-list';
-  for (const it of items){
+  items.forEach((it, i)=>{
     const d = document.createElement('div');
+    d.className = 'ga-pop'; d.style.animationDelay = (i*90)+'ms';
     if (it.__type==='soul'){
       d.appendChild(soulCard(it, false, ()=>{}));
     } else if (it.__type==='body'){
       d.appendChild(bodyCard(it, false, ()=>{}));
     }
     h.appendChild(d);
-  }
+  });
   el.appendChild(h);
+}
+
+/* skippable gacha opening animation: rune rings spin around an orb tinted by
+   the best rarity pulled, then the result cards pop in. Tap anywhere to skip. */
+function playGachaAnimation(results, done){
+  done = done || (()=>gachaResultCards(results));
+  const ov = document.createElement('div');
+  ov.className = 'gacha-anim';
+  const best = results.reduce((m,r)=>Math.max(m, r.rarity||0), 0);
+  const col = (RARITIES[best]||RARITIES[0]).color;
+  ov.innerHTML = `
+    <div class="ga-core" style="--ga-col:${col}">
+      <div class="ga-ring ga-r1"></div>
+      <div class="ga-ring ga-r2"></div>
+      <div class="ga-orb"></div>
+    </div>
+    <div class="ga-text">Summoning</div>
+    <button class="ga-skip">Skip \u25B8</button>`;
+  document.body.appendChild(ov);
+  let closed = false;
+  const finish = ()=>{
+    if (closed) return; closed = true;
+    ov.classList.add('ga-out');
+    setTimeout(()=>{ ov.remove(); done(); }, 240);
+  };
+  ov.querySelector('.ga-skip').onclick = (e)=>{ e.stopPropagation(); finish(); };
+  ov.onclick = finish;
+  setTimeout(finish, 1500);
 }
 
 function buy(what, cost, bias){
@@ -462,7 +492,7 @@ function buy(what, cost, bias){
     const b = rollBody(rollRarity(bias)); SAVE.bodies.push(b); b.__type='body'; results.push(b);
   }
   saveGame(); renderHub();
-  gachaResultCards(results);
+  if (results.length) playGachaAnimation(results); else gachaResultCards(results);
 }
 
 function rollBody(rarIdx){
@@ -3084,13 +3114,14 @@ function ensureTooltipCss(){
       border:1px solid #6a5a9a;border-radius:6px;padding:8px 11px;color:#e8e0d0;font-family:sans-serif;
       font-size:12px;line-height:1.5;box-shadow:0 4px 18px rgba(0,0,0,.8);display:none}
     .stat-bars{margin:4px 0}
-    .sb-row{display:flex;align-items:center;gap:6px;margin:2px 0}
-    .sb-l{width:86px;font-size:10px;color:#9a92b5;flex:none;text-align:right}
-    .sb-track{flex:1;height:6px;background:#221c38;border-radius:3px;overflow:hidden}
+    .sb-row{display:flex;align-items:center;gap:6px;margin:2.5px 0}
+    .sb-l{width:86px;font-size:10.5px;color:#b7aed6;flex:none;text-align:right}
+    .sb-track{flex:1;height:7px;background:rgba(0,0,0,.5);border-radius:999px;overflow:hidden}
     .sb-track-sm{width:84px;flex:none}
     .sb-ic{font-size:11px;font-family:'Segoe UI Emoji','Noto Color Emoji',sans-serif}
-    .sb-fill{height:100%;border-radius:3px}
-    .sb-v{width:44px;font-size:10px;color:#d8d2c4;flex:none}
+    .sb-ic svg{filter:drop-shadow(0 0 2px rgba(0,0,0,.7))}
+    .sb-fill{height:100%;border-radius:999px}
+    .sb-v{width:44px;font-size:10.5px;font-weight:600;color:#f0ecff;flex:none}
     .shrine-card{width:110px;height:150px;border-radius:10px;cursor:pointer;position:relative;
       background:linear-gradient(160deg,#2a2148,#141024);border:2px solid #554a77;display:inline-block;
       margin:0 8px;vertical-align:middle;transition:transform .15s}

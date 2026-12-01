@@ -572,6 +572,10 @@ function pickRarityRoll(luck){
 }
 /* souls now define ALL stats — scale factors for the soul stat roll */
 const SOUL_STAT_SCALE = { force:1.5, mana:7, intelligence:1.5, endurance:1.5, armor:1.0, magicArmor:0.9, crit:1.8, armorPen:1.4, magicPen:1.4, manaRegen:0.4, healthRegen:2.4, enduranceRegen:0.8 };
+/* fair offense/defense ranges: [lameLo, lameHi, godlyLo, godlyHi] blended by rarity.
+   Every soul rolls ALL of these, rare souls are never near-zero, and 2-4 random
+   "signature" stats always roll high so each soul has a combat identity. */
+const SOUL_STAT_RANGES = { force:[1,3,7,15], intelligence:[1,3,7,15], armor:[1,2.5,7,16], magicArmor:[1,2.5,6,14], crit:[1,2,7,14], armorPen:[1,2,5,11], magicPen:[1,2,5,11] };
 const ROLLABLE = STAT_KEYS.filter(k => !['hp','luck','speed','atkSpeed','range','scale','vampirism'].includes(k)); // hidden stats are NOT rolled normally: very rare
 const LAME_BODIES = ['Wretch'];
 for (const a of BODIES){
@@ -613,14 +617,19 @@ function genSoul(rarIdx){
   // mana/endurance/health use explicit per-rarity tables
   const MANA_RANGES = [[2,5],[5,10],[8,20],[20,40],[30,50],[40,50],[50,100],[100,500],[250,1000]];
   const HP_RANGES   = [[600,1300],[800,1550],[1000,1800],[1200,2000],[1400,2300],[1600,2600],[1500,3000],[2500,5000],[3000,10000]];
+  const strongStats = R.shuffle(Object.keys(SOUL_STAT_RANGES)).slice(0, 2 + Math.floor(rarIdx/3));
   for (const k of STAT_KEYS){
     if (['hp','luck','speed','atkSpeed','range','scale','vampirism'].includes(k)) continue;
     if (k==='mana' || k==='endurance'){ const [lo,hi] = MANA_RANGES[clamp(rarIdx,0,8)]; stats[k] = Math.round(R.f(lo,hi)*10)/10; continue; }
     // regen minimums live on the soul: always "minimum + random"
     if (k==='healthRegen'){ stats[k] = Math.round((5 + mix(1,3,40,60))*10)/10; continue; }
     if (k==='manaRegen' || k==='enduranceRegen'){ stats[k] = Math.round((0.5 + mix(0,.2,0,4))*10)/10; continue; }
-    if (R.chance(.22)){ stats[k] = 0; continue; }   // some souls are simply poor in some stats
-    const v = (R.f(0.8, 2.6) + R.f(0, 2.2) * rar.mult) * (SOUL_STAT_SCALE[k]||1);
+    // "poor in this stat" happens only on low rarities, and never zeroes out
+    if (R.chance(Math.max(0, .22 - rarIdx*.033)) && !strongStats.includes(k)){ stats[k] = Math.round(R.f(.5, 1.5)*10)/10; continue; }
+    const rg = SOUL_STAT_RANGES[k];
+    const lo = R.f(rg[0], rg[1]), hi = R.f(rg[2], rg[3]);
+    let v = lo + (hi-lo)*t;
+    if (strongStats.includes(k)) v = lo + (hi-lo)*Math.min(1, t + .35);
     stats[k] = Math.max(1, Math.round(v*10)/10);
   }
   stats.hp = R.i(HP_RANGES[clamp(rarIdx,0,8)][0], HP_RANGES[clamp(rarIdx,0,8)][1]);
