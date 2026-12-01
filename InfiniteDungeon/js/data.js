@@ -922,7 +922,7 @@ function genEnemyCatalog(){
           ? { kind:th.special.kind, cd:th.special.cd, color:th.colors[i%th.colors.length] } : null;
         let name = epi+' '+base.n;
         if (t>=16) name = MOB_MYTHIC_PREFIX[(t+i)%MOB_MYTHIC_PREFIX.length]+' '+name;
-        defs.push({ id, name, theme:th.id, themeName:th.name, themeDesc:th.desc,
+        defs.push({ id, name, theme:th.id, themeName:th.name, themeDesc:th.desc, base:base.n,
           diff:t, role:base.role, hp, dmg, speed, r, color:th.colors[i%th.colors.length],
           behavior:role.behavior, magic:!!role.magic,
           resist, immune:immune.length?immune:null, special,
@@ -947,7 +947,7 @@ function genEnemyCatalog(){
       const speed = Math.round(role.speed * 1.15 * cf(.9,1.1));
       const r = Math.round(clamp(9*size, 6, 26)*10)/10;
       const xp = t < 0.5 ? 2 : 3;
-      defs.push({ id, name: epi+' '+base.n, theme:th.id, themeName:th.name, themeDesc:th.desc,
+      defs.push({ id, name: epi+' '+base.n, theme:th.id, themeName:th.name, themeDesc:th.desc, base:base.n,
         diff:t, role:base.role, hp, dmg, speed, r, color:th.colors[i%th.colors.length],
         behavior:role.behavior, magic:!!role.magic, resist:null, immune:null, special:null,
         projSpeed: role.behavior==='shooter' ? 250+t*8 : null,
