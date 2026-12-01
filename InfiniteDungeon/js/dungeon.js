@@ -104,18 +104,18 @@ function buildRoomContent(room){
     // The first rooms of the first floor are noticeably gentler
     const gentle = G.floor===1 && room.depth < 3;
     // the room's enemy tier comes straight from the difficulty score
-    const tier = gentle ? 1 : diffTierFor(G.diffScore);
+    const tier = gentle ? Math.min(1, diffTierFor(G.diffScore)) : diffTierFor(G.diffScore);
     room.tier = tier;
     // rooms draw 1-3 thematic categories and field enemies from those themes
     const nThemes = gentle ? 1 : (R.chance(.3) ? 3 : (R.chance(.55) ? 2 : 1));
-    const themes = gentle ? [MOB_THEMES[0]] : pickThemes(tier, nThemes);
+    const themes = (gentle || tier < 1) ? [MOB_THEMES[0]] : pickThemes(tier, nThemes);
     room.themeKeys = themes.map(t=>t.id);
     room.packName = themes.map(t=>t.name).join(' · ');
     // budget: harder tiers field fewer but meaner enemies (each enemy costs by
     // role, pricier at high tiers); elite rooms get a fatter budget
     let budget = Math.round((room.type===RoomType.ELITE ? 2.3 : 1.6) * tier) + 3;
     if (gentle) budget = 4;
-    const lo = Math.max(1, tier-1), hi = tier + (R.chance(.25)?1:0);
+    const lo = tier < 1 ? 0 : Math.max(1, tier-1), hi = tier + (R.chance(.25)?1:0);
     const roster = MOBS.filter(m => room.themeKeys.includes(m.theme) && m.diff>=lo && m.diff<=hi)
       .sort((a,b)=>mobCost(a)-mobCost(b));
     const chosen = [];

@@ -577,13 +577,14 @@ function castSpell(p, def){
       const md = MINIONS[def.summon];
       const sw = md.scaleWith || 'intelligence';
       const swVal = statOf(p, sw);
+      const sf = summonScaleFactor(def.rar);
       const count = def.count || 1; // count NEVER scales with stats
       for (let i=0;i<count;i++){
-        const maxHp = Math.round((md.hp*(1+p.level*.15) + swVal*18) * (def.minionHpMult||1));
+        const maxHp = Math.round((md.hp*(1+p.level*.15) + swVal*18*sf) * (def.minionHpMult||1));
         G.minions.push({ id:uid(), isMinion:true, def:md, name:md.name,
           x:p.x+R.f(-30,30), y:p.y+R.f(-30,30),
           hp:maxHp, maxHp,
-          dmg:Math.round((md.dmg*(1+p.level*.12) + swVal*3.2) * (def.minionDmgMult||1)),
+          dmg:Math.round((md.dmg*(1+p.level*.12) + swVal*3.2*sf) * (def.minionDmgMult||1)),
           speed:md.speed, r:md.r, color:md.color,
           maxLife:md.life + (def.lifeBonus||0), life:md.life + (def.lifeBonus||0),
           atkInt:(md.atkInt||.8) * (def.minionAtkMult||1), atkCd:0,
@@ -669,7 +670,7 @@ function spawnMob(room, def, elite){
     maxHp: Math.max(1, Math.round(def.hp*hpMult)), hp: Math.max(1, Math.round(def.hp*hpMult)),
     dmg: Math.max(1, Math.round(def.dmg*dmgMult)),
     // beginners stay slow: mob speed is capped near the start, opening up with depth
-    speed: Math.min(def.speed*(1 + rar*0.02), 150 + d*10),
+    speed: Math.min(def.speed*(1 + rar*0.02), 150 + d*10 + (def.diff < 1 ? 20 : 0)),
     armor: Math.round(((def.role==='tank'?8:def.behavior==='chase'?4:2) + def.diff*1.2) * hpMult * 0.7),
     marmor: Math.round(((def.magic?8:3) + def.diff*1.2) * hpMult * 0.7),
     color: def.color, elite: rar>=4,
