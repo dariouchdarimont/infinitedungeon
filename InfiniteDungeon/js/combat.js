@@ -336,6 +336,10 @@ function killMob(mob){
   const lk = statOf(p,'luck')||0;
   let dropChance = (1 + lk*0.06) * (1 + (mob.rar||0)*0.28);
   const lootBias = (mob.rar||0)*0.2 + lk*0.25;
+  // puny tier-0.2/0.5 critters are barely worth looting: much leaner drop
+  // rolls, and their item rarity lands a step or two lower
+  const lean = (mob.tier||1) < 0.35 ? 0.3 : (mob.tier||1) < 1 ? 0.6 : 1;
+  dropChance *= lean;
   if (hasPow(p,'scavenger')) dropChance *= 1.4;
   const coop = guests.length > 0;
   // co-op is NOT leaner anymore: the party faces the same dungeon together and
@@ -344,7 +348,9 @@ function killMob(mob){
   const owners = coop ? ['host'].concat(guests) : [null];
   for (const own of owners){
     if (R.chance(.18*dropChance*ch)) G.drops.push(makeDrop(mob.x, mob.y, genPotion(), own));
-    if (R.chance(.13*dropChance*ch)) G.drops.push(makeDrop(mob.x, mob.y, genItem(rollRarity(lootBias + (mob.elite?1.2:0))), own));
+    let irar = rollRarity(lootBias + (mob.elite?1.2:0));
+    if (lean < 1) irar = Math.max(0, irar - (lean < 0.5 ? 2 : 1));
+    if (R.chance(.13*dropChance*ch)) G.drops.push(makeDrop(mob.x, mob.y, genItem(irar), own));
     if (R.chance(.05*dropChance*ch)) G.drops.push(makeDrop(mob.x, mob.y, genScroll(lk), own));
     // multiplayer bonus: an extra scroll roll per player, so spell scrolls flow in co-op
     if (coop && R.chance(.10*dropChance)) G.drops.push(makeDrop(mob.x, mob.y, genScroll(lk), own));
