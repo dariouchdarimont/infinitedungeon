@@ -158,10 +158,13 @@ function buildRoomContent(room){
     }
     if (!chosen.length) chosen.push(roster[0] || MOBS_BY_ID[MOBS[0].id]);
     // waves: the roster is split into waves; the next one arrives on a
-    // difficulty-scaled timer (or early if the room is cleared first)
+    // difficulty-scaled timer (or early if the room is cleared first).
+    // Waves take BIG bites: hard-capped at ~3-4 pushes per room so rich
+    // rosters fatten each wave instead of trickling in as 6-7 mini-waves.
     const marked = chosen.map((md,i)=>({ def:md,
       elite: room.type===RoomType.ELITE && !gentle && (i===chosen.length-1 || R.chance(.3)) }));
-    const waveSize = Math.max(2, Math.round(G.floor*3.5));
+    const maxWaves = room.type===RoomType.ELITE ? 3 : 4;
+    const waveSize = Math.max(Math.max(2, Math.round(G.floor*3.5)), Math.ceil(marked.length/maxWaves));
     room.waveTotal = Math.ceil(marked.length/waveSize);
     room.waveNum = 1;
     room.nextWaveT = waveIntervalFor(room);

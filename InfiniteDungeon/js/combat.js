@@ -736,8 +736,11 @@ function spawnMob(room, def, elite, area){
     atkCd: R.f(0,1), statuses:{}, wobble: R.f(0,6.28),
   };
   // materialising: each design emerges in its own way — vermin burst from the
-  // ground, casters open a portal, the rest claw their way up out of the floor
-  m.spawnDur = (def.role==='swarm') ? 0.6 : (def.magic||def.behavior==='shooter') ? 1.0 : 0.8;
+  // ground, casters open a portal, the rest claw their way up out of the floor.
+  // Small fry (low-tier designs) materialise noticeably faster than big brutes.
+  m.spawnDur = (def.role==='swarm') ? 0.4
+    : (def.magic||def.behavior==='shooter') ? (def.diff<=1 ? 0.7 : 1.0)
+    : (def.diff<=1 ? 0.55 : 0.8);
   m.spawnT = m.spawnDur * R.f(0.9, 1.15);
   m.spawnFx = (def.magic||def.behavior==='shooter') ? 'portal' : (def.role==='swarm') ? 'burst' : 'rise';
   // movement ability: from tier 2 some designs dash, lunge, hasten or sidestep
