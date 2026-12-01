@@ -544,6 +544,22 @@ B('Void Herald',   {kind:'projectile',speed:480,size:10,color:'#d84aff'}, st({hp
 const LEVELUP_VALUES = { hp:140, force:1.6, mana:7, intelligence:1.6, endurance:1.6, armor:1.0, magicArmor:0.9, crit:1.4, armorPen:1.2, magicPen:1.2, manaRegen:0.4, healthRegen:1.8, enduranceRegen:0.7 };
 /* how many distinct stats the level-up screen offers, and how many upgrades can be spent per level */
 const LEVELUP_OFFERS = 5, LEVELUP_PICKS = 10;
+/* UPGRADE QUALITY — every offered stat rolls its own multiplier between 0.5x and 2x;
+   the roll decides the button's tier color, so a level-up feels like a little gacha.
+   The base value also grows with your level, so late picks stay meaningful. */
+const PICK_LEVEL_GROWTH = 0.15;
+const PICK_TIERS = [
+  { max:0.8,  name:'Cracked',   color:'#6b6b6b' },
+  { max:1.15, name:'Common',    color:'#c8c0b0' },
+  { max:1.5,  name:'Rare',      color:'#4fa0b8' },
+  { max:1.8,  name:'Epic',      color:'#9a4ad8' },
+  { max:9.99, name:'Legendary', color:'#ffd700' },
+];
+function pickTierFor(roll){ return PICK_TIERS.find(t => roll < t.max) || PICK_TIERS[PICK_TIERS.length-1]; }
+function pickValueFor(k, level, roll){
+  const raw = LEVELUP_VALUES[k] * (1 + PICK_LEVEL_GROWTH*level) * roll;
+  return k==='hp' ? Math.round(raw) : Math.round(raw*10)/10;
+}
 /* souls now define ALL stats — scale factors for the soul stat roll */
 const SOUL_STAT_SCALE = { force:1.5, mana:7, intelligence:1.5, endurance:1.5, armor:1.0, magicArmor:0.9, crit:1.8, armorPen:1.4, magicPen:1.4, manaRegen:0.4, healthRegen:2.4, enduranceRegen:0.8 };
 const ROLLABLE = STAT_KEYS.filter(k => !['hp','luck','speed','atkSpeed','range','scale','vampirism'].includes(k)); // hidden stats are NOT rolled normally: very rare
@@ -916,11 +932,11 @@ function genEnemyCatalog(){
         const id = th.id+'_'+slug+'_'+t+'_'+i;
         const size = (base.s||1) * th.size * (1 + (t-1)*0.025);
         // generated stats — the difficulty tier is the engine, the role is the shape
-        const hp = Math.max(15, Math.round((110 + (t-1)*130 + Math.pow(t-1,2.1)*17) * role.hp * cf(.9,1.1)));
-        const dmg = Math.max(3, Math.round((30 + (t-1)*19 + Math.pow(t-1,1.9)*2.1) * role.dmg * cf(.9,1.1)));
+        const hp = Math.max(15, Math.round((110 + (t-1)*130 + 77*Math.pow(t-1,1.5)) * role.hp * cf(.9,1.1)));
+        const dmg = Math.max(3, Math.round((30 + (t-1)*19 + 14*Math.pow(t-1,1.4)) * role.dmg * cf(.9,1.1)));
         const speed = Math.round(role.speed * cf(.9,1.1));
         const r = Math.round(clamp(9*size, 6, 26)*10)/10;
-        const xp = Math.max(2, Math.round(8 * (1 + (t-1)*.9 + Math.pow(t-1,1.8)*.06) * (.6+role.cost*.25) * cf(.9,1.1)));
+        const xp = Math.max(2, Math.round(8 * (1 + (t-1)*.9 + 0.22*Math.pow(t-1,1.3)) * (.6+role.cost*.25) * cf(.9,1.1)));
         const resist = (th.resist && t>=th.resist.tier)
           ? { [th.resist.type]: Math.round(Math.min(.5,.12+t*.018)*100)/100 } : null;
         const immune = th.immune.filter(([,tr])=>t>=tr).map(([s])=>s);
@@ -986,11 +1002,11 @@ function genEnemyCatalog(){
         const slug = base.n.toLowerCase().replace(/[^a-z0-9]+/g,'_');
         const id = th.id+'_'+slug+'_'+v+'_'+i;
         const size = (base.s||1) * th.size * (1 + (v-1)*0.025);
-        const hp = Math.max(15, Math.round((110 + (v-1)*130 + Math.pow(v-1,2.1)*17) * role.hp * cf(.9,1.1)));
-        const dmg = Math.max(3, Math.round((30 + (v-1)*19 + Math.pow(v-1,1.9)*2.1) * role.dmg * cf(.9,1.1)));
+        const hp = Math.max(15, Math.round((110 + (v-1)*130 + 77*Math.pow(v-1,1.5)) * role.hp * cf(.9,1.1)));
+        const dmg = Math.max(3, Math.round((30 + (v-1)*19 + 14*Math.pow(v-1,1.4)) * role.dmg * cf(.9,1.1)));
         const speed = Math.round(role.speed * cf(.9,1.1));
         const r = Math.round(clamp(9*size, 6, 26)*10)/10;
-        const xp = Math.max(2, Math.round(8 * (1 + (v-1)*.9 + Math.pow(v-1,1.8)*.06) * (.6+role.cost*.25) * cf(.9,1.1)));
+        const xp = Math.max(2, Math.round(8 * (1 + (v-1)*.9 + 0.22*Math.pow(v-1,1.3)) * (.6+role.cost*.25) * cf(.9,1.1)));
         const resist = (th.resist && Math.floor(v)>=th.resist.tier)
           ? { [th.resist.type]: Math.round(Math.min(.5,.12+v*.018)*100)/100 } : null;
         const immune = th.immune.filter(([,tr])=>Math.floor(v)>=tr).map(([s])=>s);
@@ -1018,7 +1034,7 @@ MOBS.forEach(m => MOBS_BY_ID[m.id] = m);
 function mobDifficulty(d){ return d.diff || 1; }
 /* budget cost of an enemy: its role's cost, slightly pricier at high tiers —
    low-tier rooms swarm with vermin, high-tier rooms field a few monsters */
-function mobCost(m){ return Math.max(1, Math.round((MOB_ROLES[m.role]?.cost||3) * (1 + (m.diff-1)*0.06))); }
+function mobCost(m){ return Math.max(1, Math.round((MOB_ROLES[m.role]?.cost||3) * (1 + (m.diff-1)*0.40))); }
 /* themes that can appear at a tier, and a weighted draw of 1-3 of them */
 /* deep tiers (21-50) reuse the endgame themes — their bands end at 20 */
 function themesForTier(t){ const tt = Math.min(t, 20); return MOB_THEMES.filter(th=>tt>=th.lo && tt<=th.hi); }
@@ -1247,11 +1263,7 @@ const FLOOR_BOSSES = {
 /* boss base rebase: the raw FB lines above are legacy-scale. Champions now start
    SMALL — floor-1 bases land at 150-300 hp / 20-50 dmg — and grow per floor;
    spawning applies only a small rooms-opened modifier and the rarity boost. */
-for (const k in FLOOR_BOSSES){
-  const b = FLOOR_BOSSES[k];
-  b.hp = Math.round(b.hp/15);
-  b.dmg = Math.round(b.dmg*0.3);
-}
+/* boss HP/damage are scaled to the run's difficulty score inside spawnBoss() */
 /* theme: floor/wall/edge colors, torch flame tint, crystal & stone tints, ambient darkness */
 const FLOORS = [
   { id:1, name:'The Dungeon', bosses:['gutter_monarch','pit_warden','rusted_colossus','cellar_tyrant','chain_warden','iron_mask','ooze_patriarch','gloam_knight','rat_king','warden_twin'],
