@@ -996,36 +996,36 @@ function refreshBackpackBig(){
   const el = document.getElementById('backpack-big');
   if (el && !el.classList.contains('hidden')) openBackpackBig();
 }
+let bpTab = 'item';
 function openBackpackBig(){
+  updateRelicBar();
   const el = modalShell('backpack-big', 660);
+  const avail = BP_GROUPS.map(g=>({ g, n: G.inventory.filter(it=>it.kind===g.kind).length })).filter(x=>x.n>0);
+  if (!avail.some(x=>x.g.kind===bpTab)) bpTab = avail.length ? avail[0].g.kind : null;
+  const tabs = avail.map(x=>`<div class="bpb-tab${x.g.kind===bpTab?' on':''}" data-k="${x.g.kind}">${x.g.label.toUpperCase()} · ${x.n}</div>`).join('');
   el.innerHTML = `<div style="text-align:center;margin-bottom:6px;position:relative">
       <div id="bpb-close" title="close" style="position:absolute;top:-6px;right:-10px;font-size:16px;color:#8878aa;cursor:pointer;line-height:1">✕</div>
       <div style="font-size:10px;color:#c9a227;letter-spacing:3px">BACKPACK</div>
-      <div style="font-size:10px;color:#8878aa;margin-top:2px">ordered by type · click to use · shift-click to sell · I or ✕ to close</div>
-    </div><div id="bpb-body"></div>`;
+      <div style="font-size:10px;color:#8878aa;margin-top:2px">click to use · shift-click to sell · I or ✕ to close</div>
+    </div>
+    <div id="bpb-tabs" style="display:flex;gap:6px;flex-wrap:wrap;margin:8px 0 2px">${tabs}</div>
+    <div id="bpb-body"></div>`;
   const body = el.querySelector('#bpb-body');
-  let any = false;
-  BP_GROUPS.forEach(g=>{
-    const items = G.inventory.filter(it=>it.kind===g.kind);
-    if (!items.length) return;
-    any = true;
-    const h = document.createElement('div');
-    h.style.cssText = 'font-size:10px;color:#c9a227;letter-spacing:2px;margin:10px 0 4px;border-bottom:1px solid #332b52;padding-bottom:3px';
-    h.textContent = g.label.toUpperCase() + ' · ' + items.length;
-    body.appendChild(h);
-    items.forEach(it=>body.appendChild(bpRow(it)));
-  });
-  if (!any) body.innerHTML = '<span style="color:#555">Nothing. The dungeon provides… nothing.</span>';
+  if (!bpTab) body.innerHTML = '<span style="color:#555">Nothing. The dungeon provides… nothing.</span>';
+  else G.inventory.filter(it=>it.kind===bpTab).forEach(it=>body.appendChild(bpRow(it)));
+  el.querySelectorAll('.bpb-tab').forEach(t=>{ t.onclick = ()=>{ bpTab = t.dataset.k; openBackpackBig(); }; });
   el.querySelector('#bpb-close').onclick = ()=> el.classList.add('hidden');
   el.classList.remove('hidden');
 }
+/* keep sub-dialogs (scroll study, boon socketing) above the backpack modal */
+function raiseDialog(el){ el.style.zIndex = 70; document.getElementById('game').appendChild(el); }
 /* ------------------- Scroll study dialog (choose a slot) ------------------- */
 function openLearnDialog(scroll){
   let el = document.getElementById('learn-dialog');
   if (!el){
     el = document.createElement('div');
     el.id = 'learn-dialog';
-    el.style.cssText = 'position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);z-index:60;'+
+    el.style.cssText = 'position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);z-index:70;'+
       'background:#141024;border:2px solid #c9a227;border-radius:10px;padding:16px 20px;color:#e8e0d0;'+
       'font-family:sans-serif;min-width:320px;box-shadow:0 0 40px rgba(0,0,0,.7)';
     document.getElementById('game').appendChild(el);
@@ -1066,6 +1066,7 @@ function openLearnDialog(scroll){
     ${rows}
     <div style="text-align:center;margin-top:10px"><button id="learn-cancel" style="padding:5px 16px;cursor:pointer;background:#2a2344;color:#ccc;border:1px solid #554a77;border-radius:6px">Not yet</button></div>`;
   el.classList.remove('hidden');
+  raiseDialog(el);
   // preview + row icons
   drawSpellIcon(el.querySelector('#learn-preview'), sdef);
   el.querySelectorAll('.learn-slot').forEach(row=>{
@@ -4373,6 +4374,7 @@ function openBoonSocketDialog(boonItem){
     ${(!fitsCount && b.spell && SPELLS[b.spell]) ? '<div style="text-align:center;color:#d86a6a;font-size:10px;margin-top:6px">This boon is married to '+SPELLS[b.spell].name+' — learn that spell first (spell scrolls drop from elites or are sold at the bazaar).</div>' : ''}
     <div style="text-align:center;margin-top:10px"><button id="boon-cancel" style="padding:5px 16px;cursor:pointer;background:#2a2344;color:#ccc;border:1px solid #554a77;border-radius:6px">Not yet</button></div>`;
   el.classList.remove('hidden');
+  raiseDialog(el);
   el.querySelectorAll('.boon-slot').forEach(row=>{
     const i = +row.dataset.i;
     const def = SPELLS[G.player.actions[i].spell];
