@@ -34,7 +34,7 @@ function ensureSoulMinimums(bodyInst, soul){
 /* Boss Boons: socketed onto an action slot, they warp the spell.
    Mod keys are consumed wherever spell defs are used (castSpell, summons, projectiles). */
 function applyBoonToDef(def, boonId){
-  const b = BOONS_BY_ID[boonId];
+  const b = BOONS_BY_ID[boonId] || SPELL_BOONS_BY_ID[boonId];
   if (!b) return def;
   const d = { ...def, cost:{ ...def.cost } };
   const m = b.mods||{};
@@ -71,8 +71,9 @@ function applyBoonToDef(def, boonId){
   return d;
 }
 function boonFitsSpell(boonId, def){
-  const b = BOONS_BY_ID[boonId];
+  const b = BOONS_BY_ID[boonId] || SPELL_BOONS_BY_ID[boonId];
   if (!b || !def) return false;
+  if (b.spell) return def.id === b.spell;   // spell boons fit ONLY their spell
   return !b.kinds || b.kinds.includes(def.kind);
 }
 
@@ -167,16 +168,19 @@ function gainXp(p, amount){
       recalcPlayer(p);
     }
   }
-  let leveled = false;
+  let leveled = 0;
   while (p.xp >= xpNext(p.level, p.body)){
     p.xp -= xpNext(p.level, p.body); p.level++;
     if (p.soul) p.soul.level = p.level;   // the level is carried by the soul
-    leveled = true;
+    leveled++;
     p.hp = Math.min(p.stats.hp, p.hp + p.stats.hp*0.1);
     p.mana = p.stats.mana;
   }
   if (leveled){
-    toast(`LEVEL UP! ${p.body.archetype.name} is now level ${p.level} — spend 10 soul upgrades`, 'good');
+    // multi-level gains queue their pick sessions: the first opens now, the
+    // rest open one after another as each session is completed
+    p.pendingLevelUps = (p.pendingLevelUps||0) + leveled - 1;
+    toast(`LEVEL UP! ${p.body.archetype.name} is now level ${p.level} — spend 10 soul upgrades${leveled>1?` (${leveled} levels gained)`:''}`, 'good');
     openLevelUpDialog(p);
   }
 }
@@ -325,6 +329,8 @@ function killMob(mob){
     // queue politely behind the boon choice
     for (const m of [...G.mobs]) killMob(m);
   }
+  // elite enemies grant their own (weaker) boon; boss adds never do
+  if (mob.elite && !mob.isBoss && !mob.isAdd) eliteDefeated(mob);
   gainXp(p, xp);
   if (!killerGuest){
     if (hasPow(p,'greed')) gold = Math.round(gold*1.6);
@@ -581,21 +587,26 @@ function castSpell(p, def){
     }
     case 'summon': {
       const md = MINIONS[def.summon];
-      const sw = md.scaleWith || 'intelligence';
-      const swVal = statOf(p, sw);
+      // each summon stat can scale with a DIFFERENT player stat: HP follows
+      // hpScaleWith (endurance), damage follows dmgScaleWith (force for melee
+      // minions, intelligence for caster minions)
+      const hpSw = md.hpScaleWith || md.scaleWith || 'endurance';
+      const dmgSw = md.dmgScaleWith || md.scaleWith || 'force';
+      const hpStat = statOf(p, hpSw);
+      const dmgStat = statOf(p, dmgSw);
       const sf = summonScaleFactor(def.rar);
       const count = def.count || 1; // count NEVER scales with stats
       for (let i=0;i<count;i++){
-        const maxHp = Math.round((md.hp*(1+p.level*.15) + swVal*18*sf) * (def.minionHpMult||1));
+        const maxHp = Math.round((md.hp*(1+p.level*.08) + hpStat*10*sf) * (def.minionHpMult||1));
         G.minions.push({ id:uid(), isMinion:true, def:md, name:md.name,
           x:p.x+R.f(-30,30), y:p.y+R.f(-30,30),
           hp:maxHp, maxHp,
-          dmg:Math.round((md.dmg*(1+p.level*.12) + swVal*3.2*sf) * (def.minionDmgMult||1)),
+          dmg:Math.round((md.dmg*(1+p.level*.06) + dmgStat*1.8*sf) * (def.minionDmgMult||1)),
           speed:md.speed, r:md.r, color:md.color,
           maxLife:md.life + (def.lifeBonus||0), life:md.life + (def.lifeBonus||0),
           atkInt:(md.atkInt||.8) * (def.minionAtkMult||1), atkCd:0,
           crit: md.critWith==='crit' ? statOf(p,'crit') : 5,
-          scaleWith:sw, statuses:{} });
+          scaleWith:hpSw, dmgScaleWith:dmgSw, statuses:{} });
       }
       G.effects.push({ type:'ring', x:p.x, y:p.y, radius:40, t:0, dur:.5, color:def.color });
       break;
@@ -1134,7 +1145,7 @@ function bossAI(b, dt, d, ang){
     const n = Math.min(G.floor===1 ? 1 : 2, cap - addsAlive());
     if (n > 0){
       const pool = mobPoolFor(Math.max(10, G.room.depth));
-      for (let i=0;i<n;i++) spawnMob(G.room, MOBS_BY_ID[R.pick(pool)], false);
+      for (let i=0;i<n;i++){ const am = spawnMob(G.room, MOBS_BY_ID[R.pick(pool)], false); if (am) am.isAdd = true; }
       addText(b.x, b.y-24, '!!', b.color, 14);
     }
   }
@@ -1258,7 +1269,7 @@ function bossCastSkill(b, id, p, d){
     if (n > 0 && G.floor>1 && b.endurance >= endCost && b.mana >= manaCost){
       b.endurance -= endCost; b.mana -= manaCost;
       const pool = mobPoolFor(Math.max(10, G.room.depth));
-      for (let i=0;i<n;i++) spawnMob(G.room, MOBS_BY_ID[R.pick(pool)], false);
+      for (let i=0;i<n;i++){ const am = spawnMob(G.room, MOBS_BY_ID[R.pick(pool)], false); if (am) am.isAdd = true; }
       banner(b.name+' calls its children');
       addText(b.x, b.y-24, '!!', b.color, 14);
     } else bossCastSkill(b, 'fan', p, d);

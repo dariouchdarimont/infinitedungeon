@@ -279,6 +279,11 @@ function playerDie(abandoned){
     `${body.archetype.name} (level ${p.level}, ${RARITIES[body.rarity].name}) perished at depth ${G.deepest}.\n\n${msg}\n\nBanked: ${G.gold} gold`);
 }
 
+function eliteDefeated(mob){
+  if (Net.mode==='host') netSend({ t:'eliteboon' });
+  showBoonChoice('elite');
+}
+
 function bossDefeated(){
   const p = G.player;
   const room = G.room;

@@ -93,11 +93,29 @@ function statLine(stats){
 /* ------------------- Stat view (soul & character pages) -------------------
    Bars only for the three pools (HP/Mana/Endurance) — short, so the regen
    "+x/s" fits beside them. Every other stat is icon + number. */
-const STAT_ICONS = {
-  hp:'❤️', mana:'💧', endurance:'⚡', force:'💪', intelligence:'🧠', armor:'🛡️',
-  magicArmor:'🧿', crit:'🎯', armorPen:'🗡️', magicPen:'🪄',
-  luck:'🍀', speed:'💨', atkSpeed:'⏩', range:'🏹', scale:'📈', vampirism:'🩸',
+const SVG_STAT_ICONS = {
+  hp:'<path fill="#ff6b7a" d="M12 21C7 16.5 3 13.2 3 9.1 3 6.3 5.2 4 8 4c1.6 0 3.1.8 4 2 .9-1.2 2.4-2 4-2 2.8 0 5 2.3 5 5.1 0 4.1-4 7.4-9 11.9z"/>',
+  mana:'<path fill="#5a8fd8" d="M12 2.5C8.5 7.5 6 11 6 14.5a6 6 0 0 0 12 0C18 11 15.5 7.5 12 2.5z"/>',
+  endurance:'<path fill="#ffd75a" d="M13 2 4.5 13.5H10L9 22l8.5-11.5H12L13 2z"/>',
+  force:'<path fill="#e8925a" d="M20.2 3.8 21 4.6 10.8 14.8l-1.6-1.6L19.4 3z"/><path fill="#e8925a" d="M7.6 14.8 9 16.2 5.8 19.4 4.4 18z"/><path fill="#e8925a" d="m6.2 12.6 5 5-1 1-5-5z"/>',
+  intelligence:'<path fill="#8ad8ff" d="M12 2a7 7 0 0 0-4 12.7c.7.6 1.2 1.4 1.4 2.3h5.2c.2-.9.7-1.7 1.4-2.3A7 7 0 0 0 12 2z"/><path fill="#8ad8ff" d="M9.5 18.5h5V20h-5z"/><path fill="#8ad8ff" d="M10 20.5h4v1.5h-4z"/>',
+  armor:'<path fill="#8a9ab8" d="M12 2 4 5v6c0 5 3.4 9.4 8 11 4.6-1.6 8-6 8-11V5l-8-3z"/>',
+  magicArmor:'<path fill="#b08ae8" d="M12 2 4 5v6c0 5 3.4 9.4 8 11 4.6-1.6 8-6 8-11V5l-8-3z"/><path fill="#fff" d="m12 7 1.2 2.5 2.8.4-2 2 .5 2.8L12 13.4l-2.5 1.3.5-2.8-2-2 2.8-.4L12 7z"/>',
+  crit:'<circle cx="12" cy="12" r="6.5" fill="none" stroke="#ff8a5a" stroke-width="2"/><path stroke="#ff8a5a" stroke-width="2" stroke-linecap="round" d="M12 2.5v4M12 17.5v4M2.5 12h4M17.5 12h4"/><circle cx="12" cy="12" r="1.8" fill="#ff8a5a"/>',
+  armorPen:'<path fill="#d8b06a" d="M10.5 3 4 5.8v5.4c0 4.6 2.6 8.7 6.5 10.2V3z"/><path fill="#d8b06a" opacity=".45" d="M13 3.2 12 9l2.5 1.5L11 13l1 8c4-1.6 7-5.7 7-10.3V5.5L13 3.2z"/><path fill="#d8b06a" d="m13.5 15.5 7-7v3.6h-3.4v3.4h-3.6z"/>',
+  magicPen:'<path fill="#c88ae8" d="m3 21 11-11 1.5 1.5L4.5 22.5 3 21z"/><path fill="#c88ae8" d="m17 2.5 1 2.3 2.3 1-2.3 1-1 2.2-1-2.2-2.3-1 2.3-1 1-2.3z"/><path fill="#c88ae8" d="m20.5 10 .6 1.4 1.4.6-1.4.6-.6 1.4-.6-1.4-1.4-.6 1.4-.6.6-1.4z"/>',
+  manaRegen:'<path fill="#5a8fd8" opacity=".8" d="M12 2.5C8.5 7.5 6 11 6 14.5a6 6 0 0 0 12 0C18 11 15.5 7.5 12 2.5z"/><path fill="#fff" d="M11.2 10.5h1.6v2.2H15v1.6h-2.2v2.2h-1.6v-2.2H9v-1.6h2.2v-2.2z"/>',
+  healthRegen:'<path fill="#ff6b7a" opacity=".85" d="M12 21C7 16.5 3 13.2 3 9.1 3 6.3 5.2 4 8 4c1.6 0 3.1.8 4 2 .9-1.2 2.4-2 4-2 2.8 0 5 2.3 5 5.1 0 4.1-4 7.4-9 11.9z"/><path fill="#fff" d="M11.2 8h1.6v2.2H15v1.6h-2.2V14h-1.6v-2.2H9v-1.6h2.2V8z"/>',
+  enduranceRegen:'<path fill="#ffd75a" opacity=".85" d="M13 2 4.5 13.5H10L9 22l8.5-11.5H12L13 2z"/><path fill="#fff" d="M14.5 14.5h2v2h2v2h-2v2h-2v-2h-2v-2h2v-2z"/>',
+  luck:'<circle cx="8.5" cy="8.5" r="3.1" fill="#5fd88a"/><circle cx="15.5" cy="8.5" r="3.1" fill="#5fd88a"/><circle cx="8.5" cy="14.5" r="3.1" fill="#5fd88a"/><circle cx="15.5" cy="14.5" r="3.1" fill="#5fd88a"/><path stroke="#5fd88a" stroke-width="1.8" fill="none" stroke-linecap="round" d="M12 13c0 4-1.5 6-4 8"/>',
+  speed:'<path fill="none" stroke="#9ad8e8" stroke-width="2" stroke-linecap="round" d="M3 8h11a3 3 0 1 0-3-3M3 13h15a3 3 0 1 1-3 3M3 18h8"/>',
+  atkSpeed:'<path fill="none" stroke="#ffe95a" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" d="m6 5 7 7-7 7M13 5l7 7-7 7"/>',
+  range:'<path fill="none" stroke="#d8c88f" stroke-width="2" stroke-linecap="round" d="M5 19 18 6M11 5h8v8"/>',
+  scale:'<path fill="none" stroke="#a8e8c8" stroke-width="2" stroke-linecap="round" d="M4 20V4M4 15l5-5 3 3 7-7"/><path fill="#a8e8c8" d="M14 5h5v5l-5-5z"/>',
+  vampirism:'<path fill="#d85a6a" d="M12 2.5C8.5 7.5 6 11 6 14.5a6 6 0 0 0 12 0C18 11 15.5 7.5 12 2.5z"/><path fill="#fff" d="m9 13 1.2 3 1-2.4L12 16l.8-2.4 1 2.4L15 13l-3 1.2L9 13z"/>',
 };
+const STAT_ICONS = Object.fromEntries(Object.entries(SVG_STAT_ICONS).map(([k,v])=>
+  [k, `<svg viewBox="0 0 24 24" width="15" height="15" style="vertical-align:-2.5px" aria-hidden="true">${v}</svg>`]));
 function statBars(stats, base, fate){
   // base = the SOUL-only stats; the difference is what equipment grants
   const fromBase = k => base ? (base[k]||0) : (stats[k]||0);
@@ -143,8 +161,11 @@ function statBars(stats, base, fate){
   html += poolRow('endurance','enduranceRegen',20,'#c9a227');
   html += '<div style="font-size:9px;color:#665a80;letter-spacing:1px;margin:4px 0 2px">OFFENSE & DEFENSE</div>';
   for (const k of ['force','intelligence','armor','magicArmor','crit','armorPen','magicPen']) html += numRow(k);
-  html += '<div style="font-size:9px;color:#e8c04a;letter-spacing:1px;margin:4px 0 2px">HIDDEN ✦</div>';
-  for (const k of ['luck','speed','atkSpeed','range','scale','vampirism']) html += numRow(k);
+  const hiddenStats = ['luck','speed','atkSpeed','range','scale','vampirism'];
+  const hiddenOwned = hiddenStats.filter(k=>(stats[k]||0));
+  html += `<details class="sb-hidden"><summary>Hidden characteristics ✦${hiddenOwned.length?' ('+hiddenOwned.length+')':''}</summary>`;
+  for (const k of hiddenStats) html += numRow(k);
+  html += '</details>';
   return `<div class="stat-bars">${html}</div>`;
 }
 /* hidden characteristics get an explanatory tooltip on stat pages */
@@ -263,7 +284,7 @@ function bodyCard(b, selected, onClick){
   const soul = SAVE.souls.find(s=>s.id===b.soulId);
   const a = b.archetype;
   const fx = (b.effects||[]).map(id=>{ const t = SOUL_TRAITS.find(x=>x.id===id); return '<span data-eff="'+id+'">'+(t?t.name:id)+'</span>'; });
-  d.innerHTML = `<div class="lvl">Lv ${soul ? (soul.level||1) : b.level}</div><h4>${a.name}</h4>
+  d.innerHTML = `<div style="display:flex;gap:9px;align-items:flex-start"><canvas class="body-portrait" width="84" height="84" style="flex:none;background:rgba(10,8,20,.55);border:1px solid #2a2148;border-radius:8px"></canvas><div style="flex:1;min-width:0"><div class="lvl">Lv ${soul ? (soul.level||1) : b.level}</div><h4>${a.name}</h4>
     <div class="rar" style="color:${r.color}">${r.name} body</div>
     ${(b.elements&&b.elements.length)?`<div style="font-size:11px;margin:2px 0">${b.elements.map(e=>`<span style="color:${ELEMENT_INFO[e].color}" data-eff="element-${e}">${ELEMENT_INFO[e].icon} ${ELEMENT_INFO[e].name}</span>`).join(' · ')}</div>`:'<div style="font-size:10px;color:#665a80" data-eff="element-none">No elemental attunement — elementless spells only</div>'}
     <div class="stats" style="color:#776;font-size:10px;margin:2px 0">${a.desc||''}</div>
@@ -271,7 +292,28 @@ function bodyCard(b, selected, onClick){
     ${fx.length?`<div class="traits">✦ Effects: ${fx.join(' · ')}</div>`:'<div class="traits" style="color:#665a80">No special effects</div>'}
     <div class="traits" style="color:#888;font-size:10px">Level-ups: xp curve ×${(a.xpMult||1).toFixed(2)} · 10 random-stat upgrades <span style="color:#665a80">(goes to your SOUL)</span></div>
     ${soul?`<div class="traits">Soul: ${soul.name} (Lv ${soul.level||1} — the level belongs to the soul)</div>`:'<div class="traits" style="color:#888">No soul bound</div>'}
-    ${b.dead?`<div class="dead-tag">☠ DEAD — died at depth ${b.deepest||'?'}</div>`:''}`;
+    ${b.dead?`<div class="dead-tag">☠ DEAD — died at depth ${b.deepest||'?'}</div>`:''}</div></div>`;
+  const pc = d.querySelector('.body-portrait');
+  if (pc){
+    const c2 = pc.getContext('2d');
+    drawCharacter(c2, 42, 62, 21*(1+(b.rarity||0)*0.022), charLook(a), -0.5, 0, { time:0, rar:b.rarity||0, tags:a.tags||[] });
+  }
+  if (!soul){
+    const val = Math.round(BODY_VALUE[b.rarity]*(b.dead?.5:1));
+    const btn = document.createElement('button');
+    btn.className = 'sell-btn';
+    btn.textContent = 'Sell +'+val+'g';
+    btn.onclick = (e)=>{
+      e.stopPropagation();
+      const i = SAVE.bodies.indexOf(b);
+      if (i>=0) SAVE.bodies.splice(i,1);
+      if (hubSel.bodyId===b.id) hubSel.bodyId = null;
+      SAVE.gold += val;
+      saveGame(); renderHub();
+      toast('Sold the “'+a.name+'” body for '+val+'g', 'good');
+    };
+    d.appendChild(btn);
+  }
   // actions rendered like tooltip entries: icon + cost + base dmg/heal, hover for the full spell tooltip
   const acts = d.querySelector('.acts');
   for (const sid of a.spells.concat(b.extraActions||[])){
@@ -308,6 +350,7 @@ function bodyCard(b, selected, onClick){
 }
 
 const SOUL_VALUE = [10,40,90,160,250,360,490,640,810];
+const BODY_VALUE = [30,120,270,480,750,1080,1470,1920,2430];
 const itemValue = r => Math.round(12*Math.pow((r||0)+1, 1.6));
 
 function renderTabSouls(){
@@ -355,43 +398,42 @@ function renderTabBodies(){
   attachStatTips(el);
 }
 
+function gachaOddsHtml(bias){
+  const w = RARITIES.map((r,i)=> r.weight * (bias>0 ? 1+bias*i*0.35 : 1));
+  const tot = w.reduce((a,b)=>a+b,0);
+  return RARITIES.map((r,i)=>`<span style="color:${r.color}">${r.name} ${(w[i]/tot*100).toFixed(1)}%</span>`).join(' · ');
+}
+
+function gachaBox(b){
+  return `<div class="shop-box gacha-box" id="box-${b.id}">
+    <h3>${b.icon} ${b.name}</h3>
+    <div class="g-price">${b.price}g</div>
+    <div class="g-blurb">${b.blurb}</div>
+    <button id="${b.id}">Summon</button>
+    <details class="g-odds"><summary>Odds ▾</summary><div>${gachaOddsHtml(b.bias)}</div></details>
+  </div>`;
+}
+
 function renderTabShop(){
   const el = document.getElementById('tab-shop');
+  const boxes = [
+    { id:'buy-soul',      icon:'✦', name:'Soul Summon',  price:50,  bias:0,   blurb:'A random soul with rolled stats.' },
+    { id:'buy-body',      icon:'⚔', name:'Body Summon',  price:150, bias:0,   blurb:'A random body. Death is definitive.' },
+    { id:'buy-soul-prem', icon:'👑', name:'Premium Soul', price:400, bias:1.4, blurb:'Strong rarity bias. GODLY!! territory.' },
+    { id:'buy-body-prem', icon:'👑', name:'Premium Body', price:600, bias:1.4, blurb:'Strong rarity bias. Legendary bodies.' },
+  ];
   el.innerHTML = `
-    <div class="shop-row">
-      <div class="shop-box"><h3>✦ Summon Soul — 50g</h3>
-        <p>A random soul with randomly rolled stats. Rarer souls roll higher, and may hide impossible traits.</p>
-        <button id="buy-soul">Summon (50g)</button></div>
-      <div class="shop-box"><h3>⚔ Summon Body — 150g</h3>
-        <p>A random body from 54 archetypes. Rarity scales base stats and action slots. Death is definitive.</p>
-        <button id="buy-body">Summon (150g)</button></div>
-      <div class="shop-box"><h3>📦 Loot Crate — 100g</h3>
-        <p>2–4 pieces of equipment, a potion, and maybe a spell scroll.</p>
-        <button id="buy-crate">Open (100g)</button></div>
-    </div>
-    <div class="shop-row">
-      <div class="shop-box"><h3>👑 Premium Soul — 400g</h3>
-        <p>A soul summoned with strong rarity bias. Where GODLY!! souls come from.</p>
-        <button id="buy-soul-prem">Summon (400g)</button></div>
-      <div class="shop-box"><h3>👑 Premium Body — 600g</h3>
-        <p>A body summoned with strong rarity bias. MOTHERFUCKER tier awaits.</p>
-        <button id="buy-body-prem">Summon (600g)</button></div>
-      <div class="shop-box"><h3>💊 Potion Sack — 40g</h3>
-        <p>3 random potions, stored for your next run.</p>
-        <button id="buy-potions">Buy (40g)</button></div>
-    </div>
-    <div style="margin-top:12px;padding:8px 10px;background:#0f0c1e;border:1px solid #332b52;border-radius:8px;font-size:11px;color:#9a92b5">
-      <span style="color:#c9a227;letter-spacing:1px;font-size:10px">RARITY ODDS (no bias)</span><br>
-      ${RARITIES.map((r,i)=>`<span style="color:${r.color}">${r.name} ${RARITY_ODDS[i]}%</span>`).join(' · ')}
-      <br><span style="color:#665a80;font-size:10px">Luck, dungeon depth, premium summons and rare enemies shift these odds upward.</span>
-    </div>
+    <div class="shop-row">${boxes.slice(0,2).map(gachaBox).join('')}</div>
+    <div class="shop-row">${boxes.slice(2).map(gachaBox).join('')}</div>
     <div class="gacha-result" id="gacha-result"></div>`;
   el.querySelector('#buy-soul').onclick = ()=>buy('soul', 50, 0);
   el.querySelector('#buy-soul-prem').onclick = ()=>buy('soul', 400, 1.4);
   el.querySelector('#buy-body').onclick = ()=>buy('body', 150, 0);
   el.querySelector('#buy-body-prem').onclick = ()=>buy('body', 600, 1.4);
-  el.querySelector('#buy-crate').onclick = ()=>buy('crate', 100, 0);
-  el.querySelector('#buy-potions').onclick = ()=>buy('potions', 40, 0);
+  for (const b of boxes){
+    const box = el.querySelector('#box-'+b.id);
+    attachTip(box.querySelector('h3'), `<div style="max-width:230px"><b style="color:#c9a227">Rarity odds</b><br>${gachaOddsHtml(b.bias)}</div>`);
+  }
 }
 
 function gachaResultCards(items){
@@ -404,19 +446,6 @@ function gachaResultCards(items){
       d.appendChild(soulCard(it, false, ()=>{}));
     } else if (it.__type==='body'){
       d.appendChild(bodyCard(it, false, ()=>{}));
-    } else {
-      const r = RARITIES[it.rarity||0];
-      d.className = 'card'; d.style.borderLeftColor = r.color;
-      let inner;
-      if (it.kind==='item'){
-        inner = `<h4>${it.name}</h4><div class="rar" style="color:${r.color}">${r.name} ${it.slot}</div><div class="stats">${statLine(it.bonus)}</div>`;
-      } else if (it.kind==='scroll'){
-        inner = `<h4>${it.name}</h4><div class="rar" style="color:#c9a227">scroll</div><div class="stats">Teaches: ${SPELLS[it.spell].name}</div>`;
-      } else {
-        inner = `<h4>${it.name}</h4><div class="rar" style="color:#7fd4a8">potion</div>`;
-      }
-      d.innerHTML = inner;
-      // goes to stash: keep in SAVE.pendingItems? add to next run's inventory
     }
     h.appendChild(d);
   }
@@ -431,13 +460,6 @@ function buy(what, cost, bias){
     const s = genSoul(rollRarity(bias)); SAVE.souls.push(s); s.__type='soul'; results.push(s);
   } else if (what==='body'){
     const b = rollBody(rollRarity(bias)); SAVE.bodies.push(b); b.__type='body'; results.push(b);
-  } else if (what==='crate'){
-    const n = R.i(2,4);
-    for (let i=0;i<n;i++){ const it = genItem(rollRarity(0.5)); SAVE.crateItems = SAVE.crateItems||[]; SAVE.crateItems.push(it); results.push(it); }
-    const pot = genPotion(); SAVE.crateItems.push(pot); results.push(pot);
-    if (R.chance(.35)){ const sc = genScroll(); SAVE.crateItems.push(sc); results.push(sc); }
-  } else if (what==='potions'){
-    for (let i=0;i<3;i++){ const p = genPotion(); SAVE.crateItems = SAVE.crateItems||[]; SAVE.crateItems.push(p); results.push(p); }
   }
   saveGame(); renderHub();
   gachaResultCards(results);
@@ -834,6 +856,10 @@ function openLevelUpDialog(p){
   // choice — otherwise the game pauses with one dialog buried under the other
   // and no way back, which reads as the whole game freezing
   if (G.boonChoiceOpen){ G.pendingLevelUp = p; return; }
+  // multi-level gains queue up: if a pick dialog is already on screen, fold this
+  // level into the queue — each level-up session opens one after another
+  const el = document.getElementById('lvlup-dialog');
+  if (el && !el.classList.contains('hidden')){ p.pendingLevelUps = (p.pendingLevelUps||0)+1; return; }
   openLevelUpDialogNow(p);
 }
 function openLevelUpDialogNow(p){
@@ -891,9 +917,7 @@ function openLevelUpDialogNow(p){
         const picksEl = el.querySelector('#lvlup-picks');
         if (picksEl) picksEl.textContent = picksLeft;
         if (picksLeft <= 0){
-          closeLevelUpDialog();
-          // queued levels: reopen with a FRESH random set while xp still overflows
-          if (p.xp >= xpNext(p.level, p.body)) openLevelUpDialog(p);
+          closeLevelUpDialog(); // any queued level-ups reopen here, one after another
         } else {
           renderOffers(); // every choice re-rolls the stats AND their rarities
         }
@@ -902,15 +926,16 @@ function openLevelUpDialogNow(p){
   };
   el.innerHTML = `<div style="text-align:center;margin-bottom:8px;position:relative">
       <div id="lvlup-close" title="close" style="position:absolute;top:-6px;right:-10px;font-size:16px;color:#8878aa;cursor:pointer;line-height:1">✕</div>
-      <div style="font-size:10px;color:#c9a227;letter-spacing:2px">LEVEL ${p.level}</div>
+      <div style="font-size:10px;color:#c9a227;letter-spacing:2px">LEVEL ${p.level - (p.pendingLevelUps||0)}</div>
+      ${(p.pendingLevelUps||0)>0?`<div style="font-size:9px;color:#8878aa">${p.pendingLevelUps} more level-up${p.pendingLevelUps>1?'s':''} queued after this one</div>`:''}
       <div style="font-size:17px"><b>Soul Ascension</b></div>
       <div style="font-size:11px;color:#9988aa;margin-top:2px">Fate offers <b style="color:#c9a227">${LEVELUP_OFFERS} stats</b> — every choice re-rolls them, with a rarity from <span style="color:#6b6b6b">lame</span> to <span style="color:#ffd700">GODLY!!</span><br>
       Spend your <b style="color:#c9a227"><span id="lvlup-picks">${picksLeft}</span> upgrades</b> — click a stat each time.
       Upgrades are written into your <b style="color:#c9a227">soul</b> and survive body death.</div>
     </div><div id="lvlup-offers"></div>`;
   el.classList.remove('hidden');
-  // the ✕ is a manual escape: it closes the dialog without spending picks and
-  // without chaining into the next queued level-up
+  // the ✕ is a manual escape: it closes the dialog without spending picks;
+  // any queued level-ups still open one after another
   el.querySelector('#lvlup-close').onclick = ()=>{ closeLevelUpDialog(); };
   renderOffers();
 }
@@ -920,6 +945,12 @@ function closeLevelUpDialog(){
   if (G.levelupPaused){
     G.levelupPaused = false;
     if (G.state==='paused') G.state = 'playing';
+  }
+  // multi-level gains: each level's pick session opens one after another
+  const p = G.player;
+  if (p && p.pendingLevelUps > 0){
+    p.pendingLevelUps--;
+    openLevelUpDialog(p);
   }
 }
 
@@ -3207,13 +3238,15 @@ function spellTipHtml(def, shift){
   if (def.buff) bits.push('Buff: '+def.buff);
   if (def.summon){
     const md = MINIONS[def.summon];
-    const sw = md.scaleWith || 'intelligence';
+    const hpSw = md.hpScaleWith || md.scaleWith || 'endurance';
+    const dmgSw = md.dmgScaleWith || md.scaleWith || 'force';
     const p = G.player;
     const lvl = p ? p.level : 1;
-    const swVal = p ? statOf(p, sw) : 0;
+    const hpStat = p ? statOf(p, hpSw) : 0;
+    const dmgStat = p ? statOf(p, dmgSw) : 0;
     const sf = summonScaleFactor(def.rar);
-    const hp = Math.round((md.hp*(1+lvl*.15) + swVal*18*sf) * (def.minionHpMult||1));
-    const dmg = Math.round((md.dmg*(1+lvl*.12) + swVal*3.2*sf) * (def.minionDmgMult||1));
+    const hp = Math.round((md.hp*(1+lvl*.08) + hpStat*10*sf) * (def.minionHpMult||1));
+    const dmg = Math.round((md.dmg*(1+lvl*.06) + dmgStat*1.8*sf) * (def.minionDmgMult||1));
     const atkInt = Math.round((md.atkInt||.8)/((def.minionAtkMult||1))*100)/100;
     const atkDesc = md.attack==='spell' ? 'casts '+(SPELLS[md.spell]?SPELLS[md.spell].name:'a spell')
       : md.attack==='ranged' ? 'ranged attacker' : 'melee attacker';
@@ -3222,15 +3255,15 @@ function spellTipHtml(def, shift){
     const spdF = ((def.minionAtkMult||1)!==1?' (boon: ×'+def.minionAtkMult+' attack speed)':'');
     if (shift){
       bits.push('Summons ×'+(def.count||1)+' '+md.name+' ('+atkDesc+')');
-      bits.push('HP: '+md.hp+' base ×(1+lvl×0.15) + '+swVal+' '+STAT_LABEL[sw]+'×18'+hpF+' = <b>'+hp+'</b>');
-      bits.push('Damage: '+md.dmg+' base ×(1+lvl×0.12) + '+swVal+' '+STAT_LABEL[sw]+'×3.2'+dmgF+' = <b>'+dmg+'</b>');
+      bits.push('HP: '+md.hp+' base ×(1+lvl×0.08) + '+hpStat+' '+STAT_LABEL[hpSw]+'×10'+hpF+' = <b>'+hp+'</b>');
+      bits.push('Damage: '+md.dmg+' base ×(1+lvl×0.06) + '+dmgStat+' '+STAT_LABEL[dmgSw]+'×1.8'+dmgF+' = <b>'+dmg+'</b>');
       bits.push('Speed '+md.speed+' · attacks every '+atkInt+'s'+spdF+' · lasts '+md.life+'s');
       bits.push('Crit: '+(md.critWith==='crit' ? '= your Crit stat' : '5% (fixed)'));
       bits.push('Count never scales with stats (future altars may raise it)');
     } else {
       bits.push('Summons ×'+(def.count||1)+' '+md.name+' ('+atkDesc+')');
       bits.push('HP '+hp+' · Damage '+dmg+' · attacks every '+atkInt+'s'+spdF+' · lasts '+md.life+'s');
-      bits.push('Crit '+(md.critWith==='crit' ? 'your crit' : '5%')+' · scales with your '+STAT_LABEL[sw]);
+      bits.push('Crit '+(md.critWith==='crit' ? 'your crit' : '5%')+' · HP scales with your '+STAT_LABEL[hpSw]+', damage with your '+STAT_LABEL[dmgSw]);
     }
   }
   let tail;
@@ -3796,7 +3829,7 @@ function minionTipHtml(mn){
     '<span style="color:#c8c0b0">HP '+Math.ceil(mn.hp)+'/'+mn.maxHp+' · Damage '+mn.dmg+'</span><br>'+
     '<span style="color:#c8c0b0">'+atk+' · attacks every '+(md.atkInt||.8)+'s · speed '+md.speed+'</span><br>'+
     '<span style="color:#c8c0b0">Crit '+(md.critWith==='crit' ? 'your crit' : '5%')+' · '+Math.ceil(mn.life)+'s left</span><br>'+
-    '<span style="color:#7fd4a8">HP & Damage scale with your '+STAT_LABEL[mn.scaleWith]+'</span>';
+    '<span style="color:#7fd4a8">HP scales with your '+STAT_LABEL[mn.hpScaleWith||mn.scaleWith]+', damage with your '+STAT_LABEL[mn.dmgScaleWith||mn.scaleWith]+'</span>';
 }
 let minionSig = '';
 function updateMinionPanel(){
@@ -3943,7 +3976,7 @@ function modalShell(id, width){
 }
 function openBoonSocketDialog(boonItem){
   if (!G.player) return;
-  const b = BOONS_BY_ID[boonItem.boon];
+  const b = BOONS_BY_ID[boonItem.boon] || SPELL_BOONS_BY_ID[boonItem.boon];
   if (!b) return;
   const el = modalShell('boon-dialog', 400);
   let rows = '';
@@ -3963,7 +3996,7 @@ function openBoonSocketDialog(boonItem){
       <div style="font-size:10px;color:#c9a227;letter-spacing:2px">SOCKET BOON</div>
       <div style="font-size:17px"><b style="color:${rarColor(b.rarity)}">${b.name}</b></div>
       <div style="font-size:11px;color:#c8c0b0">${b.desc}</div>
-      <div style="font-size:10px;color:#8878aa;margin-top:2px">Fits: ${b.kinds ? b.kinds.join(', ') : 'any action'}</div>
+      <div style="font-size:10px;color:#8878aa;margin-top:2px">Fits: ${b.spell ? (SPELLS[b.spell] ? SPELLS[b.spell].name+' only' : 'its spell') : (b.kinds ? b.kinds.join(', ') : 'any action')}</div>
     </div>${rows}
     <div style="text-align:center;margin-top:10px"><button id="boon-cancel" style="padding:5px 16px;cursor:pointer;background:#2a2344;color:#ccc;border:1px solid #554a77;border-radius:6px">Not yet</button></div>`;
   el.classList.remove('hidden');
@@ -3991,37 +4024,73 @@ function openBoonSocketDialog(boonItem){
   el.querySelector('#boon-dialog-close').onclick = ()=>{ el.classList.add('hidden'); flushPendingLevelUp(); };
 }
 
-/* a level-up queued behind the boon choice AND its socket dialog now takes the stage */
+/* the next queued reward (another elite/boss boon) or level-up takes the stage */
 function flushPendingLevelUp(){
+  if (G.boonQueue && G.boonQueue.length){ const m = G.boonQueue.shift(); showBoonChoice(m); return; }
   if (G.pendingLevelUp){ const p = G.pendingLevelUp; G.pendingLevelUp = null; openLevelUpDialog(p); }
 }
 
-/* ------------------- Boss Boon choice (after each boss) ------------------- */
-/* Boss death always offers 3 distinct spell boons; soul passives only fill in
-   if the spell pool somehow runs dry (practically never — BOONS is large). */
-function rollBoonOffers(){
+/* ------------------- Boon choices (elite kills & bosses) ------------------- */
+/* Spell boons are married to ONE spell and only proposed for actions you
+   currently own. Elite kills offer 3 ELITE-tier spell boons; bosses offer
+   BOSS-tier spell boons plus soul passives and element attunements. */
+function ownedSpellIds(){
+  const out = [];
+  const p = G.player;
+  ((p && p.actions)||[]).forEach(a=>{ if (a.spell && SPELLS[a.spell] && !out.includes(a.spell)) out.push(a.spell); });
+  return out;
+}
+function rollSpellBoonOffers(tier, n){
+  const owned = ownedSpellIds();
   const target = Math.min(8, rollRarity(1 + G.floor*0.8));
-  let pool = BOONS.filter(b=>b.rarity<=target+1 && b.rarity>=Math.max(0,target-2));
-  if (pool.length < 3) pool = BOONS.slice();
-  const offers = [];
-  while (offers.length < 3 && pool.length){
-    const b = R.pick(pool);
-    pool = pool.filter(x=>x!==b);
-    offers.push({ type:'spell', boon:b });
-  }
+  let pool = [];
+  for (const sid of owned) for (const b of (SPELL_BOONS_BY_SPELL[sid]||[]))
+    if (b.tier===tier && b.rarity>=Math.max(0,target-2) && b.rarity<=target+1) pool.push(b);
+  if (pool.length < n) for (const sid of owned) for (const b of (SPELL_BOONS_BY_SPELL[sid]||[]))
+    if (b.tier===tier && !pool.includes(b)) pool.push(b);
+  pool = R.shuffle(pool);
+  const offers = []; const used = {};
+  for (const b of pool){ if (offers.length>=n) break; if (used[b.spell]) continue; used[b.spell]=1; offers.push({ type:'spell', boon:b }); }
+  for (const b of pool){ if (offers.length>=n) break; if (offers.some(o=>o.boon===b)) continue; offers.push({ type:'spell', boon:b }); }
+  return offers;
+}
+function rollEliteBoonOffers(){
+  const offers = rollSpellBoonOffers('elite', 3);
   while (offers.length < 3){
     const p = R.pick(SOUL_PASSIVES);
-    offers.push({ type:'soul', passive:p });
+    if (!offers.some(o=>o.passive===p)) offers.push({ type:'soul', passive:p });
+    else break;
   }
   return offers;
 }
-function showBoonChoice(){
-  if (G.boonChoiceOpen) return;
+function rollBossBoonOffers(){
+  const offers = rollSpellBoonOffers('boss', 1 + (R.chance(.5)?1:0));
+  const body = G.player && G.player.body;
+  const elPool = body && body.elements ? ELEMENTS.filter(e=>!body.elements.includes(e)) : ELEMENTS.slice();
+  const bag = [];
+  if (elPool.length) for (const e of R.shuffle(elPool)) bag.push({ type:'element', el: ELEMENT_BOONS.find(b=>b.element===e) });
+  bag.push({ type:'soul', passive: R.pick(SOUL_PASSIVES) });
+  bag.push({ type:'soul', passive: R.pick(SOUL_PASSIVES) });
+  R.shuffle(bag);
+  while (offers.length < 3 && bag.length){
+    const o = bag.pop();
+    if (o.type==='soul' && offers.some(x=>x.type==='soul' && x.passive===o.passive)) continue;
+    offers.push(o);
+  }
+  return offers.slice(0,3);
+}
+function showBoonChoice(mode){
+  mode = mode||'boss';
+  // one boon modal at a time: extra kills (another elite, a boss) queue behind
+  if (G.boonChoiceOpen){ (G.boonQueue = G.boonQueue||[]).push(mode); return; }
+  let socketOpen = false;
+  try { const bd = document.getElementById('boon-dialog'); socketOpen = !!(bd && !bd.classList.contains('hidden')); } catch(e){}
+  if (socketOpen){ (G.boonQueue = G.boonQueue||[]).push(mode); return; }
   // roll the offers BEFORE opening anything: modalShell's element is created
   // visible-but-empty, so a throw here used to leave an empty, unescapable
   // modal that also buried the descend-gate prompt behind it
   let offers = null;
-  try { offers = rollBoonOffers(); }
+  try { offers = mode==='elite' ? rollEliteBoonOffers() : rollBossBoonOffers(); }
   catch(e){ console.error('boon offer roll failed:', e); }
   if (!offers || offers.length < 3){
     // guaranteed fallback: three distinct spell boons straight from the pool
@@ -4048,19 +4117,22 @@ function showBoonChoice(){
   if (!el) el = modalShell('boon-choice', 560);
   el.classList.add('hidden');   // never show a half-built modal
   const cardHtml = (o)=>{
-    const b = o.type==='spell' ? o.boon : o.passive;
+    const b = o.type==='spell' ? o.boon : o.type==='element' ? o.el : o.passive;
     const r = RARITIES[clamp((b && b.rarity)||0, 0, 8)] || RARITIES[0];
-    const kind = o.type==='spell' ? 'SPELL BOON' : 'SOUL PASSIVE';
-    const foot = o.type==='spell' ? 'socket it on an action slot' : 'written into your soul now';
+    const kind = o.type==='spell' ? 'SPELL BOON' : o.type==='element' ? 'ELEMENT ATTUNEMENT' : 'SOUL PASSIVE';
+    const foot = o.type==='spell'
+      ? (o.boon.spell && SPELLS[o.boon.spell] ? 'socket it on '+SPELLS[o.boon.spell].name : 'socket it on an action slot')
+      : o.type==='element' ? 'attunes your current body' : 'written into your soul now';
     return `<div style="font-size:9px;color:${r.color};letter-spacing:1px">${r.name.toUpperCase()} ${kind}</div>
       <div style="font-size:15px;margin:6px 0;color:${r.color}"><b>${(b && b.name)||'Ancient Boon'}</b></div>
       <div style="font-size:11px;color:#c8c0b0;min-height:34px">${(b && b.desc)||''}</div>
       <div style="font-size:9px;color:#8878aa;margin-top:6px">${foot}</div>`;
   };
+  const isElite = mode==='elite';
   el.innerHTML = `<div style="text-align:center;margin-bottom:4px">
-      <div style="font-size:10px;color:#c9a227;letter-spacing:3px">BOSS SLAIN</div>
-      <div style="font-size:16px;margin-bottom:2px"><b>Claim your Boss Boon</b></div>
-      <div style="font-size:11px;color:#9988aa">One gift from the corpse of ${bossOf().name.replace('THE ','')}.</div>
+      <div style="font-size:10px;color:#c9a227;letter-spacing:3px">${isElite?'ELITE SLAIN':'BOSS SLAIN'}</div>
+      <div style="font-size:16px;margin-bottom:2px"><b>Claim your ${isElite?'Elite':'Boss'} Boon</b></div>
+      <div style="font-size:11px;color:#9988aa">${isElite?'One gift from the fallen elite.':'One gift from the corpse of '+bossOf().name.replace('THE ','')+'.'}</div>
       <div id="boon-close" title="close" style="position:absolute;top:6px;right:10px;font-size:16px;color:#8878aa;cursor:pointer;line-height:1">✕</div>
     </div><div id="boon-cards" style="display:flex;gap:12px;justify-content:center;margin:12px 0"></div>
     <div id="boon-after" style="text-align:center"></div>
@@ -4085,7 +4157,7 @@ function showBoonChoice(){
   };
   const closeForSkip = ()=>{
     el.classList.add('hidden'); G.boonChoiceOpen = false;
-    if (G.pendingLevelUp){ const p = G.pendingLevelUp; G.pendingLevelUp = null; openLevelUpDialog(p); }
+    flushPendingLevelUp();
   };
   // the ✕ and "walk away" close immediately — no extra Continue click
   const forceSkip = ()=>{ if (done) return; done = true; picked = null; closeForSkip(); };
@@ -4101,8 +4173,8 @@ function showBoonChoice(){
     btn.style.cssText = 'margin-top:10px;padding:6px 18px;cursor:pointer;background:#6a3ab8;color:#fff;border:1px solid #a88ae8;border-radius:6px';
     btn.onclick = ()=>{
       el.classList.add('hidden'); G.boonChoiceOpen = false;
-      // a picked spell boon goes straight to the socket picker; the queued
-      // level-up waits behind it (flushPendingLevelUp runs when the picker closes)
+      // a picked spell boon goes straight to the socket picker; queued rewards
+      // (another elite, a boss) and level-ups wait behind it
       if (picked && picked.type==='spell'){
         G.inventory.push({ kind:'boon', boon:picked.boon.id, name:picked.boon.name, rarity:picked.boon.rarity });
         renderInventory();
@@ -4110,7 +4182,7 @@ function showBoonChoice(){
         try { openBoonSocketDialog(G.inventory[G.inventory.length-1]); }
         catch(e){ console.error('boon socket dialog failed:', e); flushPendingLevelUp(); }
       }
-      else if (G.pendingLevelUp){ const p = G.pendingLevelUp; G.pendingLevelUp = null; openLevelUpDialog(p); }
+      else flushPendingLevelUp();
     };
     el.querySelector('#boon-after').appendChild(btn);
   };
@@ -4127,11 +4199,19 @@ function showBoonChoice(){
     d.onmouseleave = ()=>{ d.style.transform = 'none'; };
     try { d.innerHTML = cardHtml(o); }
     catch(e){ console.error('boon card render failed:', e); d.innerHTML = '<div style="font-size:11px;color:#c8c0b0">???</div>'; }
-    try { d.style.borderColor = o.type==='spell' ? rarColor(o.boon.rarity) : rarColor(o.passive.rarity); }
+    try { d.style.borderColor = o.type==='spell' ? rarColor(o.boon.rarity) : rarColor((o.type==='element'?o.el:o.passive).rarity); }
     catch(e){ console.error('boon card color failed:', e); }
     d.onclick = ()=>{
       if (o.type==='spell'){
         finish(i, o, (p)=>{ recordBoon(o.boon, 'spell'); toast(o.boon.name+' claimed — pick its action slot', 'good'); });
+      } else if (o.type==='element'){
+        finish(i, null, (p)=>{
+          p.body.elements = p.body.elements||[];
+          if (!p.body.elements.includes(o.el.element)) p.body.elements.push(o.el.element);
+          recalcPlayer(p); saveGame();
+          recordBoon(o.el, 'element');
+          toast(o.el.name+' — '+o.el.desc, 'good');
+        });
       } else {
         finish(i, null, (p)=>{
           o.passive.apply(p.soul);

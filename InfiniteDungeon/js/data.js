@@ -448,19 +448,19 @@ for (const id in SPELLS){
    Minions have their own HP pool and a lifetime (life, in seconds); they follow
    the player from room to room until they die or their time runs out. */
 const MINIONS = {
-  skel_minion:  { name:'Skeleton',     hp:150, dmg:30, speed:150, r:9,  color:'#d8d2c4', life:20, scaleWith:'intelligence', atkInt:.8 },
-  wolf_minion:  { name:'Spirit Wolf',  hp:125, dmg:38, speed:230, r:9,  color:'#8fa8c8', life:18, scaleWith:'endurance',   atkInt:.7 },
-  golem_minion: { name:'Golem',        hp:400, dmg:48, speed:90,  r:14, color:'#a08a68', life:24, scaleWith:'endurance',    atkInt:1.2 },
-  imp_minion:   { name:'Imp',          hp:95,  dmg:34, speed:200, r:8,  color:'#ff7031', life:16, scaleWith:'intelligence', atkInt:1.5, attack:'spell',  spell:'fireball' },
-  bat_minion:   { name:'Bat',          hp:55,  dmg:17, speed:260, r:6,  color:'#6b5a7a', life:12, scaleWith:'intelligence', atkInt:.5 },
-  skel_archer:  { name:'Bone Archer',  hp:115, dmg:27, speed:160, r:9,  color:'#d8c8a8', life:22, scaleWith:'intelligence', atkInt:1.3, attack:'ranged', critWith:'crit' },
-  fen_wisp:     { name:'Marsh Wisp',   hp:85,  dmg:31, speed:190, r:8,  color:'#7ad8a0', life:20, scaleWith:'intelligence', atkInt:1.4, attack:'spell',  spell:'iceshard' },
-  grave_brute:  { name:'Grave Brute',  hp:500, dmg:50, speed:85,  r:15, color:'#8a7a9a', life:26, scaleWith:'endurance',    atkInt:1.1 },
-  void_bat:     { name:'Voidling',     hp:70,  dmg:22, speed:270, r:6,  color:'#6b4a9a', life:14, scaleWith:'intelligence', atkInt:.6,  attack:'spell',  spell:'shadowbolt' },
+  skel_minion:  { name:'Skeleton',     hp:150, dmg:30, speed:150, r:9,  color:'#d8d2c4', life:20, scaleWith:'intelligence', hpScaleWith:'endurance', dmgScaleWith:'force',        atkInt:.8 },
+  wolf_minion:  { name:'Spirit Wolf',  hp:125, dmg:38, speed:230, r:9,  color:'#8fa8c8', life:18, scaleWith:'endurance',   hpScaleWith:'endurance', dmgScaleWith:'force',        atkInt:.7 },
+  golem_minion: { name:'Golem',        hp:400, dmg:48, speed:90,  r:14, color:'#a08a68', life:24, scaleWith:'endurance',   hpScaleWith:'endurance', dmgScaleWith:'force',        atkInt:1.2 },
+  imp_minion:   { name:'Imp',          hp:95,  dmg:34, speed:200, r:8,  color:'#ff7031', life:16, scaleWith:'intelligence', hpScaleWith:'endurance', dmgScaleWith:'intelligence', atkInt:1.5, attack:'spell',  spell:'fireball' },
+  bat_minion:   { name:'Bat',          hp:55,  dmg:17, speed:260, r:6,  color:'#6b5a7a', life:12, scaleWith:'intelligence', hpScaleWith:'endurance', dmgScaleWith:'force',        atkInt:.5 },
+  skel_archer:  { name:'Bone Archer',  hp:115, dmg:27, speed:160, r:9,  color:'#d8c8a8', life:22, scaleWith:'intelligence', hpScaleWith:'endurance', dmgScaleWith:'force',        atkInt:1.3, attack:'ranged', critWith:'crit' },
+  fen_wisp:     { name:'Marsh Wisp',   hp:85,  dmg:31, speed:190, r:8,  color:'#7ad8a0', life:20, scaleWith:'intelligence', hpScaleWith:'endurance', dmgScaleWith:'intelligence', atkInt:1.4, attack:'spell',  spell:'iceshard' },
+  grave_brute:  { name:'Grave Brute',  hp:500, dmg:50, speed:85,  r:15, color:'#8a7a9a', life:26, scaleWith:'endurance',   hpScaleWith:'endurance', dmgScaleWith:'force',        atkInt:1.1 },
+  void_bat:     { name:'Voidling',     hp:70,  dmg:22, speed:270, r:6,  color:'#6b4a9a', life:14, scaleWith:'intelligence', hpScaleWith:'endurance', dmgScaleWith:'intelligence', atkInt:.6,  attack:'spell',  spell:'shadowbolt' },
 };
 /* stat-scaling strength of a summon spell by its rarity: low-rarity summon
    spells scale less with the caster's stat, high rarity (4+) scales fully */
-const SUMMON_SCALE_BY_RARITY = [.7,.7,.75,.85,1,1];
+const SUMMON_SCALE_BY_RARITY = [.55,.6,.65,.75,.85,1];
 function summonScaleFactor(rar){ return SUMMON_SCALE_BY_RARITY[clamp(rar||0,0,5)]; }
 
 /* ------------------- Body archetypes (54) -------------------
@@ -1176,10 +1176,100 @@ const SOUL_PASSIVES = [
   { id:'sp_mana',    name:'Deep Well',               rarity:2, desc:'Soul: +15 Mana, +10 Endurance',      apply:s=>{ s.stats.mana += 15; s.stats.endurance += 10; } },
   { id:'sp_all',     name:'Ascension',               rarity:7, desc:'Soul: +3 to Force, Intelligence, Endurance and Armor', apply:s=>{ s.stats.force += 3; s.stats.intelligence += 3; s.stats.endurance += 3; s.stats.armor += 3; } },
   { id:'sp_regs',    name:'Everflow',                rarity:5, desc:'Soul: +4 HP Regen, +2 Mana Regen, +2 Endurance Regen', apply:s=>{ s.stats.healthRegen += 4; s.stats.manaRegen += 2; s.stats.enduranceRegen += 2; } },
+  { id:'sp_hp3',     name:'Worldshell',              rarity:6, desc:'Soul: +750 HP',                      apply:s=>{ s.stats.hp += 750; } },
+  { id:'sp_mana2',   name:'Welled Mind',             rarity:4, desc:'Soul: +25 Mana',                     apply:s=>{ s.stats.mana += 25; } },
+  { id:'sp_mana3',   name:'Oceanic Mind',            rarity:6, desc:'Soul: +40 Mana',                     apply:s=>{ s.stats.mana += 40; } },
+  { id:'sp_force2',  name:'Titanfist',               rarity:5, desc:'Soul: +10 Force',                    apply:s=>{ s.stats.force += 10; } },
+  { id:'sp_int2',    name:'Archmind',                rarity:5, desc:'Soul: +10 Intelligence',             apply:s=>{ s.stats.intelligence += 10; } },
+  { id:'sp_end2',    name:'Marathon Soul',           rarity:5, desc:'Soul: +10 Endurance',                apply:s=>{ s.stats.endurance += 10; } },
+  { id:'sp_armor1',  name:'Iron Habit',              rarity:4, desc:'Soul: +8 Armor',                     apply:s=>{ s.stats.armor += 8; } },
+  { id:'sp_marmor1', name:'Warded Soul',             rarity:4, desc:'Soul: +8 Magic Armor',               apply:s=>{ s.stats.magicArmor += 8; } },
+  { id:'sp_crit1',   name:'Killer Instinct',         rarity:5, desc:'Soul: +10% Crit',                    apply:s=>{ s.stats.crit += 10; } },
+  { id:'sp_crit2',   name:'Assassin’s Certainty', rarity:7, desc:'Soul: +18% Crit',                   apply:s=>{ s.stats.crit += 18; } },
+  { id:'sp_apen1',   name:'Armorrender',             rarity:4, desc:'Soul: +10% Armor Pen',               apply:s=>{ s.stats.armorPen += 10; } },
+  { id:'sp_mpen1',   name:'Spellrender',             rarity:4, desc:'Soul: +10% Magic Pen',               apply:s=>{ s.stats.magicPen += 10; } },
+  { id:'sp_hregen1', name:'Slow Spring',             rarity:4, desc:'Soul: +5 HP Regen',                  apply:s=>{ s.stats.healthRegen += 5; } },
+  { id:'sp_mregen1', name:'Clear Springs',           rarity:4, desc:'Soul: +3 Mana Regen',                apply:s=>{ s.stats.manaRegen += 3; } },
+  { id:'sp_eregen1', name:'Second Wind',             rarity:4, desc:'Soul: +3 Endurance Regen',           apply:s=>{ s.stats.enduranceRegen += 3; } },
+  { id:'sp_luck3',   name:'Chosen of the Dice',      rarity:7, desc:'Soul: +7 Luck',                      apply:s=>{ s.stats.luck = (s.stats.luck||0)+7; } },
+  { id:'sp_speed3',  name:'Untouchable',             rarity:8, desc:'Soul: +20% Speed (hidden)',          apply:s=>{ s.stats.speed = (s.stats.speed||0)+20; } },
+  { id:'sp_aspd3',   name:'Thunderhands',            rarity:8, desc:'Soul: +22% Attack Speed (hidden)',   apply:s=>{ s.stats.atkSpeed = (s.stats.atkSpeed||0)+22; } },
+  { id:'sp_range2',  name:'Horizon Sense',           rarity:6, desc:'Soul: +12% Range (hidden)',          apply:s=>{ s.stats.range = (s.stats.range||0)+12; } },
+  { id:'sp_scale2',  name:'Giant’s Arithmetic',  rarity:7, desc:'Soul: +15% Scale (hidden)',          apply:s=>{ s.stats.scale = (s.stats.scale||0)+15; } },
+  { id:'sp_vamp2',   name:'Crimson Ledger',          rarity:6, desc:'Soul: +6% Vampirism (hidden)',       apply:s=>{ s.stats.vampirism = (s.stats.vampirism||0)+6; } },
+  { id:'sp_rev4',    name:'Refusing Echo',           rarity:8, desc:'Soul revivability +40%',             apply:s=>{ s.reviveBonus = (s.reviveBonus||0)+40; } },
+  { id:'sp_all2',    name:'Transcendence',           rarity:8, desc:'Soul: +5 to Force, Intelligence, Endurance and Armor', apply:s=>{ s.stats.force += 5; s.stats.intelligence += 5; s.stats.endurance += 5; s.stats.armor += 5; } },
+  { id:'sp_regs2',   name:'River of Life',           rarity:7, desc:'Soul: +7 HP Regen, +4 Mana Regen, +3 Endurance Regen', apply:s=>{ s.stats.healthRegen += 7; s.stats.manaRegen += 4; s.stats.enduranceRegen += 3; } },
+  { id:'sp_battle',  name:'Warborn',                 rarity:5, desc:'Soul: +8 Force, +5 Armor',           apply:s=>{ s.stats.force += 8; s.stats.armor += 5; } },
+  { id:'sp_arcane',  name:'Leybound',                rarity:5, desc:'Soul: +8 Intelligence, +10 Mana',    apply:s=>{ s.stats.intelligence += 8; s.stats.mana += 10; } },
+  { id:'sp_swift',   name:'Stormrunner',             rarity:5, desc:'Soul: +6 Endurance, +8% Attack Speed', apply:s=>{ s.stats.endurance += 6; s.stats.atkSpeed = (s.stats.atkSpeed||0)+8; } },
+  { id:'sp_fortune', name:'Dice Friend',             rarity:5, desc:'Soul: +3 Luck, +5% Speed',           apply:s=>{ s.stats.luck = (s.stats.luck||0)+3; s.stats.speed = (s.stats.speed||0)+5; } },
 ];
 
 const SOUL_PASSIVES_BY_ID = {};
 SOUL_PASSIVES.forEach(p => SOUL_PASSIVES_BY_ID[p.id] = p);
+
+/* ------------------- Spell boons (~1000+) -------------------
+   Every spell in the game x every modifier that fits its kind, in two strengths:
+   ELITE tier (dropped by elite enemies; modest) and BOSS tier (from bosses;
+   strong). A boon is married to ONE spell: it can only ever be socketed on that
+   spell, and offers only propose boons for actions you currently own. */
+const SPELL_BOON_MODS = [
+  { key:'dmg',    pre:'Empowered',      kinds:['melee','projectile','strike','chain','leap','dash','nova','drain','mine','cloud'], ev:1.3,  bv:1.8,  m:'dmgMult',       d:v=>'Damage ×'+v },
+  { key:'cd',     pre:'Swiftcast',      kinds:null, ev:.8,   bv:.62, m:'cdMult',        d:v=>'Cooldown ×'+v },
+  { key:'cost',   pre:'Thrifty',        kinds:null, ev:.75,  bv:.5,  m:'costMult',      d:v=>'Cost ×'+v },
+  { key:'range',  pre:'Echoing',        kinds:['projectile','nova','strike','melee','chain','cloud','drain','blink','dash','leap'], ev:1.3, bv:1.6, m:'rangeMult', d:v=>'Range/distance ×'+v },
+  { key:'radius', pre:'Vast',           kinds:['nova','cloud','strike','mine','wall','heal'], ev:1.35, bv:1.75, m:'radiusMult', d:v=>'Radius ×'+v },
+  { key:'pierce', pre:'Piercing',       kinds:['projectile','drain'], ev:1,  bv:3,  m:'pierceAdd',     d:v=>'Pierce +'+v },
+  { key:'burn',   pre:'Embered',        kinds:['melee','projectile','strike','chain','nova','drain','mine'], ev:2, bv:4, m:'burnAdd', d:v=>'Burn +'+v+'s on hit' },
+  { key:'chill',  pre:'Frostbound',     kinds:['melee','projectile','strike','chain','nova','drain','mine'], ev:1.5, bv:3, m:'chillAdd', d:v=>'Chill +'+v+'s on hit' },
+  { key:'dot',    pre:'Venomed',        kinds:['melee','projectile','chain','cloud','mine'], ev:5,  bv:10, m:'dotAdd',        d:v=>'Poison +'+v+'/s on hit' },
+  { key:'stun',   pre:'Concussive',     kinds:['melee','strike','leap','dash'], ev:.5, bv:1, m:'stunAdd',       d:v=>'Stun +'+v+'s on hit' },
+  { key:'leech',  pre:'Vampiric',       kinds:['melee','projectile','strike','chain','nova','drain'], ev:.05, bv:.12, m:'leechAdd', d:v=>'Heals '+Math.round(v*100)+'% of damage dealt' },
+  { key:'mend',   pre:'Mending',        kinds:['melee','projectile','strike','chain','nova'], ev:6,  bv:14, m:'selfHealAdd',   d:v=>'Heals you '+v+' on hit' },
+  { key:'jump',   pre:'Arcing',         kinds:['projectile','chain'], ev:1,  bv:2,  m:'jumpsAdd',      d:v=>'Bounces +'+v },
+  { key:'speed',  pre:'Accelerated',    kinds:['projectile','drain'], ev:1.4, bv:2, m:'projSpeedMult', d:v=>'Projectile speed ×'+v },
+  { key:'crit',   pre:'Sundering',      kinds:['projectile','drain','chain'], ev:10, bv:22, m:'critAdd',       d:v=>'+'+v+'% crit chance' },
+  { key:'mncount',pre:'Legion',         kinds:['summon'], ev:0, bv:1, m:'countAdd',       d:v=>'Summons +'+v+' extra unit' },
+  { key:'mndmg',  pre:'Bloodlust Pact', kinds:['summon'], ev:1.35, bv:1.8,  m:'minionDmgMult', d:v=>'Minion damage ×'+v },
+  { key:'mnhp',   pre:'Stout Pact',     kinds:['summon'], ev:1.4,  bv:2,    m:'minionHpMult',  d:v=>'Minion HP ×'+v },
+  { key:'mnatk',  pre:'Alacrity Pact',  kinds:['summon'], ev:1.25, bv:1.55, m:'minionAtkMult', d:v=>'Minions attack ×'+v+' faster' },
+  { key:'mnlife', pre:'Deathless Pact', kinds:['summon'], ev:10,   bv:22,   m:'lifeAdd',       d:v=>'Minions last +'+v+'s' },
+  { key:'heal',   pre:'Sacred',         kinds:['heal'], ev:1.4,  bv:2,  m:'healMult',      d:v=>'Healing ×'+v },
+  { key:'curse',  pre:'Hexbrand',       kinds:['melee','projectile','strike','chain','nova'], ev:2, bv:4, m:'curseAdd', d:v=>'Curses: target deals 30% less dmg for '+v+'s' },
+  { key:'fear',   pre:'Terrifying',     kinds:['melee','nova','strike','leap'], ev:1, bv:2, m:'fearAdd', d:v=>'Fears the target for '+v+'s' },
+  { key:'wall',   pre:'Enduring',       kinds:['wall'], ev:4,    bv:9,  m:'wallDurAdd',    d:v=>'Wall lasts +'+v+'s' },
+];
+const SPELL_BOONS = [];
+Object.keys(SPELLS).forEach(sid => {
+  const sp = SPELLS[sid];
+  SPELL_BOON_MODS.forEach(md => {
+    if (md.kinds && !md.kinds.includes(sp.kind)) return;
+    [['elite', md.ev], ['boss', md.bv]].forEach(([tier, v]) => {
+      if (!v) return;
+      const rarity = tier==='elite'
+        ? clamp(1 + Math.floor((sp.rar||0)*.8), 1, 5)
+        : clamp(4 + Math.floor((sp.rar||0)*.8), 3, 8);
+      SPELL_BOONS.push({ id:'sb_'+sid+'_'+md.key+'_'+tier, spell:sid, tier,
+        name:(tier==='boss'?'Grand ':'')+md.pre+' '+sp.name, rarity,
+        kinds:md.kinds, mods:{ [md.m]: v }, desc:sp.name+': '+md.d(v) });
+    });
+  });
+});
+const SPELL_BOONS_BY_ID = {};
+SPELL_BOONS.forEach(b => SPELL_BOONS_BY_ID[b.id] = b);
+const SPELL_BOONS_BY_SPELL = {};
+SPELL_BOONS.forEach(b => { (SPELL_BOONS_BY_SPELL[b.spell] = SPELL_BOONS_BY_SPELL[b.spell]||[]).push(b); });
+
+/* Element boons: a boss may grant your body an attunement it lacks, opening
+   that element's spells for the rest of the run. */
+const ELEMENT_BOONS = ELEMENTS.map(e => ({
+  id:'el_'+e, element:e, rarity:5,
+  name:'Attunement: '+ELEMENT_INFO[e].name,
+  desc:'Your body gains '+ELEMENT_INFO[e].name+' attunement — you can now wield '+ELEMENT_INFO[e].name+' spells.'+((ELEMENT_INFO[e].desc&&ELEMENT_INFO[e].desc.startsWith(e))?' '+ELEMENT_INFO[e].desc.split(':')[1].trim():''),
+}));
+const ELEMENT_BOONS_BY_ID = {};
+ELEMENT_BOONS.forEach(b => ELEMENT_BOONS_BY_ID[b.id] = b);
 
 /* ------------------- Floors & bosses -------------------
    10 floors, 10 designed bosses each — every run picks one at random per floor.
