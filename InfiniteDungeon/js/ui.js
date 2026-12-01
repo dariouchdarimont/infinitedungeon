@@ -300,7 +300,7 @@ function soulCard(s, selected, onClick){
   d.style.setProperty('--rc', r.color);
   const stats = s.stats||{};
   const f1 = v => { v = Math.round((v||0)*10)/10; return v >= 1000 ? v.toLocaleString('en-US') : String(v); };
-  const pct = k => (k==='crit'||k==='armorPen'||k==='magicPen') ? '%' : '';
+  const pct = k => (k==='crit'||k==='critDmg'||k==='armorPen'||k==='magicPen') ? '%' : '';
   const pool = (k, rk, max, col) => {
     const v = stats[k]||0, rg = stats[rk]||0;
     return `<div class="c-pool" data-stat="${k}"><span class="c-ic">${STAT_ICONS[k]||''}</span><span class="c-lb">${STAT_LABEL[k]}</span>`+
@@ -309,12 +309,12 @@ function soulCard(s, selected, onClick){
   };
   const statRow = k => {
     const v = stats[k]||0;
-    const shown = (k==='armorPen'||k==='magicPen') ? penEff(v) : v;
+    const shown = (k==='armorPen'||k==='magicPen') ? penEff(v) : k==='critDmg' ? Math.round((0.5+v)*100) : v;
     return `<div class="c-stat${v?'':' zero'}" data-stat="${k}" data-v="${v}" title=""><span class="c-ic">${STAT_ICONS[k]||''}</span>`+
       `<span class="c-vl">${f1(shown)}${pct(k)}</span></div>`;
   };
-  const hiddenStats = ['luck','speed','atkSpeed','range','scale','vampirism'];
-  const hiddenOwned = hiddenStats.filter(k=>stats[k]);
+  const hiddenStats = ['luck','speed','atkSpeed','range','scale','vampirism','critDmg'];
+  const hiddenOwned = hiddenStats.filter(k=>(stats[k]||0));
   const traits = (s.traits||[]).map(t=>`<span class="chip" data-eff="${t}">\u2726 ${((SOUL_TRAITS.find(x=>x.id===t)||{name:t}).name)}</span>`).join('');
   d.innerHTML = `
     <div class="c-head">
