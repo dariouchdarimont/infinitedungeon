@@ -37,8 +37,8 @@ window.addEventListener('load', ()=>{
 
 function grantStartersIfEmpty(){
   if (SAVE.souls.length || SAVE.bodies.length) return;
-  SAVE.souls.push(genSoul(2), genSoul(0));
-  SAVE.bodies.push(makeBodyInstance(BODIES[0], 1), makeBodyInstance(BODIES[2], 2));
+  // beginners start poor: 4 random lame souls and 4 random lame bodies, nothing else
+  for (let i=0;i<4;i++){ SAVE.souls.push(genSoul(0)); SAVE.bodies.push(rollBody(0)); }
   saveGame();
 }
 
