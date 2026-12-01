@@ -190,6 +190,8 @@ function startRun(soul, body){
   document.getElementById('inventory').classList.add('hidden');
   // never carry an open bazaar (or its stuck flag) into a new run
   G.gateShopOpen = false;
+  G.gateShopState = {};
+  Net.shopStock = null; Net.shopReqKey = null;
   G.pendingLevelUp = null;
   G.boonChoiceOpen = false;
   G.mpLvlPause = false; G.levelupPaused = false;

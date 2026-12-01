@@ -1426,7 +1426,7 @@ function render(){
   if (room.fortune) drawFortuneWheelMap(c, room.fortune, room.fortune.used);
   if (room.portal) drawPortal(c, room.portal);
   if (room.exitPortal && !room.exitPortal.used) drawExitPortal(c, room.exitPortal);
-  if (room.type===RoomType.GATE && room.gateShop) drawGateShopPedestal(c, room.gateShop);
+  if (room.type===RoomType.GATE && room.gateShop) drawGateShopNpc(c, room.gateShop);
   // the huge boss door (gate rooms) and the sealed heart (boss room before the dice quota is met)
   if (room.type===RoomType.GATE) drawGateDoor(c, room);
   if (room.type===RoomType.BOSS && room.sealed) drawBossSeal(c);
@@ -4204,18 +4204,27 @@ function drawBossSeal(c){
   c.font = '10px sans-serif'; c.fillStyle = '#9a92b5';
   c.fillText('clear '+(G.floorRoll||0)+' rooms to break the seal ('+Math.min(G.floorCleared||0,G.floorRoll||0)+')', cx, cy-58);
 }
-function drawGateShopPedestal(c, s){
+function drawGateShopNpc(c, s){
   const t = G.time;
   c.fillStyle = 'rgba(0,0,0,.4)';
-  c.beginPath(); c.ellipse(s.x, s.y+16, 26, 10, 0, 0, 7); c.fill();
-  c.fillStyle = '#3a3252';
-  c.fillRect(s.x-18, s.y-14, 36, 28);
-  c.fillStyle = '#4c4268';
-  c.fillRect(s.x-22, s.y-20, 44, 8);
-  c.strokeStyle = '#c9a227'; c.lineWidth = 2; c.strokeRect(s.x-22, s.y-20, 44, 8);
-  drawGlow(c, s.x, s.y-30, 22, '#c9a227', .25+Math.sin(t*3)*.1);
-  c.fillStyle = '#ffd700';
-  c.beginPath(); c.arc(s.x, s.y-30, 6, 0, 7); c.fill();
+  c.beginPath(); c.ellipse(s.x, s.y+16, 40, 12, 0, 0, 7); c.fill();
+  // the hooded merchant, watching whoever approaches his stall
+  const look = charLook({ name:'Merchant', color:'#6a4a8a' });
+  drawCharacter(c, s.x, s.y-16, 13, look, Math.atan2(G.player.y-(s.y-16), G.player.x-s.x), 0, { aura:'#c9a227' });
+  // wooden counter in front of him
+  c.fillStyle = '#5a4226';
+  c.fillRect(s.x-34, s.y+2, 68, 14);
+  c.fillStyle = '#6f5330';
+  c.fillRect(s.x-34, s.y-2, 68, 6);
+  c.strokeStyle = '#3a2a16'; c.lineWidth = 1.5; c.strokeRect(s.x-34, s.y+2, 68, 14);
+  // his wares: a glowing flask, a blade and a small coin stack
+  drawGlow(c, s.x-20, s.y-5, 9, '#7fd4a8', .5+Math.sin(t*3)*.15);
+  c.fillStyle = '#7fd4a8'; c.fillRect(s.x-23, s.y-9, 6, 8);
+  c.fillStyle = '#b8bcc8';
+  c.beginPath(); c.moveTo(s.x+14, s.y-2); c.lineTo(s.x+23, s.y-2); c.lineTo(s.x+20, s.y+2); c.lineTo(s.x+16, s.y+2); c.closePath(); c.fill();
+  c.fillStyle = '#c9a227';
+  c.beginPath(); c.arc(s.x-2, s.y-5, 3, 0, 7); c.fill();
+  c.beginPath(); c.arc(s.x+3, s.y-3, 3, 0, 7); c.fill();
   c.fillStyle = '#c9a227'; c.font = '9px sans-serif'; c.textAlign = 'center';
   c.fillText('BAZAAR', s.x, s.y+30);
 }
@@ -4608,20 +4617,26 @@ function renderBoonHud(){
   else if (!el.classList.contains('hidden')) renderBoonMenu();
 }
 
-/* ------------------- Gate Bazaar: the pre-boss shop ------------------- */
+/* ------------------- Gate Bazaar: the merchant before the boss ------------------- */
 function gateShopState(){
   const k = G.room.key;
   G.gateShopState = G.gateShopState || {};
   if (!G.gateShopState[k]){
     // rarities and prices adapt to how deep into the run you are: the more rooms
-    // already uncovered, the finer the wares and the steeper the prices
+    // already uncovered, the finer the wares and the steeper the prices — but the
+    // merchant asks far less than the old pedestal did
     const rv = G.roomsVisited||0;
     const bias = 0.3 + rv*0.05;          // rarity bias grows with exploration
-    const price = 1 + rv*0.025;          // so do the tags
-    const items = [];
+    const price = (1 + rv*0.025) * 0.6;  // ~40% under the old counter
+    const weapons = [];
     for (let i=0;i<3;i++){
       const item = R.chance(.22) ? genScroll() : genItem(rollRarity(bias));
-      items.push({ item, cost: Math.round((30 + (item.rarity||0)*45) * price * (item.kind==='scroll'?1.5:1)), bought:false });
+      weapons.push({ item, cost: Math.max(8, Math.round((30 + (item.rarity||0)*45) * price * (item.kind==='scroll'?1.5:1))), bought:false });
+    }
+    const potions = [];
+    for (let i=0;i<3;i++){
+      const pot = genPotion();
+      potions.push({ item:pot, cost: Math.max(5, Math.round((pot.ptype==='heal'?22:28) * price)), bought:false });
     }
     const cards = [];
     for (let i=0;i<3;i++){
@@ -4635,70 +4650,84 @@ function gateShopState(){
         if (k2==='hp') amt = Math.round(amt*20);
         boosts.push({ k:k2, amt });
       }
-      cards.push({ rarity:rar, boosts, cost: Math.round((45 + rar*55) * (1 + rv*0.02)) });
+      cards.push({ rarity:rar, boosts, cost: Math.max(10, Math.round((45 + rar*55) * (1 + rv*0.02) * 0.6)), bought:false });
     }
-    G.gateShopState[k] = { rv, items, cards, cardPicked:-1, fogDone:false, category:null };
+    G.gateShopState[k] = { rv, weapons, potions, cards, category:null };
+    if (Net.mode==='host') netSend({ t:'shop', stock: gateStockMsg(G.gateShopState[k]) });
   }
   return G.gateShopState[k];
 }
-function gateFogRoll(){
-  // free random reward — the fog may bless or bite; luck tips the scales.
-  // the deeper into the run, the bigger both the gifts and the bites
-  const lk = statOf(G.player,'luck')||0;
-  const rv = G.roomsVisited||0;
-  const scale = 1 + rv*0.03;
-  const good = R.chance(clamp(.5 + lk*0.02, .5, .85));
-  if (good){
-    const roll = R.i(0,2);
-    if (roll===0){ const g = Math.round((R.i(40,80) + G.floor*25) * scale); G.gold += g; return { good:true, txt:'A shower of coins! +'+g+' gold' }; }
-    if (roll===1){
-      const k = R.pick(ROLLABLE); let amt = Math.round(R.f(2,5)*scale*10)/10;
-      if (k==='hp') amt = Math.round(amt*20);
-      G.player.soul.stats[k] = Math.round(((G.player.soul.stats[k]||0)+amt)*10)/10;
-      recalcPlayer(G.player);
-      return { good:true, txt:'The fog whispers power: +'+amt+' '+STAT_LABEL[k] };
-    }
-    const pot = genPotion(); G.inventory.push(pot);
-    return { good:true, txt:'A gifted '+pot.name+' appears in your pack' };
+function gateStockMsg(st){
+  return { rv:st.rv, weapons:st.weapons, potions:st.potions, cards:st.cards };
+}
+function gateBroadcastStock(){
+  if (Net.mode!=='host') return;
+  netSend({ t:'shop', stock: gateStockMsg(gateShopState()) });
+}
+// the shelf you browse: the host owns it, the guest mirrors the host's stock
+function gateStockOf(){
+  if (Net.mode==='guest') return Net.shopStock || null;
+  return gateShopState();
+}
+function grantShopSlot(cat, o){
+  if (cat==='potions'){ G.potions[o.item.ptype] = (G.potions[o.item.ptype]||0)+1; return; }
+  if (cat==='cards'){
+    const p = G.player;
+    for (const b of o.boosts){ p.soul.stats[b.k] = Math.round(((p.soul.stats[b.k]||0)+b.amt)*10)/10; }
+    recalcPlayer(p);
+    return;
   }
-  const roll = R.i(0,1);
-  if (roll===0){ const g = Math.min(G.gold, Math.round(R.i(20,60)*scale)); G.gold -= g; return { good:false, txt:'The fog picks your purse: −'+g+' gold' }; }
-  const k = R.pick(ROLLABLE); let amt = -Math.round(R.f(1,3)*scale*10)/10;
-  if (k==='hp') amt = -Math.round(R.f(40,120)*scale);
-  G.player.soul.stats[k] = Math.max(0, Math.round(((G.player.soul.stats[k]||0)+amt)*10)/10);
-  recalcPlayer(G.player);
-  return { good:false, txt:'A cold bite: '+amt+' '+STAT_LABEL[k] };
+  G.inventory.push(o.item);
+}
+function revokeShopSlot(cat, o){
+  if (cat==='potions'){ G.potions[o.item.ptype] = Math.max(0, (G.potions[o.item.ptype]||0)-1); return; }
+  if (cat==='cards'){
+    const p = G.player;
+    for (const b of o.boosts){ p.soul.stats[b.k] = Math.max(0, Math.round(((p.soul.stats[b.k]||0)-b.amt)*10)/10); }
+    recalcPlayer(p);
+    return;
+  }
+  const i = G.inventory.indexOf(o.item);
+  if (i>=0) G.inventory.splice(i,1);
 }
 function showGateShop(){
   if (G.gateShopOpen) return;
   G.gateShopOpen = true;
   initTooltip();
-  const st = gateShopState();
   const el = modalShell('gate-shop', 620);
   const render = ()=>{
+    const st = gateStockOf();
     const head = `<div style="text-align:center;margin-bottom:10px">
         <div style="font-size:10px;color:#c9a227;letter-spacing:3px">THE GATE BAZAAR</div>
-        <div style="font-size:11px;color:#9988aa">Beyond this door waits ${bossOf().name.replace('THE ','')}. The bazaar serves one counter per visitor.</div>
-        <div style="font-size:12px;color:#c9a227;margin-top:4px">Gold: ${G.gold} · wares tuned to ${st.rv} rooms uncovered</div>
+        <div style="font-size:11px;color:#9988aa">A hooded merchant waits behind his counter, on the way to ${bossOf().name.replace('THE ','')}.<br>${Net.mode?'<span style="color:#7fd4a8">One shelf, shared — whatever your friend buys is gone.</span>':'Every ware can be bought once.'}</div>
+        <div style="font-size:12px;color:#c9a227;margin-top:4px">Gold: ${G.gold}${st?' · wares tuned to '+st.rv+' rooms uncovered':''}</div>
       </div>`;
     const leave = `<div style="text-align:center;margin-top:12px"><button id="gs-close" style="padding:5px 18px;cursor:pointer;background:#2a2344;color:#ccc;border:1px solid #554a77;border-radius:6px">Leave the bazaar</button></div>`;
-    // PHASE 1 — choose your counter: item, stat or free gamble
-    if (!st.category){
+    if (!st){
+      // guest at the counter before the host generated the stock — ask for it once
+      el.innerHTML = head + `<div style="text-align:center;font-size:12px;color:#8878aa;padding:20px 0">The merchant is unwrapping his wares…</div>` + leave;
+      if (Net.shopReqKey !== G.room.key){
+        Net.shopReqKey = G.room.key;
+        netSend({ t:'shopReq' });
+      }
+    }
+    // PHASE 1 — choose your counter: weapons, potions or stat cards
+    else if (!st.category){
       el.innerHTML = head + `<div style="display:flex;gap:14px;justify-content:center">
-        <div class="gs-cat" data-c="items" style="width:170px;padding:16px 10px;text-align:center;background:#0f0c1e;border:2px solid #332b52;border-radius:10px;cursor:pointer">
-          <div style="font-size:30px">⚒</div>
+        <div class="gs-cat" data-c="weapons" style="width:170px;padding:16px 10px;text-align:center;background:#0f0c1e;border:2px solid #332b52;border-radius:10px;cursor:pointer">
+          <div style="font-size:30px">⚔</div>
           <div style="font-size:12px;color:#8ab8d8;margin-top:6px"><b>ARMORY</b></div>
-          <div style="font-size:10px;color:#8878aa;margin-top:4px">Three pieces of gear or scrolls — hover to inspect, buy any</div>
+          <div style="font-size:10px;color:#8878aa;margin-top:4px">Three weapons &amp; relics — hover to inspect, each buyable once</div>
         </div>
-        <div class="gs-cat" data-c="stats" style="width:170px;padding:16px 10px;text-align:center;background:#0f0c1e;border:2px solid #332b52;border-radius:10px;cursor:pointer">
+        <div class="gs-cat" data-c="potions" style="width:170px;padding:16px 10px;text-align:center;background:#0f0c1e;border:2px solid #332b52;border-radius:10px;cursor:pointer">
+          <div style="font-size:30px">🧪</div>
+          <div style="font-size:12px;color:#7fd4a8;margin-top:6px"><b>APOTHECARY</b></div>
+          <div style="font-size:10px;color:#8878aa;margin-top:4px">Three draughts on the shelf — each buyable once</div>
+        </div>
+        <div class="gs-cat" data-c="cards" style="width:170px;padding:16px 10px;text-align:center;background:#0f0c1e;border:2px solid #332b52;border-radius:10px;cursor:pointer">
           <div style="font-size:30px">✦</div>
           <div style="font-size:12px;color:#a05ad8;margin-top:6px"><b>WHISPERS</b></div>
-          <div style="font-size:10px;color:#8878aa;margin-top:4px">Three stat-boost cards of unknown strength — buy only one</div>
-        </div>
-        <div class="gs-cat" data-c="fog" style="width:170px;padding:16px 10px;text-align:center;background:#0f0c1e;border:2px solid #332b52;border-radius:10px;cursor:pointer">
-          <div style="font-size:30px">🌫</div>
-          <div style="font-size:12px;color:#e8c04a;margin-top:6px"><b>THE FOG</b></div>
-          <div style="font-size:10px;color:#8878aa;margin-top:4px">One free random reward — fortune or the Devil's due</div>
+          <div style="font-size:10px;color:#8878aa;margin-top:4px">Three blessing cards of unknown strength — each buyable once</div>
         </div>
       </div>` + leave;
       el.querySelectorAll('.gs-cat').forEach(cd=>{
@@ -4707,77 +4736,51 @@ function showGateShop(){
         cd.onclick = ()=>{ st.category = cd.dataset.c; render(); };
       });
     }
-    // PHASE 2a — the Armory: hover to inspect, buy any of the three once
-    else if (st.category==='items'){
-      const itemsHtml = st.items.map((o,i)=>{
+    // PHASE 2 — every counter shares one shape: three slots, each sold exactly once
+    else {
+      const rows = st[st.category] || [];
+      const isCards = st.category==='cards';
+      const title = st.category==='weapons' ? '⚔ ARMORY — hover an item to inspect it'
+        : st.category==='potions' ? '🧪 APOTHECARY — potions go straight to your belt (Q / E to drink)'
+        : "✦ WHISPERS — a card's blessing is written into your soul";
+      const back = `<div style="text-align:center;margin-top:8px"><button id="gs-back" style="padding:3px 14px;cursor:pointer;background:#2a2344;color:#999;border:1px solid #554a77;border-radius:5px;font-size:10px">← back</button></div>`;
+      const html = rows.map((o,i)=>{
         const sold = o.bought;
-        return `<div class="gs-item has-slot" data-i="${i}" style="margin:8px 0;padding:8px 10px;background:#141024;border:1px solid ${sold?'#2a2344':rarColor(o.item.rarity||0)};border-radius:8px;${sold?'opacity:.4':''}">
-          <div style="display:flex;justify-content:space-between;align-items:center">
-            <div style="font-size:12px">${rarNameHtml(o.item.rarity||0,'<b>'+o.item.name+'</b>')}</div>
-            <div>${sold?'<span style="color:#665a80;font-size:11px">✓ sold</span>':`<span style="color:#c9a227;font-size:12px">${o.cost}g</span>
+        const col = isCards ? RARITIES[o.rarity].color : rarColor(o.item.rarity||0);
+        const label = isCards
+          ? `<div style="font-size:9px;color:${col};letter-spacing:1px">${RARITIES[o.rarity].name.toUpperCase()}</div><div style="font-size:11px;margin-top:3px">${o.boosts.map(b=>`<span style="color:#7fd4a8">+${b.amt} ${STAT_LABEL[b.k]}</span>`).join(' · ')}</div>`
+          : rarNameHtml(o.item.rarity||0, '<b>'+o.item.name+'</b>');
+        return `<div class="gs-item" data-i="${i}" style="margin:8px 0;padding:8px 10px;background:#141024;border:1px solid ${sold?'#2a2344':col};border-radius:8px;${sold?'opacity:.4':''}">
+          <div style="display:flex;justify-content:space-between;align-items:center;gap:10px">
+            <div style="font-size:12px">${label}</div>
+            <div style="white-space:nowrap">${sold?'<span style="color:#665a80;font-size:11px">✓ sold</span>':`<span style="color:#c9a227;font-size:12px">${o.cost}g</span>
             <button class="gs-buy" data-i="${i}" ${G.gold<o.cost?'disabled':''} style="margin-left:8px;padding:3px 12px;cursor:pointer;background:#2a2344;color:#ccc;border:1px solid #554a77;border-radius:5px;font-size:10px">Buy</button>`}</div>
           </div>
         </div>`;
       }).join('');
-      el.innerHTML = head + `<div style="font-size:10px;color:#8ab8d8;letter-spacing:1px;margin-bottom:6px">⚒ ARMORY — hover an item to inspect it</div>${itemsHtml}` + leave;
+      el.innerHTML = head + `<div style="font-size:10px;letter-spacing:1px;margin-bottom:6px">${title}</div>${html}${back}` + leave;
+      el.querySelector('#gs-back').onclick = ()=>{ st.category = null; render(); };
       el.querySelectorAll('.gs-item').forEach(row=>{
-        const o = st.items[+row.dataset.i];
-        if (!o.bought) attachTip(row, itemTipHtml(o.item));   // hover to see the stats
+        const o = rows[+row.dataset.i];
+        if (!o.bought && !isCards) attachTip(row, itemTipHtml(o.item));   // hover to see the stats
       });
       el.querySelectorAll('.gs-buy').forEach(btn=>{
         btn.onclick = ()=>{
-          const o = st.items[+btn.dataset.i];
-          if (o.bought || G.gold < o.cost) return;
+          const i = +btn.dataset.i;
+          const o = rows[i];
+          if (!o || o.bought || G.gold < o.cost) return;
           G.gold -= o.cost; o.bought = true;
-          G.inventory.push(o.item);
-          toast('Bought '+o.item.name, 'good');
-          renderInventory(); saveGame(); render();
-        };
-      });
-    }
-    // PHASE 2b — the Whispers: three cards, one purchase
-    else if (st.category==='stats'){
-      const cardsHtml = st.cards.map((c,i)=>{
-        const picked = st.cardPicked===i, other = st.cardPicked>=0 && st.cardPicked!==i;
-        const r = RARITIES[c.rarity];
-        return `<div class="gs-card" data-i="${i}" style="width:160px;display:inline-block;vertical-align:top;margin:0 6px;padding:12px 10px;border:2px solid ${picked?r.color:'#554a77'};border-radius:10px;background:${other?'rgba(20,16,36,.4)':'#1a1430'};${other?'opacity:.4':''};${st.cardPicked<0?'cursor:pointer':''}">
-          <div style="font-size:9px;color:${r.color};letter-spacing:1px">${r.name.toUpperCase()}</div>
-          <div style="font-size:22px;margin:6px 0">✦</div>
-          ${c.boosts.map(b2=>`<div style="font-size:11px;color:#7fd4a8">+${b2.amt} ${STAT_LABEL[b2.k]}</div>`).join('')}
-          <div style="font-size:10px;color:#c9a227;margin-top:6px">${st.cardPicked<0 ? c.cost+'g' : (picked?'purchased':'—')}</div>
-        </div>`;
-      }).join('');
-      el.innerHTML = head + `<div style="font-size:10px;color:#a05ad8;letter-spacing:1px;margin-bottom:6px;text-align:center">✦ WHISPERS — choose one card</div><div style="text-align:center">${cardsHtml}</div>` + leave;
-      el.querySelectorAll('.gs-card').forEach(cd=>{
-        if (st.cardPicked>=0) return;
-        cd.onmouseenter = ()=>{ cd.style.outline = '1px solid #c9a227'; };
-        cd.onmouseleave = ()=>{ cd.style.outline = 'none'; };
-        cd.onclick = ()=>{
-          const c2 = st.cards[+cd.dataset.i];
-          if (G.gold < c2.cost){ toast('Not enough gold', 'bad'); return; }
-          G.gold -= c2.cost; st.cardPicked = +cd.dataset.i;
-          const p = G.player;
-          for (const b2 of c2.boosts){ p.soul.stats[b2.k] = Math.round(((p.soul.stats[b2.k]||0)+b2.amt)*10)/10; }
-          recalcPlayer(p); saveGame();
-          toast('The whispers accept your gold', 'good');
+          grantShopSlot(st.category, o);
+          toast(st.category==='cards' ? 'The whispers accept your gold' : 'Bought '+o.item.name, 'good');
+          renderInventory(); saveGame();
+          if (Net.mode==='guest') netSend({ t:'shopBuy', cat:st.category, i });
+          else gateBroadcastStock(); // the shared shelf loses this ware for everyone
           render();
         };
       });
     }
-    // PHASE 2c — the Fog: one free roll
-    else {
-      el.innerHTML = head + `<div style="font-size:10px;color:#e8c04a;letter-spacing:1px;margin-bottom:6px">🌫 THE FOG</div>
-        <div id="gs-fog-result" style="font-size:13px;min-height:50px;color:#c8c0b0">${st.fogDone?'The fog has spoken.':'Something stirs in the fog. Reach in — it is free, but not kind.'}</div>
-        ${st.fogDone?'':`<div style="text-align:center"><button id="gs-fog" style="padding:6px 18px;cursor:pointer;background:#3a2a5a;color:#e8e0f8;border:1px solid #a05ad8;border-radius:6px;font-size:11px">Reach into the fog (free)</button></div>`}` + leave;
-      const fog = el.querySelector('#gs-fog');
-      if (fog) fog.onclick = ()=>{
-        st.fogDone = true;
-        const res = gateFogRoll();
-        el.querySelector('#gs-fog-result').innerHTML = `<span style="color:${res.good?'#7fd4a8':'#d87a7a'}">${res.txt}</span>`;
-        saveGame(); render();
-      };
-    }
     el.querySelector('#gs-close').onclick = ()=>{ el.classList.add('hidden'); G.gateShopOpen = false; };
+    G.gateShopRender = render;
   };
   render();
 }

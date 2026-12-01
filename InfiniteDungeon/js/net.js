@@ -17,6 +17,8 @@ const Net = {
   client: null, code: null, myId: null, remotePlayer: null,
   guests: {},            // host: guestId -> guest view {x,y,aim,walk,hp,level,name,bodyName,dead}
   hostState: null,       // guest: last world snapshot
+  shopStock: null,       // guest: mirror of the host's bazaar shelf
+  shopReqKey: null,      // guest: room we last asked for bazaar stock in
   lastSent: 0, lastPos: 0,
 };
 
@@ -156,6 +158,14 @@ function netHostData(peerId, d){
     if (g){ g.dead = false; g.reviveT = 0; reviveBurst(g.x, g.y, true); }
     toast('Your ally rises again!');
   }
+  else if (d.t==='shopBuy'){
+    const st = gateShopState();
+    const rows = d.cat==='potions' ? st.potions : d.cat==='cards' ? st.cards : st.weapons;
+    const o = rows && rows[d.i];
+    if (!o || o.bought) netSendTo(peerId, { t:'shopDeny', cat:d.cat, i:d.i }); // someone got there first
+    else { o.bought = true; gateBroadcastStock(); }
+  }
+  else if (d.t==='shopReq'){ gateBroadcastStock(); }
   else if (d.t==='shrinePick'){ applyShrineCard(d.card); }
   else if (d.t==='fountain'){
     const p = G.player;
@@ -312,6 +322,7 @@ function netGuestData(d){
     if (G.room){
       if (G.netRoomKey !== d.roomKey){
         G.netRoomKey = d.roomKey; G.guestFountainUsed = false; G.guestShrineUsed = false; G.guestFortuneUsed = false;
+        Net.shopStock = null; Net.shopReqKey = null;
         G.fxProjectiles = []; G.mobProjs = []; // don't drag the old room's visuals into the new one
         if (G.player){ G.player.x = 480; G.player.y = 320; } // wake at the center of the new room
         toast(ROOM_LABEL[d.roomType] + (d.depth>0 ? ' · depth '+d.depth : ''));
@@ -366,6 +377,22 @@ function netGuestData(d){
       if (G.state==='paused' && !G.levelupPaused && !G.boonPaused && !G.socketPaused) G.state = 'playing';
     }
   }
+  else if (d.t==='shop'){
+    if (d.stock && Net.shopStock) d.stock.category = Net.shopStock.category; // stay on the counter we were browsing
+    Net.shopStock = d.stock || null;
+    if (G.gateShopOpen && G.gateShopRender) G.gateShopRender();
+  }
+  else if (d.t==='shopDeny'){
+    const st = Net.shopStock, o = st && st[d.cat] && st[d.cat][d.i];
+    if (o && o.bought){
+      o.bought = false;
+      G.gold += o.cost;
+      revokeShopSlot(d.cat, o);
+      renderInventory();
+      toast('The merchant already sold that — refunded '+o.cost+'g', 'bad');
+      if (G.gateShopOpen && G.gateShopRender) G.gateShopRender();
+    }
+  }
   else if (d.t==='shrine'){ applyShrineCard(d.card); }
   else if (d.t==='fountain'){
     const p = G.player;
@@ -387,6 +414,7 @@ function guestEnterFloor(n){
   G.netRoomKey = null;
   G.guestFountainUsed = false;
   G.guestShrineUsed = false;
+  Net.shopStock = null; Net.shopReqKey = null;
   G.viewFeats = null;
   G.mobs=[]; G.projectiles=[]; G.fxProjectiles=[]; G.clouds=[]; G.effects=[]; G.texts=[]; G.particles=[]; G.drops=[]; G.decals=[];
   G.strikes=[]; G.walls=[]; G.orbits=[]; G.mines=[]; // minions survive the descent if still alive
