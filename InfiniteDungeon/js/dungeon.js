@@ -111,38 +111,48 @@ function buildRoomContent(room){
     const themes = (gentle || tier < 1) ? [MOB_THEMES[0]] : pickThemes(tier, nThemes);
     room.themeKeys = themes.map(t=>t.id);
     room.packName = themes.map(t=>t.name).join(' · ');
-    // budget: harder tiers field fewer but meaner enemies (each enemy costs by
-    // role, pricier at high tiers); elite rooms get a fatter budget
-    let budget = Math.round((room.type===RoomType.ELITE ? 2.3 : 1.6) * tier) + 3;
-    if (gentle) budget = 4;
+    // budget: the room spends the run's total difficulty score; elite rooms
+    // multiply it. Each enemy costs by role, pricier at high tiers.
+    let budget = Math.max(3, Math.round(G.diffScore||0));
+    if (room.type===RoomType.ELITE) budget = Math.round(budget*ELITE_BUDGET_MULT);
+    if (gentle) budget = Math.min(budget, 6);
     const lo = tier < 1 ? 0 : Math.max(1, tier-1), hi = tier + (R.chance(.25)?1:0);
     const roster = MOBS.filter(m => room.themeKeys.includes(m.theme) && m.diff>=lo && m.diff<=hi)
       .sort((a,b)=>mobCost(a)-mobCost(b));
+    // taste: the room randomly fields a horde of small fry, a few big monsters,
+    // or a mix of the two — always spending up to the budget
+    const strat = R.pick(['horde','big','mixed']);
     const chosen = [];
     let spend = 0, guard = 0;
-    while (spend < budget && chosen.length < 10 && guard++ < 40){
-      const fits = roster.filter(m=>mobCost(m) <= budget - spend + 2);
+    const countOf = c => chosen.filter(x=>x===c).length;
+    while (spend < budget && guard++ < budget*4+100){
+      const remaining = budget - spend;
+      let pool;
+      if (strat==='horde') pool = roster.slice(0, Math.max(1, Math.ceil(roster.length/2)));
+      else if (strat==='big') pool = roster.slice(Math.floor(roster.length/2));
+      else pool = roster;
+      const fits = pool.filter(m=>mobCost(m) <= remaining);
       if (!fits.length) break;
-      // taste: usually one of the biggest that fits, sometimes a small one for texture
-      const roll = R.f(0,1);
-      let pick;
-      if (roll < .45) pick = fits[fits.length-1];
-      else if (roll < .75 && fits.length > 2) pick = fits[R.i(Math.floor(fits.length/2), fits.length-1)];
-      else pick = fits[0];
-      // variety: never more than 2 of the same design when alternatives fit
-      const count = c => chosen.filter(x=>x===c).length;
-      if (count(pick) >= 2){
-        const alt = fits.find(m=>count(m) < 2);
-        if (alt) pick = alt;
+      let pick = fits[Math.floor(R.f(0,fits.length))];
+      // variety: repeat a design only when alternatives are exhausted (hordes loosen this)
+      const cap = strat==='horde' ? 6 : 3;
+      if (countOf(pick) >= cap){
+        const alt = fits.find(m=>countOf(m) < cap);
+        if (alt) pick = alt; // else repeat the pick: the budget must be spent
       }
       chosen.push(pick);
       spend += mobCost(pick);
     }
     if (!chosen.length) chosen.push(roster[0] || MOBS_BY_ID[MOBS[0].id]);
-    chosen.forEach((md,i)=>{
-      const elite = room.type===RoomType.ELITE && !gentle && (i===chosen.length-1 || R.chance(.3));
-      room.spawnQueue.push({ def: md, elite });
-    });
+    // waves: rooms fielding more than floor*7 enemies arrive in waves
+    const marked = chosen.map((md,i)=>({ def:md,
+      elite: room.type===RoomType.ELITE && !gentle && (i===chosen.length-1 || R.chance(.3)) }));
+    const waveSize = Math.max(1, G.floor*7);
+    room.waveTotal = Math.ceil(marked.length/waveSize);
+    room.waveNum = 1;
+    room.pendingWaves = [];
+    for (let i=waveSize;i<marked.length;i+=waveSize) room.pendingWaves.push(marked.slice(i,i+waveSize));
+    marked.slice(0, waveSize).forEach(s=>room.spawnQueue.push(s));
   } else if (room.type===RoomType.TREASURE){
     room.chest = { x:480, y:320, opened:false };
   } else if (room.type===RoomType.REST){

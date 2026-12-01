@@ -246,6 +246,7 @@ function enterRoomWrap(x,y){
   spawnRoomMobs(room);
   G.deepest = Math.max(G.deepest, room.depth);
   toast((room.type===RoomType.BOSS ? bossOf().name : ROOM_LABEL[room.type]) + (room.packName ? ' · '+room.packName : '') + (room.depth>0 ? ' · depth '+room.depth : ''));
+  if (room.type===RoomType.ELITE && room.state==='fighting') banner('\u2694 ELITE ROOM \u2014 the budget doubles');
 }
 
 function playerDie(abandoned){

@@ -722,6 +722,8 @@ function diffTierFor(score){
 }
 /* distinct designs per tier: 100 at tier 1 … 5 at tier 20 */
 function enemyCountForTier(t){ return 105 - 5*t; }
+/* elite rooms multiply the room's difficulty-score budget by this */
+const ELITE_BUDGET_MULT = 2.3;
 
 /* ------------------- Roles -------------------
    Every design fills one role; the role shapes the generated stats,

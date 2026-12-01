@@ -891,6 +891,15 @@ function updateCombat(dt){
     }
   }
 
+  // waves: the next wave floods in once the room is momentarily empty
+  if (room.state==='fighting' && room.pendingWaves && room.pendingWaves.length
+      && G.mobs.length===0 && room.spawnQueue && room.spawnQueue.every(s=>s.spawned)){
+    const wave = room.pendingWaves.shift();
+    room.waveNum = (room.waveNum||1)+1;
+    for (const w of wave) room.spawnQueue.push(w);
+    banner('\u2694 WAVE '+room.waveNum+' / '+(room.waveTotal||room.waveNum));
+    spawnRoomMobs(room);
+  }
   // room cleared?
   if (room.state==='fighting' && G.mobs.length===0 && room.spawnQueue && room.spawnQueue.every(s=>s.spawned)){
     room.state='cleared'; room.clearedOnce = true; room.cleared = true;

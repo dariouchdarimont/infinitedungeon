@@ -609,7 +609,7 @@ function updateHUD(){
   const bf = Object.entries(p.buffs).map(([k,b])=>k+' '+Math.ceil(b.t)+'s').join(' · ');
   document.getElementById('hud-buffs').textContent = bf;
   const tier = diffTierFor(G.diffScore);
-  document.getElementById('hud-room').textContent = FLOORS[G.floor-1].name + ' · ' + ROOM_LABEL[G.room.type] + (G.room.depth>0?` · depth ${G.room.depth}`:'') + ((G.floorRoll||0)>0 ? ` · 🎲 ${Math.min(G.floorCleared||0,G.floorRoll)}/${G.floorRoll}` : '') + ` · ☠ ${G.diffScore||0} (T${tier})`;
+  document.getElementById('hud-room').textContent = FLOORS[G.floor-1].name + ' · ' + ROOM_LABEL[G.room.type] + (G.room.depth>0?` · depth ${G.room.depth}`:'') + ((G.floorRoll||0)>0 ? ` · 🎲 ${Math.min(G.floorCleared||0,G.floorRoll)}/${G.floorRoll}` : '') + ` · ☠ ${G.diffScore||0} (T${tier})`; + ((G.room.waveTotal||1)>1 ? ` · ⚔ wave ${G.room.waveNum||1}/${G.room.waveTotal}` : '')
   document.getElementById('hud-gold').textContent = 'Gold '+G.gold;
   document.getElementById('hud-potions').textContent = `Q ${G.potions.heal||0} hp · E ${G.potions.mana||0} mp`;
   // cooldowns
