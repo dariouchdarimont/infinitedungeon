@@ -296,7 +296,7 @@ function renderTabSpells(){
     info.innerHTML = `<div style="font-size:12px;color:${r.color}"><b>${def.name}</b></div>`+
       `<div style="font-size:10px;color:#8878aa">${def.kind} · <span style="color:#c9bfae">${cost}</span> · ${els}</div>`;
     d.appendChild(info);
-    attachTip(d, ()=>spellTipHtml(def));
+    attachSpellTip(d, def);
     grid.appendChild(d);
   }
   if (!grid.children.length) grid.innerHTML = '<span style="color:#555">No spells at this rarity.</span>';
