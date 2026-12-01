@@ -265,12 +265,46 @@ function renderTabMp(){
 function soulCard(s, selected, onClick){
   const r = RARITIES[s.rarity];
   const d = document.createElement('div');
-  d.className = 'card'+(selected?' selected':'');
-  d.style.borderLeftColor = r.color;
-  d.innerHTML = `<div class="lvl">Lv ${s.level||1}</div><h4>${s.name}</h4><div class="rar" style="color:${r.color}">${r.name} soul</div>
-    ${statBars(s.stats)}
-    ${(s.traits||[]).length?`<div class="traits">✦ ${s.traits.map(t=>'<span data-eff="'+t+'">'+((SOUL_TRAITS.find(x=>x.id===t)||{name:t}).name)+'</span>').join(' · ')}</div>`:''}
-    <div class="traits" style="color:#888">Survival if body dies: ${Math.round(soulSurvivalChance(s)*100)}%</div>`;
+  d.className = 'card soul-card'+(selected?' selected':'');
+  d.style.setProperty('--rc', r.color);
+  const stats = s.stats||{};
+  const f1 = v => { v = Math.round((v||0)*10)/10; return v >= 1000 ? v.toLocaleString('en-US') : String(v); };
+  const pct = k => (k==='crit'||k==='armorPen'||k==='magicPen') ? '%' : '';
+  const pool = (k, rk, max, col) => {
+    const v = stats[k]||0, rg = stats[rk]||0;
+    return `<div class="c-pool" data-stat="${k}"><span class="c-ic">${STAT_ICONS[k]||''}</span><span class="c-lb">${STAT_LABEL[k]}</span>`+
+      `<span class="c-bar"><i style="width:${clamp(v/max*100,3,100)}%;background:${col};color:${col}"></i></span>`+
+      `<span class="c-vl">${f1(v)}${rg?`<em>+${f1(rg)}/s</em>`:''}</span></div>`;
+  };
+  const statRow = k => {
+    const v = stats[k]||0;
+    return `<div class="c-stat${v?'':' zero'}" data-stat="${k}"><span class="c-ic">${STAT_ICONS[k]||''}</span>`+
+      `<span class="c-lb">${STAT_LABEL[k]}</span><span class="c-vl">${f1(v)}${pct(k)}</span></div>`;
+  };
+  const hiddenStats = ['luck','speed','atkSpeed','range','scale','vampirism'];
+  const hiddenOwned = hiddenStats.filter(k=>stats[k]);
+  const traits = (s.traits||[]).map(t=>`<span class="chip" data-eff="${t}">\u2726 ${((SOUL_TRAITS.find(x=>x.id===t)||{name:t}).name)}</span>`).join('');
+  d.innerHTML = `
+    <div class="c-head">
+      <div class="c-lvl"><i>Lv</i>${s.level||1}</div>
+      <div class="c-banner">\u2726 ${r.name} soul \u2726</div>
+      <h4>${s.name}</h4>
+    </div>
+    <div class="c-body">
+      <div class="c-sec"><div class="c-sec-t">Vitality</div>
+        ${pool('hp','healthRegen',3500,'#e06070')}
+        ${pool('mana','manaRegen',80,'#5a8fd8')}
+        ${pool('endurance','enduranceRegen',20,'#d8b23a')}
+      </div>
+      <div class="c-sec"><div class="c-sec-t">Offense &amp; Defense</div>
+        <div class="c-grid">${OFFDEF_KEYS.map(statRow).join('')}</div>
+      </div>
+      <details class="sb-hidden c-hidden"><summary>Hidden characteristics${hiddenOwned.length?` <b>(${hiddenOwned.length})</b>`:''} \u2726</summary>
+        <div class="c-grid">${hiddenStats.map(statRow).join('')}</div>
+      </details>
+      ${traits?`<div class="c-chips">${traits}</div>`:''}
+    </div>
+    <div class="c-foot"><span>\u2620 Survival if body dies</span><b>${Math.round(soulSurvivalChance(s)*100)}%</b></div>`;
   attachEffectTips(d);
   attachStatTips(d);
   const hid = d.querySelector('.sb-hidden summary');
@@ -282,20 +316,33 @@ function soulCard(s, selected, onClick){
 function bodyCard(b, selected, onClick){
   const r = RARITIES[b.rarity];
   const d = document.createElement('div');
-  d.className = 'card'+(selected?' selected':'')+(b.dead?' dead':'');
-  d.style.borderLeftColor = r.color;
+  d.className = 'card body-card'+(selected?' selected':'')+(b.dead?' dead':'');
+  d.style.setProperty('--rc', r.color);
   const soul = SAVE.souls.find(s=>s.id===b.soulId);
   const a = b.archetype;
-  const fx = (b.effects||[]).map(id=>{ const t = SOUL_TRAITS.find(x=>x.id===id); return '<span data-eff="'+id+'">'+(t?t.name:id)+'</span>'; });
-  d.innerHTML = `<div style="display:flex;gap:9px;align-items:flex-start"><canvas class="body-portrait" width="84" height="84" style="flex:none;background:rgba(10,8,20,.55);border:1px solid #2a2148;border-radius:8px"></canvas><div style="flex:1;min-width:0"><div class="lvl">Lv ${soul ? (soul.level||1) : b.level}</div><h4>${a.name}</h4>
-    <div class="rar" style="color:${r.color}">${r.name} body</div>
-    ${(b.elements&&b.elements.length)?`<div style="font-size:11px;margin:2px 0">${b.elements.map(e=>`<span style="color:${ELEMENT_INFO[e].color}" data-eff="element-${e}">${ELEMENT_INFO[e].icon} ${ELEMENT_INFO[e].name}</span>`).join(' · ')}</div>`:'<div style="font-size:10px;color:#665a80" data-eff="element-none">No elemental attunement — elementless spells only</div>'}
-    <div class="stats" style="color:#776;font-size:10px;margin:2px 0">${a.desc||''}</div>
-    <div class="acts" style="display:flex;flex-direction:column;gap:2px;margin:3px 0"></div>
-    ${fx.length?`<div class="traits">✦ Effects: ${fx.join(' · ')}</div>`:'<div class="traits" style="color:#665a80">No special effects</div>'}
-    <div class="traits" style="color:#888;font-size:10px">Level-ups: xp curve ×${(a.xpMult||1).toFixed(2)} · 10 random-stat upgrades <span style="color:#665a80">(goes to your SOUL)</span></div>
-    ${soul?`<div class="traits">Soul: ${soul.name} (Lv ${soul.level||1} — the level belongs to the soul)</div>`:'<div class="traits" style="color:#888">No soul bound</div>'}
-    ${b.dead?`<div class="dead-tag">☠ DEAD — died at depth ${b.deepest||'?'}</div>`:''}</div></div>`;
+  const els = (b.elements&&b.elements.length)
+    ? b.elements.map(e=>`<span class="chip el-chip" data-eff="element-${e}" style="color:${ELEMENT_INFO[e].color};border-color:${ELEMENT_INFO[e].color}55">${ELEMENT_INFO[e].icon} ${ELEMENT_INFO[e].name}</span>`).join('')
+    : '<span class="chip dim" data-eff="element-none">No attunement \u2014 elementless spells only</span>';
+  const fx = (b.effects||[]).map(id=>{ const t = SOUL_TRAITS.find(x=>x.id===id); return `<span class="chip fx-chip" data-eff="${id}">\u2726 ${t?t.name:id}</span>`; }).join('');
+  d.innerHTML = `
+    <div class="c-head">
+      <div class="c-lvl"><i>Lv</i>${soul ? (soul.level||1) : b.level}</div>
+      <div class="c-banner">\u2694 ${r.name} body \u2694</div>
+      <div class="bc-id">
+        <canvas class="body-portrait" width="84" height="84"></canvas>
+        <div class="bc-id-t"><h4>${a.name}</h4><div class="bc-elems">${els}</div></div>
+      </div>
+      ${a.desc?`<div class="bc-quote">\u201C${a.desc}\u201D</div>`:''}
+    </div>
+    <div class="c-body">
+      <div class="c-sec"><div class="c-sec-t">Actions</div><div class="acts"></div></div>
+      <div class="c-sec"><div class="c-sec-t">Body effects</div>${fx?`<div class="c-chips">${fx}</div>`:'<div class="c-none">No special effects</div>'}</div>
+    </div>
+    <div class="c-foot">
+      <span>${soul?`\u{1F701} <b>${soul.name}</b> \u00B7 Lv ${soul.level||1}`:'\u{1F701} No soul bound'}</span>
+      <span class="dim" title="Level-ups feed the SOUL: 10 random-stat upgrades per level">XP curve \u00D7${(a.xpMult||1).toFixed(2)}</span>
+      ${b.dead?`<span class="dead-tag">\u2620 Died at depth ${b.deepest||'?'}</span>`:''}
+    </div>`;
   const pc = d.querySelector('.body-portrait');
   if (pc){
     const c2 = pc.getContext('2d');
@@ -313,7 +360,7 @@ function bodyCard(b, selected, onClick){
       if (hubSel.bodyId===b.id) hubSel.bodyId = null;
       SAVE.gold += val;
       saveGame(); renderHub();
-      toast('Sold the “'+a.name+'” body for '+val+'g', 'good');
+      toast('Sold the \u201C'+a.name+'\u201D body for '+val+'g', 'good');
     };
     d.appendChild(btn);
   }
@@ -322,10 +369,9 @@ function bodyCard(b, selected, onClick){
   for (const sid of a.spells.concat(b.extraActions||[])){
     const def = SPELLS[sid]; if (!def) continue;
     const row = document.createElement('div');
-    row.style.cssText = 'display:flex;align-items:center;gap:6px;font-size:11px;cursor:help';
+    row.className = 'act-row';
     const ic = document.createElement('canvas');
     ic.width = 52; ic.height = 52;
-    ic.style.cssText = 'width:18px;height:18px;border:1px solid #332b52;border-radius:3px;flex:none';
     drawSpellIcon(ic, def);
     row.appendChild(ic);
     const cost = def.cost.mana ? def.cost.mana+'m' : def.cost.endurance+'e';
@@ -342,8 +388,8 @@ function bodyCard(b, selected, onClick){
     if (def.buff) eff.push(def.buff);
     row.insertAdjacentHTML('beforeend',
       rarNameHtml(def.rar||0, '<b>'+def.name+'</b>')+
-      ' <span style="color:#69f;font-size:10px">'+cost+'</span>'+
-      (eff.length?' <span style="color:#8878aa;font-size:10px">'+eff.join(' · ')+'</span>':''));
+      ' <span style="color:#6a9fe8;font-size:10px">'+cost+'</span>'+
+      (eff.length?' <span style="color:#8878aa;font-size:10px">'+eff.join(' \u00B7 ')+'</span>':''));
     attachSpellTip(row, def);
     acts.appendChild(row);
   }
