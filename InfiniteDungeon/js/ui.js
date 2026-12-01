@@ -1222,10 +1222,12 @@ function render(){
   for (const mn of G.minions){
     const fade = mn.life < 3 ? Math.max(.3, mn.life/3) : 1;
     c.globalAlpha = fade;
+    if (!drawMinionArt(c, mn)){
     c.fillStyle = mn.color;
     c.beginPath(); c.arc(mn.x,mn.y,mn.r,0,7); c.fill();
     c.strokeStyle='#0006'; c.stroke();
     c.fillStyle='#fff'; c.beginPath(); c.arc(mn.x-2,mn.y-2,1.6,0,7); c.fill();
+    }
     if (mn.hp < mn.maxHp){
       c.fillStyle = 'rgba(0,0,0,.6)'; c.fillRect(mn.x-10, mn.y-mn.r-8, 20, 3);
       c.fillStyle = '#6fe86f'; c.fillRect(mn.x-10, mn.y-mn.r-8, 20*Math.max(0, mn.hp/mn.maxHp), 3);
@@ -2340,6 +2342,7 @@ function drawMob(c, m){
       break;
     }
     default: {
+      if (drawMobArt(c, m, px, py, r, wob)) break;
       // generated enemies: silhouette follows the design's role
       if (m.behavior==='shooter'){
         // caster: floating rhombus with a watching eye and orbiting sparks
@@ -3636,6 +3639,7 @@ function ensureMinionPanel(){
   return el;
 }
 function drawMinionIcon(cv, mn){
+  if (drawMinionIconArt(cv, mn)) return;
   const c = cv.getContext('2d');
   c.clearRect(0,0,cv.width,cv.height);
   const r = cv.width*0.30, x = cv.width/2, y = cv.height/2;
