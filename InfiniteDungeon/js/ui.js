@@ -168,6 +168,22 @@ function statBars(stats, base, fate){
   html += '</details>';
   return `<div class="stat-bars">${html}</div>`;
 }
+/* short per-stat explanations for the icon-only card rows (hover tooltip) */
+const STAT_DESC = {
+  force:'Drives melee and physical attack power.',
+  intelligence:'Boosts spell damage and how strongly spells scale with your stats.',
+  armor:'Reduces physical damage taken.',
+  magicArmor:'Reduces magic damage taken.',
+  crit:'Chance to strike for critical bonus damage.',
+  armorPen:'Ignores part of the enemy’s Armor.',
+  magicPen:'Ignores part of the enemy’s Magic Armor.',
+  luck:'Better loot: rarity rolls, drop chance and richer spell scrolls.',
+  speed:'Each point adds +1% movement speed.',
+  atkSpeed:'Each point makes basic attacks and spell cooldowns 1% faster.',
+  range:'Each point extends melee reach, spell radii, dashes and blinks by 1%.',
+  scale:'Each point makes your spells’ stat scaling 1% stronger.',
+  vampirism:'Each point heals you for 1% of the damage you deal.',
+};
 /* hidden characteristics get an explanatory tooltip on stat pages */
 const STAT_TIPS = {
   luck:'<b style="color:#e8c04a">Luck</b> — a hidden characteristic. It improves your loot: better rarity rolls, more drops, and richer spell scrolls. Extremely rare: only special souls, items and fates grant it.',
@@ -180,8 +196,9 @@ const STAT_TIPS = {
 function attachStatTips(container){
   if (!container) return;
   container.querySelectorAll('[data-stat]').forEach(row=>{
-    const tip = STAT_TIPS[row.dataset.stat];
-    if (tip) attachTip(row, tip);
+    const k = row.dataset.stat;
+    const desc = STAT_DESC[k];
+    if (desc) attachTip(row, `<b style="color:#e8c04a">${STAT_LABEL[k]||k}</b><br><span style="color:#c8c0b0">${desc}</span>`);
   });
 }
 /* effect keywords shown anywhere get a hover tooltip explaining them */
@@ -278,8 +295,8 @@ function soulCard(s, selected, onClick){
   };
   const statRow = k => {
     const v = stats[k]||0;
-    return `<div class="c-stat${v?'':' zero'}" data-stat="${k}"><span class="c-ic">${STAT_ICONS[k]||''}</span>`+
-      `<span class="c-lb">${STAT_LABEL[k]}</span><span class="c-vl">${f1(v)}${pct(k)}</span></div>`;
+    return `<div class="c-stat${v?'':' zero'}" data-stat="${k}" title=""><span class="c-ic">${STAT_ICONS[k]||''}</span>`+
+      `<span class="c-vl">${f1(v)}${pct(k)}</span></div>`;
   };
   const hiddenStats = ['luck','speed','atkSpeed','range','scale','vampirism'];
   const hiddenOwned = hiddenStats.filter(k=>stats[k]);

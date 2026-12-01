@@ -211,10 +211,11 @@ html,body { width:100%; height:100%; background:#050409; overflow:hidden;
 
 /* offense/defense: two-column sheet rows with dotted leaders */
 .c-grid { display:grid; grid-template-columns:1fr 1fr; column-gap:16px; row-gap:1px; }
-.c-stat { display:flex; align-items:baseline; gap:5px; font-size:11.5px; padding:2px 0; min-width:0; }
-.c-stat .c-ic { flex:none; width:15px; text-align:center; line-height:0; align-self:center; }
-.c-stat .c-lb { flex:1; color:#a89ecb; white-space:nowrap; overflow:hidden;
-  border-bottom:1px dotted rgba(168,158,203,.28); margin-right:2px; }
+.c-stat { display:flex; align-items:center; justify-content:space-between; gap:5px;
+  font-size:11.5px; padding:2px 1px; min-width:0; cursor:help; border-radius:5px; }
+.c-stat:hover { background:rgba(255,255,255,.05); }
+.c-stat .c-ic { flex:none; width:18px; text-align:center; line-height:0; }
+.c-stat .c-ic svg { width:16px; height:16px; }
 .c-stat .c-vl { font-weight:700; color:#efe9ff; font-variant-numeric:tabular-nums; }
 .c-stat.zero .c-vl { color:#5a5470; font-weight:600; }
 
