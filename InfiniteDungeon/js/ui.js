@@ -590,7 +590,7 @@ function drawPortrait(){
   const cv = document.getElementById('portrait-cv');
   const c = cv.getContext('2d');
   c.clearRect(0,0,52,52);
-  drawCharacter(c, 26, 36, 13, charLook(G.player.body.archetype), -0.4, 0, { time:0, aura: G.player.soul ? rarColor(G.player.soul.rarity) : null });
+  drawCharacter(c, 26, 36, 13*(1 + (G.player.body.rarity||0)*0.022), charLook(G.player.body.archetype), -0.4, 0, { time:0, aura: G.player.soul ? rarColor(G.player.soul.rarity) : null, rar: G.player.body.rarity||0, tags: G.player.body.archetype.tags||[] });
   document.getElementById('portrait-name').textContent = G.player.body.archetype.name;
   document.getElementById('portrait-level').textContent = 'Lv '+G.player.level;
 }
@@ -1312,13 +1312,13 @@ function render(){
     for (const id in Net.guests){
       const g = Net.guests[id];
       if (g.dead) continue;
-      drawCharacter(c, g.x, g.y, 13, charLook(BODIES_BY_NAME[g.bodyName]||{name:'Wretch',color:'#8fa890'}), g.aim||0, g.walk||0, { aura:'#7fd4a8' });
+      drawCharacter(c, g.x, g.y, 15, charLook(BODIES_BY_NAME[g.bodyName]||{name:'Wretch',color:'#8fa890'}), g.aim||0, g.walk||0, { aura:'#7fd4a8' });
       c.fillStyle='#a8f0c8'; c.font='10px sans-serif'; c.textAlign='center';
       c.fillText(g.name||'Ally', g.x, g.y-24);
     }
   } else if (Net.mode==='guest' && Net.remotePlayer){
     const rp = Net.remotePlayer;
-    drawCharacter(c, rp.x, rp.y, 17, charLook(BODIES_BY_NAME[rp.name]||{name:'Wretch',color:'#8fa890'}), rp.aim||0, rp.walk||0, { aura:'#c9a227' });
+    drawCharacter(c, rp.x, rp.y, 20, charLook(BODIES_BY_NAME[rp.name]||{name:'Wretch',color:'#8fa890'}), rp.aim||0, rp.walk||0, { aura:'#c9a227' });
   }
 
   // projectiles (own + remote mob + mirrored co-op spells) — glowing core with a motion trail
@@ -1466,7 +1466,8 @@ function drawBossBar(c, boss){
 }
 
 function drawPlayer(c, p){
-  drawCharacter(c, p.x, p.y, p.r*ENT_SCALE, charLook(p.body.archetype), p.aim, p.walk||0, { aura: p.soul ? rarColor(p.soul.rarity) : null, swing: p.atkCd>0 ? 1 - p.atkCd/0.45 : 0 });
+  const br = p.body.rarity||0;
+  drawCharacter(c, p.x, p.y, p.r*ENT_SCALE*(1 + br*0.022), charLook(p.body.archetype), p.aim, p.walk||0, { aura: p.soul ? rarColor(p.soul.rarity) : null, swing: p.atkCd>0 ? 1 - p.atkCd/0.45 : 0, rar: br, tags: p.body.archetype.tags||[] });
 }
 
 /* ------------------- Character design system ------------------- */
@@ -1527,6 +1528,86 @@ function drawCharacter(c, x, y, r, look, aim, walk, opts={}){
     c.strokeStyle = opts.aura; c.globalAlpha = .7; c.lineWidth = 1.5;
     c.beginPath(); c.arc(x, y-bob*.4, r+4+Math.sin(t*3)*1.5, 0, 7); c.stroke();
     c.globalAlpha = 1;
+  }
+  // body rarity flair: the rarer the body, the more unique its look,
+  // detail and idle animation (theme comes from the body's tags)
+  drawBodyFlair(c, x, y, by, hx, hy, r, opts.rar||0, look, aim, t, opts.tags||[]);
+}
+
+/* body rarity flair - one visual tier per rarity band, animated to fit the
+   body's theme: arcane sparks for magic bodies, spirit wisps for summoners,
+   a weapon glint for physical fighters. */
+function drawBodyFlair(c, x, y, by, hx, hy, r, rar, look, aim, t, tags){
+  if (!rar || rar < 2) return;
+  const rc = rarColor(rar);
+  const isMagic = tags.includes('magic'), isSummoner = tags.includes('summoner'), isPhys = tags.includes('phys');
+  // 'Ok'+: pauldrons tinted with the rarity color
+  c.fillStyle = rc; c.globalAlpha = .75;
+  c.beginPath(); c.ellipse(x-r*.52, by-r*.34, r*.17, r*.11, -.5, 0, 7); c.fill();
+  c.beginPath(); c.ellipse(x+r*.52, by-r*.34, r*.17, r*.11, .5, 0, 7); c.fill();
+  c.globalAlpha = 1;
+  // 'nb'+: chest emblem pulses with the body's own color
+  if (rar >= 3){
+    const pulse = .55 + Math.sin(t*3.2)*.25;
+    c.fillStyle = look.color; c.globalAlpha = pulse;
+    c.beginPath(); c.arc(x, by, r*.16 + Math.sin(t*3.2)*r*.03, 0, 7); c.fill();
+    c.globalAlpha = 1;
+  }
+  // 'cool'+: glowing eyes in the rarity color + a rune circle on the ground
+  if (rar >= 4){
+    c.fillStyle = rc; c.shadowColor = rc; c.shadowBlur = 5;
+    c.beginPath(); c.arc(hx-2.2, hy, 1.6, 0, 7); c.arc(hx+2.2, hy, 1.6, 0, 7); c.fill();
+    c.shadowBlur = 0;
+    c.strokeStyle = rc; c.globalAlpha = .3 + Math.sin(t*2.4)*.12; c.lineWidth = 1.5;
+    c.beginPath(); c.ellipse(x, y+r*.85, r*1.05, r*.38, 0, 0, 7); c.stroke();
+    c.globalAlpha = 1;
+  }
+  // theme animation - orbiting companions, styled by what the body IS
+  const orbs = rar >= 6 ? 3 : (rar >= 5 ? 2 : 0);
+  for (let i=0;i<orbs;i++){
+    const a = t*1.6 + i*6.283/orbs;
+    if (isSummoner){
+      const ox = Math.cos(a)*r*1.25, oy = Math.sin(a)*r*.45 + r*.5;
+      c.fillStyle = look.color; c.globalAlpha = .4 + Math.sin(t*4+i)*.15;
+      c.beginPath(); c.arc(x+ox, by+oy, r*.12, 0, 7); c.fill();
+      c.globalAlpha = 1;
+    } else if (isMagic){
+      const ox = Math.cos(a)*r*1.05, oy = Math.sin(a)*r*.4 - r*.75;
+      c.fillStyle = look.color; c.shadowColor = look.color; c.shadowBlur = 6; c.globalAlpha = .8;
+      c.beginPath(); c.arc(x+ox, by+oy, r*.06 + Math.sin(t*5+i)*.7, 0, 7); c.fill();
+      c.shadowBlur = 0; c.globalAlpha = 1;
+    } else {
+      const ox = Math.cos(a)*r*1.1, oy = Math.sin(a)*r*.5;
+      c.fillStyle = rc; c.globalAlpha = .55;
+      c.beginPath(); c.arc(x+ox, by+oy, r*.055, 0, 7); c.fill();
+      c.globalAlpha = 1;
+    }
+  }
+  // phys fighters - periodic glint running along the weapon
+  if (isPhys && rar >= 3){
+    const gl = (t % 2.6) / 2.6;
+    if (gl < .22){
+      const a = aim, gx = x + Math.cos(a)*r*(.5 + gl*2.6), gy = by + Math.sin(a)*r*(.45 + gl*2.6);
+      c.strokeStyle = '#ffffff'; c.globalAlpha = .8*(1 - gl/.22); c.lineWidth = 1.4;
+      c.beginPath(); c.moveTo(gx-r*.1, gy-r*.1); c.lineTo(gx+r*.1, gy+r*.1);
+      c.moveTo(gx+r*.1, gy-r*.1); c.lineTo(gx-r*.1, gy+r*.1); c.stroke();
+      c.globalAlpha = 1;
+    }
+  }
+  // 'amazing'+: halo (amazing+), radiant halo (MF+), and for GODLY!!: a golden crown
+  if (rar >= 5){
+    c.strokeStyle = rar >= 7 ? '#ffe95a' : rc;
+    c.globalAlpha = rar >= 7 ? .85 : .55; c.lineWidth = 2;
+    c.beginPath(); c.ellipse(hx, hy-r*.62, r*.34, r*.1 + Math.sin(t*2.8)*r*.02, 0, 0, 7); c.stroke();
+    c.globalAlpha = 1;
+  }
+  if (rar >= 8){
+    c.fillStyle = '#ffd700'; c.strokeStyle = '#8a6a1a'; c.lineWidth = 1;
+    c.beginPath();
+    c.moveTo(hx-r*.26, hy-r*.58);
+    c.lineTo(hx-r*.26, hy-r*.82); c.lineTo(hx-r*.13, hy-r*.66); c.lineTo(hx, hy-r*.88);
+    c.lineTo(hx+r*.13, hy-r*.66); c.lineTo(hx+r*.26, hy-r*.82); c.lineTo(hx+r*.26, hy-r*.58);
+    c.closePath(); c.fill(); c.stroke();
   }
 }
 
