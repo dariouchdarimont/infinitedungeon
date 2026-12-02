@@ -321,6 +321,11 @@ function damageMobFrom(mob, raw, type, src, opts){ // src = minion or environmen
     return;
   }
   mob.hp -= dmg;
+  const immune = mob.immune||[], fx = opts||{};
+  if (fx.burn && !immune.includes('burn')) addBurn(mob, fx.burn);
+  if (fx.dot && !immune.includes('dot')) addPoison(mob, fx.dot, fx.dotDur||3);
+  if (fx.fear && !immune.includes('fear')) mob.statuses.fear = Math.max(mob.statuses.fear||0, fx.fear);
+  if (fx.curse && !immune.includes('fear')) mob.statuses.curse = Math.max(mob.statuses.curse||0, fx.curse);
   addText(mob.x, mob.y-mob.r-6, (crit?'✩ ':'')+dmg+(crit?'!':''), crit ? '#ffd700' : '#b0e0ff', crit?17:11, crit);
   spawnParticles(mob.x, mob.y, crit?'#ffd8a0':'#b0e0ff', crit?8:4);
   if (mob.hp <= 0) killMob(mob);
@@ -501,7 +506,7 @@ function applyElementEffects(p, def){
 
 /* spawns one player minion of the given MINIONS key at (x,y) — used by summon
    spells and by living zones (the lava rift births its own imps) */
-function spawnPlayerMinion(key, x, y, hpMult, dmgMult, lifeBonus, rar){
+function spawnPlayerMinion(key, x, y, hpMult, dmgMult, lifeBonus, rar, sd){
   const md = MINIONS[key]; if (!md) return;
   const p = G.player;
   const hpSw = md.hpScaleWith || md.scaleWith || 'endurance';
@@ -511,9 +516,10 @@ function spawnPlayerMinion(key, x, y, hpMult, dmgMult, lifeBonus, rar){
   G.minions.push({ id:uid(), isMinion:true, def:md, name:md.name,
     x, y, hp:maxHp, maxHp,
     dmg:Math.round((md.dmg*(1+p.level*.06) + statOf(p, dmgSw)*1.8*sf) * (dmgMult||1)),
-    speed:md.speed, r:md.r, color:md.color,
+    speed:(sd && sd.minionSpeed) || md.speed, r:md.r, color:md.color,
     maxLife:md.life + (lifeBonus||0), life:md.life + (lifeBonus||0),
-    atkInt:(md.atkInt||.8), atkCd:0,
+    atkInt:(sd && sd.minionAtkInt) || (md.atkInt||.8), atkCd:0,
+    fx:(sd && sd.minionEffects) || null,
     crit: md.critWith==='crit' ? statOf(p,'crit') : Math.max(5, Math.round(statOf(p,'crit')*0.5)),
     scaleWith:hpSw, dmgScaleWith:dmgSw, statuses:{} });
 }
@@ -716,7 +722,7 @@ function castSpell(p, def){
       const dmgStat = statOf(p, dmgSw);
       const sf = summonScaleFactor(def.rar);
       const count = def.count || 1; // count NEVER scales with stats
-      for (let i=0;i<count;i++) spawnPlayerMinion(def.summon, p.x+R.f(-30,30), p.y+R.f(-30,30), def.minionHpMult||1, def.minionDmgMult||1, def.lifeBonus||0, def.rar||0);
+      for (let i=0;i<count;i++) spawnPlayerMinion(def.summon, p.x+R.f(-30,30), p.y+R.f(-30,30), def.minionHpMult||1, def.minionDmgMult||1, def.lifeBonus||0, def.rar||0, def);
       G.effects.push({ type:'ring', x:p.x, y:p.y, radius:40, t:0, dur:.5, color:def.color });
       break;
     }
@@ -1572,11 +1578,11 @@ function updateMinion(mn, dt){
             G.projectiles.push({ x:mn.x, y:mn.y, vx:Math.cos(ang)*(sd.speed||340), vy:Math.sin(ang)*(sd.speed||340),
               dmg:mn.dmg, type:'magic', color:sd.color, size:sd.size||7, pierce:sd.pierce||0,
               hits:new Set(), from:'player', life:2,
-              payload:{ burn:sd.burn, chill:sd.chill, dot:sd.dot, dotDur:sd.dotDur, stun:sd.stun, knock:sd.knock, critChance:mn.crit, color:sd.color } });
+              payload:{ burn:sd.burn, chill:sd.chill, dot:sd.dot, dotDur:sd.dotDur, stun:sd.stun, knock:sd.knock, critChance:mn.crit, color:sd.color, ...(mn.fx||{}) } });
             G.effects.push({ type:'cast', x:mn.x, y:mn.y, t:0, dur:.25, color:sd.color });
           }
         } else {
-          G.projectiles.push({ x:mn.x,y:mn.y, vx:Math.cos(ang)*320, vy:Math.sin(ang)*320, dmg:mn.dmg, type:'magic', color:mn.color, size:6, pierce:0, hits:new Set(), from:'player', life:2, payload:{ critChance:mn.crit } });
+          G.projectiles.push({ x:mn.x,y:mn.y, vx:Math.cos(ang)*320, vy:Math.sin(ang)*320, dmg:mn.dmg, type:'magic', color:mn.color, size:6, pierce:0, hits:new Set(), from:'player', life:2, payload:{ critChance:mn.crit, ...(mn.fx||{}) } });
         }
       }
     } else {
@@ -1586,7 +1592,7 @@ function updateMinion(mn, dt){
         if (mn.atkCd<=0){
           mn.atkCd = mn.atkInt || .8;
           const crit = R.chance(Math.min(.9, (mn.crit||5)/100));
-          damageMobFrom(tgt, crit ? mn.dmg*effCritMult(p, statOf(p,'crit')) : mn.dmg, 'phys', mn, crit ? { crit:true } : null);
+          damageMobFrom(tgt, crit ? mn.dmg*effCritMult(p, statOf(p,'crit')) : mn.dmg, 'phys', mn, Object.assign({}, mn.fx||{}, crit ? { crit:true } : null));
         }
       }
     }

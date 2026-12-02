@@ -538,8 +538,9 @@ function renderTabBodies(){
   attachStatTips(el);
 }
 
-function gachaOddsHtml(bias, godChance){
-  const w = RARITIES.map((r,i)=> GACHA_WEIGHTS[i] * (bias>0 ? 1+bias*i*0.35 : 1));
+function gachaOddsHtml(bias, godChance, weights){
+  const W = weights || GACHA_WEIGHTS;
+  const w = RARITIES.map((r,i)=> W[i] * (bias>0 ? 1+bias*i*0.35 : 1));
   const tot = w.reduce((a,b)=>a+b,0);
   let out = RARITIES.map((r,i)=>`<span style="color:${r.color}">${r.name} ${(w[i]/tot*100).toFixed(1)}%</span>`).join(' · ');
   if (godChance) out += `<br><span style="color:#ffd700">+ ${Math.round(godChance*100)}% guaranteed GODLY!!</span>`;
@@ -552,7 +553,7 @@ function gachaBox(b){
     <div class="g-price">${b.price}g</div>
     <div class="g-blurb">${b.blurb}</div>
     <button id="${b.id}">Summon</button>
-    <details class="g-odds"><summary>Odds ▾</summary><div>${gachaOddsHtml(b.bias, b.god)}</div></details>
+    <details class="g-odds"><summary>Odds ▾</summary><div>${gachaOddsHtml(b.bias, b.god, b.weights)}</div></details>
   </div>`;
 }
 
@@ -562,20 +563,20 @@ function renderTabShop(){
     { id:'buy-soul',        what:'soul', icon:'\u2726', name:'Soul Summon',  price:150,  bias:0,   blurb:'A random soul with rolled stats. Souls are forever.' },
     { id:'buy-soul-adept',  what:'soul', icon:'\u2726', name:'Adept Soul',   price:1000, bias:0.8, blurb:'Better odds, serious price.' },
     { id:'buy-soul-prem',   what:'soul', icon:'\u{1F451}', name:'Premium Soul', price:3000, bias:1.4, god:0.04, blurb:'4% guaranteed GODLY!! chance.' },
-    { id:'buy-soul-mythic', what:'soul', icon:'\u{1F31F}', name:'Mythic Soul',  price:10000, bias:2.2, god:0.10, blurb:'10% guaranteed GODLY!! chance. The deepest pull.' },
+    { id:'buy-soul-mythic', what:'soul', icon:'\u{1F31F}', name:'Mythic Soul',  price:10000, bias:0, god:0.10, weights:MYTHIC_GACHA_WEIGHTS, blurb:'No lame/Ok/nearly good. 10% guaranteed GODLY!! — the deepest pull.' },
     { id:'buy-body',        what:'body', icon:'\u2694', name:'Body Summon',  price:50,   bias:0,   blurb:'A random body. Death is definitive.' },
     { id:'buy-body-adept',  what:'body', icon:'\u2694', name:'Adept Body',   price:1000, bias:0.8, blurb:'Better odds, serious price.' },
     { id:'buy-body-prem',   what:'body', icon:'\u{1F451}', name:'Premium Body', price:3000, bias:1.4, god:0.04, blurb:'4% guaranteed GODLY!! chance.' },
-    { id:'buy-body-mythic', what:'body', icon:'\u{1F31F}', name:'Mythic Body',  price:10000, bias:2.2, god:0.10, blurb:'10% guaranteed GODLY!! chance. Legendary bodies live here.' },
+    { id:'buy-body-mythic', what:'body', icon:'\u{1F31F}', name:'Mythic Body',  price:10000, bias:0, god:0.10, weights:MYTHIC_GACHA_WEIGHTS, blurb:'No lame/Ok/nearly good. 10% guaranteed GODLY!! — legendary bodies live here.' },
   ];
   el.innerHTML = `
     <div class="shop-row">${boxes.slice(0,4).map(gachaBox).join('')}</div>
     <div class="shop-row">${boxes.slice(4).map(gachaBox).join('')}</div>
     <div class="gacha-result" id="gacha-result"></div>`;
   for (const b of boxes){
-    el.querySelector('#'+b.id).onclick = ()=>buy(b.what, b.price, b.bias, b.god);
+    el.querySelector('#'+b.id).onclick = ()=>buy(b.what, b.price, b.bias, b.god, b.weights);
     const box = el.querySelector('#box-'+b.id);
-    attachTip(box.querySelector('h3'), `<div style="max-width:230px"><b style="color:#c9a227">Rarity odds</b><br>${gachaOddsHtml(b.bias, b.god)}</div>`);
+    attachTip(box.querySelector('h3'), `<div style="max-width:230px"><b style="color:#c9a227">Rarity odds</b><br>${gachaOddsHtml(b.bias, b.god, b.weights)}</div>`);
   }
 }
 
@@ -652,14 +653,14 @@ function playGachaAnimation(results, done){
   setTimeout(finish, 1500);
 }
 
-function buy(what, cost, bias, godChance){
+function buy(what, cost, bias, godChance, weights){
   if (SAVE.gold < cost){ toast('Not enough gold', 'bad'); return; }
   SAVE.gold -= cost;
   const results = [];
   if (what==='soul'){
-    const s = genSoul(gachaRarity(bias, godChance)); SAVE.souls.push(s); s.__type='soul'; results.push(s);
+    const s = genSoul(gachaRarity(bias, godChance, weights)); SAVE.souls.push(s); s.__type='soul'; results.push(s);
   } else if (what==='body'){
-    const b = rollBody(gachaRarity(bias, godChance)); SAVE.bodies.push(b); b.__type='body'; results.push(b);
+    const b = rollBody(gachaRarity(bias, godChance, weights)); SAVE.bodies.push(b); b.__type='body'; results.push(b);
   }
   saveGame(); renderHub();
   if (results.length) playGachaAnimation(results); else gachaResultCards(results);
@@ -3955,7 +3956,8 @@ function spellTipHtml(def, shift){
     const sf = summonScaleFactor(def.rar);
     const hp = Math.round((md.hp*(1+lvl*.08) + hpStat*10*sf) * (def.minionHpMult||1));
     const dmg = Math.round((md.dmg*(1+lvl*.06) + dmgStat*1.8*sf) * (def.minionDmgMult||1));
-    const atkInt = Math.round((md.atkInt||.8)/((def.minionAtkMult||1))*100)/100;
+    const atkInt = Math.round(((def.minionAtkInt||md.atkInt)||.8)/((def.minionAtkMult||1))*100)/100;
+    const mFx = def.minionEffects ? Object.entries(def.minionEffects).filter(([k])=>k!=='dotDur').map(([k,v])=>k==='burn'?'burn ×'+v:k==='dot'?'poison ×'+v+(def.minionEffects.dotDur?' ('+def.minionEffects.dotDur+'s)':''):k+' '+v+'s').join(' · ') : null;
     const atkDesc = md.attack==='spell' ? 'casts '+(SPELLS[md.spell]?SPELLS[md.spell].name:'a spell')
       : md.attack==='ranged' ? 'ranged attacker' : 'melee attacker';
     const hpF = (sf<1?' ×'+sf+' (spell rarity)':'')+((def.minionHpMult||1)!==1?' ×'+def.minionHpMult+' (boon)':'');
@@ -3965,12 +3967,14 @@ function spellTipHtml(def, shift){
       bits.push('Summons ×'+(def.count||1)+' '+md.name+' ('+atkDesc+')');
       bits.push('HP: '+md.hp+' base ×(1+lvl×0.08) + '+hpStat+' '+STAT_LABEL[hpSw]+'×10'+hpF+' = <b>'+hp+'</b>');
       bits.push('Damage: '+md.dmg+' base ×(1+lvl×0.06) + '+dmgStat+' '+STAT_LABEL[dmgSw]+'×1.8'+dmgF+' = <b>'+dmg+'</b>');
-      bits.push('Speed '+md.speed+' · attacks every '+atkInt+'s'+spdF+' · lasts '+md.life+'s');
+      bits.push('Speed '+(def.minionSpeed||md.speed)+' · attacks every '+atkInt+'s'+spdF+' · lasts '+md.life+'s');
+      if (mFx) bits.push('Attacks apply: '+mFx);
       bits.push('Crit: '+(md.critWith==='crit' ? '= your Crit stat' : 'half your Crit stat (min 5%)'));
       bits.push('Count never scales with stats (future altars may raise it)');
     } else {
       bits.push('Summons ×'+(def.count||1)+' '+md.name+' ('+atkDesc+')');
       bits.push('HP '+hp+' · Damage '+dmg+' · attacks every '+atkInt+'s'+spdF+' · lasts '+md.life+'s');
+      if (mFx) bits.push('Attacks apply: '+mFx);
       bits.push('Crit '+(md.critWith==='crit' ? 'your crit' : 'half your crit')+' · HP scales with your '+STAT_LABEL[hpSw]+', damage with your '+STAT_LABEL[dmgSw]);
     }
   }

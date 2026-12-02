@@ -24,9 +24,14 @@ const RARITY_ODDS = (()=>{ const tot = RARITIES.reduce((s,r)=>s+r.weight,0); ret
    above not bad is noticeably harder. The premium/mythic boxes add a hard
    guaranteed-GODLY chance on top (gachaRarity). */
 const GACHA_WEIGHTS = [40, 22, 24, 18, 5, 2.6, 1.4, 0.7, 0.35];
-function gachaRarity(bias, godChance){
+/* mythic-box table: no lame/Ok/nearly good at all, a trickle of not bad,
+   low cool, middle amazing, high crazy, very high MOTHERFUCKER — and GODLY
+   comes solely from the box's hard 10% guaranteed pull */
+const MYTHIC_GACHA_WEIGHTS = [0, 0, 0, 2, 7, 21, 30, 40, 0];
+function gachaRarity(bias, godChance, weights){
   if (godChance && R.chance(godChance)) return 8; // guaranteed GODLY!! pull
-  return R.weighted(RARITIES.map((r,i)=>[i, GACHA_WEIGHTS[i] * (bias>0 ? 1+bias*i*0.35 : 1)]));
+  const W = weights || GACHA_WEIGHTS;
+  return R.weighted(RARITIES.map((r,i)=>[i, W[i] * (bias>0 ? 1+bias*i*0.35 : 1)]));
 }
 
 /* enemy rarity: deeper rooms, luck and uncovered rooms tilt the roll; rare mobs hit harder and loot better */
@@ -828,6 +833,48 @@ function spellSclFor(d){
   return { pow, eff };
 }
 for (const id in SPELLS){ const s = spellSclFor(SPELLS[id]); if (s) SPELLS[id].scl = s; }
+
+/* ------------------- Apex effect pass -------------------
+   The top tiers must feel apex: their keywords hit the ceiling of what they
+   can do, rising with rarity (godly stun 5-8s, burn 15-20 stacks, 20+
+   projectiles, fear 3-6s), with in-band variance seeded by spell id. Summons
+   of these tiers ride fast, aggressive minions whose attacks carry payloads. */
+function apexHash(seed){ let h = 2166136261; for (let i=0;i<seed.length;i++){ h ^= seed.charCodeAt(i); h = Math.imul(h, 16777619); } return (h>>>0)/4294967296; }
+const APEX_FLOORS = {
+  stun:  { 5:[2.5,3.5], 6:[3.5,5],   7:[4.5,6.5], 8:[5,8] },
+  fear:  { 5:[2,3],     6:[3,4],     7:[3,5.5],   8:[3,6] },
+  burn:  { 5:[8,10],    6:[10,14],   7:[12,16],   8:[15,20] },
+  dot:   { 5:[8,12],    6:[10,14],   7:[14,18],   8:[16,22] },
+  chill: { 5:[3,4],     6:[4,5],     7:[5,6],     8:[5,7] },
+  curse: { 5:[4,5],     6:[5,7],     7:[6,8],     8:[7,10] },
+};
+const APEX_COUNT = { 5:[8,12], 6:[12,16], 7:[16,20], 8:[20,26] };
+const APEX_COUNT_KINDS = ['projectile','nova','orbit','strike','blinkstorm'];
+for (const id in SPELLS){
+  const d = SPELLS[id], rar = d.rar||0;
+  if (rar < 5) continue;
+  for (const f in APEX_FLOORS){
+    const band = APEX_FLOORS[f][rar];
+    if (!band || !d[f]) continue;
+    const v = band[0] + apexHash(id+':'+f)*(band[1]-band[0]);
+    d[f] = Math.max(d[f], (f==='stun'||f==='fear'||f==='chill') ? Math.round(v*10)/10 : Math.round(v));
+  }
+  if (d.count && APEX_COUNT_KINDS.includes(d.kind)){
+    const band = APEX_COUNT[rar];
+    d.count = Math.max(d.count, Math.round(band[0] + apexHash(id+':n')*(band[1]-band[0])));
+  }
+  if (d.summon){
+    d.minionSpeed = 150 + Math.round(apexHash(id+':spd')*50);
+    d.minionAtkInt = Math.round((0.4 + Math.round(apexHash(id+':atk')*2)*0.05)*100)/100;
+    const els = d.elements||[], fx = {};
+    if (els.includes('fire')) fx.burn = 6 + Math.round(apexHash(id+':fx')*5);
+    if (els.includes('water')||els.includes('earth')){ fx.dot = 8 + Math.round(apexHash(id+':fx')*6); fx.dotDur = 3; }
+    if (els.includes('death')) fx.fear = 2 + Math.round(apexHash(id+':fx')*2);
+    if (els.includes('void')) fx.curse = 3 + Math.round(apexHash(id+':fx')*2);
+    if (!Object.keys(fx).length){ fx.dot = 6 + Math.round(apexHash(id+':fx')*5); fx.dotDur = 3; }
+    d.minionEffects = fx;
+  }
+}
 
 /* ------------------- Cooldown pass -------------------
    One rule set for every spell, so cooldowns are earned, not hand-picked:
