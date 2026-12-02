@@ -1192,12 +1192,13 @@ function genPotion(){
   return { id: uid(), kind:'potion', ptype:t, rarity:0, name: t==='heal'?'Healing Draught':'Mana Philtre', heal: t==='heal'? 520 : 0, mana: t==='mana'? 560 : 0 };
 }
 function genScroll(luck){
-  // a learnable spell the body doesn't necessarily know; luck tilts the roll toward rarer spells
-  const learnable = ['cleave','whirlwind','execution','fireball','iceshard','lightning','shadowbolt','voidlance','arcanemissile','meteor','arrowrain','plaguecloud','frostnova','firenova','holyburst','shockwave','heal','greaterheal','regen','lifedrain','rage','blessing','haste','stoneskin','warcry','blink','charge','summon_wolf','summon_imp',
-    'riposte','crushingblow','reap','mooncleave','frostedge','skyfall','icecomet','rockfall','embercrash','poisongeyser','shadowrift','firewall','frostwall','thornwall','swordjump','shadowpounce','flamewave','tidalwave','sonicwave','chainlightning','chainfrost','chainvenom','bladeorbit','frostorbit','fireorbit','firemine','frostmine','shockmine','plaguemine','berserk','swiftness','blizzard','emberstorm','thunderclap','frostlance','magmaball','stormarrow','skullshot','shrapnel','darkorb','mending','flamestride','phasedash','soulrip','bloodboil','stormcall','holypillar'];
+  // a learnable spell the body doesn't necessarily know — the pool is every
+  // registered spell (the old hand-curated list predated the MF/GODLY tiers
+  // and never grew, so top-tier spells could never drop). Luck tilts the roll
+  // toward rarer spells; test descent drops lame/Ok and tilts even harder.
   const lk = Math.max(0, luck||0);
-  const pool = G.testMode ? learnable.filter(id => (SPELLS[id].rar||0) >= 2) : learnable;
-  const wmul = G.testMode ? 1.4 : 0.35; // test descent: no lame/Ok, rarer spells much more likely
+  const pool = G.testMode ? Object.keys(SPELLS).filter(id => (SPELLS[id].rar||0) >= 2) : Object.keys(SPELLS);
+  const wmul = G.testMode ? 1.4 : 0.35;
   const entries = pool.map(id => [id, 1 + (SPELLS[id].rar||0) * wmul * (1 + lk*0.45)]);
   const spell = R.weighted(entries);
   return { id: uid(), kind:'scroll', rarity: SPELLS[spell] ? (SPELLS[spell].rar||0) : 0, spell, name:'Spell Scroll' };
