@@ -654,7 +654,7 @@ function castSpell(p, def){
       const mx = clamp(G.mouse.worldX, CV.wall+20, CV.w-CV.wall-20);
       const my = clamp(G.mouse.worldY, CV.wall+20, CV.h-CV.wall-20);
       G.mines.push({ x:mx, y:my, t:0, arm:.5, radius:def.radius||100,
-        dmg:def.dmg + stat, type, color:def.color, burn:def.burn, chill:def.chill, stun:def.stun, dot:def.dot, dotDur:def.dotDur, critChance:def.critChance, critDmgAdd:def.critDmgAdd, life:12 });
+        dmg:def.dmg + stat, type, color:def.color, burn:def.burn, chill:def.chill, stun:def.stun, fear:def.fear, curse:def.curse, dot:def.dot, dotDur:def.dotDur, critChance:def.critChance, critDmgAdd:def.critDmgAdd, life:12 });
       break;
     }
     case 'nova': {
@@ -663,7 +663,7 @@ function castSpell(p, def){
       if (def.novaStun) {} // warcry handled in buff
       for (const m of [...G.mobs]){
         if (dist(p.x,p.y,m.x,m.y) <= def.radius + m.r && def.dmg>0)
-          damageMob(m, def.dmg + stat, type, { color:def.color, chill:def.chill, burn:def.burn, stun:def.stun, fear:def.fear, curse:def.curse, dot:def.dot, dotDur:def.dotDur, leech:def.leech, selfHeal:def.selfHeal, critDmgAdd:def.critDmgAdd, critChance:def.critChance });
+          damageMob(m, def.dmg + stat, type, { color:def.color, chill:def.chill, burn:def.burn, stun:def.stun, fear:def.fear, curse:def.curse, dot:def.dot, dotDur:def.dotDur, leech:def.leech, selfHeal:def.selfHeal, critDmgAdd:def.critDmgAdd, critChance:def.critChance, knock:def.knock });
         else if (def.curse || def.fear) applyMobStatus(m, def);
       }
       if (def.selfHeal) healPlayer(p, def.selfHeal);
@@ -673,7 +673,7 @@ function castSpell(p, def){
     }
     case 'cloud': {
       const mx = G.mouse.worldX, my = G.mouse.worldY;
-      G.clouds.push({ x:mx, y:my, radius:def.radius, duration:def.duration, t:-1*(def.delay||0), tickT:0, ticks:def.ticks, dmg: def.dmg + stat, type, color:def.color, dot:def.dot, dotDur:def.dotDur, ticked:0, boom:def.boom, healCloud:def.healCloud, heal:def.heal, critChance:def.critChance, critDmgAdd:def.critDmgAdd, pull:def.pull||0, maxHpDmg:def.maxHpDmg||0, stun:def.stun||0, minion:def.minion||null, minionEvery:def.minionEvery||5, spawnT:0, rar:def.rar||0 });
+      G.clouds.push({ x:mx, y:my, radius:def.radius, duration:def.duration, t:-1*(def.delay||0), tickT:0, ticks:def.ticks, dmg: def.dmg + stat, type, color:def.color, dot:def.dot, dotDur:def.dotDur, fear:def.fear, curse:def.curse, ticked:0, boom:def.boom, healCloud:def.healCloud, heal:def.heal, critChance:def.critChance, critDmgAdd:def.critDmgAdd, pull:def.pull||0, maxHpDmg:def.maxHpDmg||0, stun:def.stun||0, minion:def.minion||null, minionEvery:def.minionEvery||5, spawnT:0, rar:def.rar||0 });
       if (Net.mode) netSend({ t:'fx', k:'cloud', x:Math.round(mx), y:Math.round(my), radius:def.radius, duration:def.duration, delay:def.delay||0, color:def.color });
       break;
     }
@@ -697,18 +697,31 @@ function castSpell(p, def){
       const ang = p.aim;
       dashMove(p, ang, d);
       if (def.dmg){
-        for (const m of G.mobs) if (dist(p.x,p.y,m.x,m.y) < 60+m.r) damageMob(m, def.dmg + stat, type, { color:def.color, burn:def.burn, chill:def.chill, stun:def.stun, fear:def.fear, critChance:def.critChance, critDmgAdd:def.critDmgAdd });
+        for (const m of G.mobs) if (dist(p.x,p.y,m.x,m.y) < 60+m.r) damageMob(m, def.dmg + stat, type, { color:def.color, burn:def.burn, chill:def.chill, stun:def.stun, fear:def.fear, curse:def.curse, dot:def.dot, dotDur:def.dotDur, critChance:def.critChance, critDmgAdd:def.critDmgAdd });
       }
       if (def.invuln) p.invulnT = Math.max(p.invulnT, def.invuln);
       break;
     }
     case 'blink': {
       const d = def.blinkDist||260;
+      const ox = p.x, oy = p.y;
       const nx = clamp(p.x + Math.cos(p.aim)*d, CV.wall+10, CV.w-CV.wall-10);
       const ny = clamp(p.y + Math.sin(p.aim)*d, CV.wall+10, CV.h-CV.wall-10);
       spawnParticles(p.x,p.y,def.color,14);
       p.x = nx; p.y = ny; p.invulnT = Math.max(p.invulnT,.3);
       spawnParticles(nx,ny,def.color,14);
+      if (def.dmg){ // combat blink: space tears and detonates at BOTH ends
+        const radius = def.radius||130;
+        for (const [bx,by] of [[ox,oy],[nx,ny]]){
+          G.effects.push({ type:'nova', x:bx, y:by, radius, t:0, dur:.4, color:def.color });
+          if (Net.mode) netSend({ t:'fx', k:'fx', e:{ type:'nova', x:Math.round(bx), y:Math.round(by), radius, dur:.4, color:def.color } });
+          for (const m of [...G.mobs]){
+            if (dist(bx,by,m.x,m.y) <= radius + m.r)
+              damageMob(m, def.dmg + stat, type, { color:def.color, burn:def.burn, chill:def.chill, stun:def.stun, fear:def.fear, curse:def.curse, knock:def.knock||40, critChance:def.critChance, critDmgAdd:def.critDmgAdd });
+          }
+        }
+        if (def.shake) G.shake = Math.min(10, G.shake + def.shake);
+      }
       break;
     }
     case 'summon': {
@@ -1058,7 +1071,7 @@ function updateCombat(dt){
         if (dist(cl.x,cl.y,p.x,p.y) <= cl.radius + p.r) healPlayer(p, cl.heal);
       } else for (const m of [...G.mobs]){
         if (dist(cl.x,cl.y,m.x,m.y) <= cl.radius + m.r){
-          damageMob(m, cl.dmg, cl.type, { color:cl.color, dot:cl.dot, dotDur:cl.dotDur, stun:cl.stun, critChance:cl.critChance, critDmgAdd:cl.critDmgAdd });
+          damageMob(m, cl.dmg, cl.type, { color:cl.color, dot:cl.dot, dotDur:cl.dotDur, stun:cl.stun, fear:cl.fear, curse:cl.curse, critChance:cl.critChance, critDmgAdd:cl.critDmgAdd });
           if (cl.maxHpDmg && m.hp > 0){ // singularity: a share of max HP, unarmored
             const tv = Math.max(1, Math.round(m.maxHp*cl.maxHpDmg));
             m.hp -= tv;
@@ -1708,7 +1721,7 @@ function updateSpellEntities(dt, isHost){
       if (Net.mode) netSend({ t:'fx', k:'fx', e:{ type:'nova', x:Math.round(mi.x), y:Math.round(mi.y), radius:mi.radius, dur:.45, color:mi.color } });
       for (const m of [...G.mobs]){
         if (dist(mi.x,mi.y,m.x,m.y) <= mi.radius + m.r)
-          damageMob(m, mi.dmg, mi.type, { color:mi.color, burn:mi.burn, chill:mi.chill, stun:mi.stun, dot:mi.dot, dotDur:mi.dotDur, knock:30, critChance:mi.critChance, critDmgAdd:mi.critDmgAdd });
+          damageMob(m, mi.dmg, mi.type, { color:mi.color, burn:mi.burn, chill:mi.chill, stun:mi.stun, fear:mi.fear, curse:mi.curse, dot:mi.dot, dotDur:mi.dotDur, knock:30, critChance:mi.critChance, critDmgAdd:mi.critDmgAdd });
       }
       G.mines.splice(G.mines.indexOf(mi),1);
     }
