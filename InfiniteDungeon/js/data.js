@@ -835,24 +835,23 @@ function spellSclFor(d){
 for (const id in SPELLS){ const s = spellSclFor(SPELLS[id]); if (s) SPELLS[id].scl = s; }
 
 /* ------------------- Apex effect pass -------------------
-   The top tiers must feel apex: their keywords hit the ceiling of what they
-   can do, rising with rarity (godly stun 5-8s, burn 15-20 stacks, 20+
-   projectiles, fear 3-6s), with in-band variance seeded by spell id. Summons
-   of these tiers ride fast, aggressive minions whose attacks carry payloads. */
+   Effect keywords ride one rising curve from nearly good to GODLY (floors
+   only, in-band variance seeded by spell id): godly stun 5-8s, burn 15-20
+   stacks, 20+ projectiles, fear 3-6s. Summon overrides stay apex-tier. */
 function apexHash(seed){ let h = 2166136261; for (let i=0;i<seed.length;i++){ h ^= seed.charCodeAt(i); h = Math.imul(h, 16777619); } return (h>>>0)/4294967296; }
 const APEX_FLOORS = {
-  stun:  { 5:[2.5,3.5], 6:[3.5,5],   7:[4.5,6.5], 8:[5,8] },
-  fear:  { 5:[2,3],     6:[3,4],     7:[3,5.5],   8:[3,6] },
-  burn:  { 5:[8,10],    6:[10,14],   7:[12,16],   8:[15,20] },
-  dot:   { 5:[8,12],    6:[10,14],   7:[14,18],   8:[16,22] },
-  chill: { 5:[3,4],     6:[4,5],     7:[5,6],     8:[5,7] },
-  curse: { 5:[4,5],     6:[5,7],     7:[6,8],     8:[7,10] },
+  stun:  { 1:[0.4,0.6], 2:[0.6,0.9], 3:[0.8,1.3], 4:[1.2,1.9], 5:[2.5,3.5], 6:[3.5,5],   7:[4.5,6.5], 8:[5,8] },
+  fear:  { 1:[1,1.5],   2:[1.2,1.8], 3:[1.5,2.2], 4:[1.8,2.6], 5:[2,3],     6:[3,4],     7:[3,5.5],   8:[3,6] },
+  burn:  { 1:[1,2],     2:[2,3],     3:[3,5],     4:[5,7],     5:[8,10],    6:[10,14],   7:[12,16],   8:[15,20] },
+  dot:   { 1:[2,3],     2:[3,4],     3:[4,6],     4:[6,8],     5:[8,12],    6:[10,14],   7:[14,18],   8:[16,22] },
+  chill: { 1:[0.8,1.2], 2:[1.2,1.8], 3:[1.8,2.4], 4:[2.4,3],   5:[3,4],     6:[4,5],     7:[5,6],     8:[5,7] },
+  curse: { 1:[1.5,2],   2:[2,3],     3:[2.5,3.5], 4:[3,4],     5:[4,5],     6:[5,7],     7:[6,8],     8:[7,10] },
 };
-const APEX_COUNT = { 5:[8,12], 6:[12,16], 7:[16,20], 8:[20,26] };
+const APEX_COUNT = { 1:[1,2], 2:[2,3], 3:[3,4], 4:[4,6], 5:[8,12], 6:[12,16], 7:[16,20], 8:[20,26] };
 const APEX_COUNT_KINDS = ['projectile','nova','orbit','strike','blinkstorm'];
 for (const id in SPELLS){
   const d = SPELLS[id], rar = d.rar||0;
-  if (rar < 5) continue;
+  if (rar < 1) continue; // lame stays mundane by design
   for (const f in APEX_FLOORS){
     const band = APEX_FLOORS[f][rar];
     if (!band || !d[f]) continue;
@@ -863,7 +862,7 @@ for (const id in SPELLS){
     const band = APEX_COUNT[rar];
     d.count = Math.max(d.count, Math.round(band[0] + apexHash(id+':n')*(band[1]-band[0])));
   }
-  if (d.summon){
+  if (d.summon && rar >= 5){
     d.minionSpeed = 150 + Math.round(apexHash(id+':spd')*50);
     d.minionAtkInt = Math.round((0.4 + Math.round(apexHash(id+':atk')*2)*0.05)*100)/100;
     const els = d.elements||[], fx = {};
