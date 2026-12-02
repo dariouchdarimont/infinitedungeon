@@ -1191,16 +1191,36 @@ function genPotion(){
   const t = R.chance(.6) ? 'heal' : 'mana';
   return { id: uid(), kind:'potion', ptype:t, rarity:0, name: t==='heal'?'Healing Draught':'Mana Philtre', heal: t==='heal'? 520 : 0, mana: t==='mana'? 560 : 0 };
 }
-function genScroll(luck){
-  // a learnable spell the body doesn't necessarily know — the pool is every
-  // registered spell (the old hand-curated list predated the MF/GODLY tiers
-  // and never grew, so top-tier spells could never drop). Luck tilts the roll
-  // toward rarer spells; test descent drops lame/Ok and tilts even harder.
-  const lk = Math.max(0, luck||0);
-  const pool = G.testMode ? Object.keys(SPELLS).filter(id => (SPELLS[id].rar||0) >= 2) : Object.keys(SPELLS);
-  const wmul = G.testMode ? 1.4 : 0.35;
-  const entries = pool.map(id => [id, 1 + (SPELLS[id].rar||0) * wmul * (1 + lk*0.45)]);
-  const spell = R.weighted(entries);
+/* scroll rarity distribution is driven by difficulty, not luck: a fresh run
+   sees mostly lame/Ok with zero apex spells, and deeper difficulty shifts the
+   whole curve up until MF/GODLY are live. Anchors at difficulty 0 / 100 / 200,
+   linear between them, clamped outside. */
+const SCROLL_RAR_ANCHORS = [
+  { d: 0,   w: [60, 15,  7, 12,  6,  0,  0,  0,  0] },
+  { d: 100, w: [ 0,  5, 30, 20, 15, 10,  5, 10,  5] },
+  { d: 200, w: [ 0,  0,  5, 10, 15, 25, 20, 15, 10] },
+];
+function scrollRarityWeights(diff){
+  const d = Math.max(0, diff||0);
+  let a = SCROLL_RAR_ANCHORS[0], b = SCROLL_RAR_ANCHORS[SCROLL_RAR_ANCHORS.length-1];
+  for (let i=0;i<SCROLL_RAR_ANCHORS.length-1;i++){
+    if (d >= SCROLL_RAR_ANCHORS[i].d && d <= SCROLL_RAR_ANCHORS[i+1].d){ a = SCROLL_RAR_ANCHORS[i]; b = SCROLL_RAR_ANCHORS[i+1]; break; }
+  }
+  const t = b.d===a.d ? 0 : clamp((d-a.d)/(b.d-a.d), 0, 1);
+  return a.w.map((v,i)=> v + (b.w[i]-v)*t);
+}
+function genScroll(){
+  const w = scrollRarityWeights(G.diffScore);
+  if (G.testMode){ w[0] = 0; w[1] = 0; } // test descent: never lame/Ok, whatever the difficulty
+  const byRar = [[],[],[],[],[],[],[],[],[]];
+  for (const id in SPELLS) byRar[SPELLS[id].rar||0].push(id);
+  const entries = [];
+  for (let r=0;r<9;r++){
+    if (!byRar[r].length || w[r]<=0) continue;
+    const share = w[r]/byRar[r].length; // each spell of a tier shares its tier's slice
+    for (const id of byRar[r]) entries.push([id, share]);
+  }
+  const spell = entries.length ? R.weighted(entries) : R.pick(Object.keys(SPELLS));
   return { id: uid(), kind:'scroll', rarity: SPELLS[spell] ? (SPELLS[spell].rar||0) : 0, spell, name:'Spell Scroll' };
 }
 
