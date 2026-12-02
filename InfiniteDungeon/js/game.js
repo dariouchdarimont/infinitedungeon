@@ -166,7 +166,7 @@ function bindHubTabs(){
 }
 
 /* ------------------- Run lifecycle ------------------- */
-function startRun(soul, body){
+function startRun(soul, body, opts){
   SAVE.crateItems = SAVE.crateItems || [];
   body.soulId = soul.id;
   body.dead = false;
@@ -178,7 +178,8 @@ function startRun(soul, body){
   G.deepest = 0;
   G.floor = 1;
   G.floorCleared = 0; G.roomsVisited = 0; G.bossPhase = null;
-  G.diffScore = 0; // a new run, a fresh difficulty score
+  G.testMode = !!(opts && opts.test); // test descent: difficulty 200, apex-only drops
+  G.diffScore = G.testMode ? 200 : 0; // a new run, a fresh difficulty score
   G.floorRoll = rollDice(2); // 2d6: rooms to clear before the floor's boss can be challenged
   G.boss = pickBoss(1);      // roll this floor's champion now, so host & guests meet the same one
   G.minions=[];

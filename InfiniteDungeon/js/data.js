@@ -1152,6 +1152,7 @@ const BONUS_SPELL_POOL = ['cleave','whirlwind','execution','charge','fireball','
   'aeonstorm','singularity','bladetempest','phasefrenzy','thornspire',
   'wallofsouls','lavarift','cometstorm','leviathanwave','windingroot','cindercone'];
 function genItem(rarIdx){
+  if (G.testMode) rarIdx = Math.max(rarIdx||0, 5); // test descent: nothing below amazing
   const rar = RARITIES[rarIdx];
   const slot = R.pick(ITEM_SLOTS);
   const bonus = {};
@@ -1195,7 +1196,9 @@ function genScroll(luck){
   const learnable = ['cleave','whirlwind','execution','fireball','iceshard','lightning','shadowbolt','voidlance','arcanemissile','meteor','arrowrain','plaguecloud','frostnova','firenova','holyburst','shockwave','heal','greaterheal','regen','lifedrain','rage','blessing','haste','stoneskin','warcry','blink','charge','summon_wolf','summon_imp',
     'riposte','crushingblow','reap','mooncleave','frostedge','skyfall','icecomet','rockfall','embercrash','poisongeyser','shadowrift','firewall','frostwall','thornwall','swordjump','shadowpounce','flamewave','tidalwave','sonicwave','chainlightning','chainfrost','chainvenom','bladeorbit','frostorbit','fireorbit','firemine','frostmine','shockmine','plaguemine','berserk','swiftness','blizzard','emberstorm','thunderclap','frostlance','magmaball','stormarrow','skullshot','shrapnel','darkorb','mending','flamestride','phasedash','soulrip','bloodboil','stormcall','holypillar'];
   const lk = Math.max(0, luck||0);
-  const entries = learnable.map(id => [id, 1 + (SPELLS[id].rar||0) * 0.35 * (1 + lk*0.45)]);
+  const pool = G.testMode ? learnable.filter(id => (SPELLS[id].rar||0) >= 2) : learnable;
+  const wmul = G.testMode ? 1.4 : 0.35; // test descent: no lame/Ok, rarer spells much more likely
+  const entries = pool.map(id => [id, 1 + (SPELLS[id].rar||0) * wmul * (1 + lk*0.45)]);
   const spell = R.weighted(entries);
   return { id: uid(), kind:'scroll', rarity: SPELLS[spell] ? (SPELLS[spell].rar||0) : 0, spell, name:'Spell Scroll' };
 }

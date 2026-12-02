@@ -722,6 +722,9 @@ function renderTabDescend(){
       <button id="btn-descend" style="background:#2a2148;border:1px solid #c9a227;color:#ffd;padding:12px 34px;font-size:17px;cursor:pointer;letter-spacing:2px">
         ⚡ WAKE UP IN THE DUNGEON</button>
       <span id="descend-status" style="margin-left:14px;color:#776;font-size:12px"></span>
+      <button id="btn-descend-test" style="background:#3a1420;border:1px solid #e8781e;color:#ffd;padding:12px 22px;font-size:14px;cursor:pointer;letter-spacing:2px;margin-left:12px">
+        ☠ TEST DESCEND · DIFFICULTY 200</button>
+      <div style="margin-top:6px;color:#776;font-size:11px">Test descend: you wake at difficulty 200 · spell drops never roll lame or Ok (rarer spells much more likely) · items never drop below amazing.</div>
     </div>`;
   const ds = el.querySelector('#descend-souls'), db = el.querySelector('#descend-bodies');
   const sh = document.createElement('div'); sh.className='card-list';
@@ -737,6 +740,12 @@ function renderTabDescend(){
     const body = SAVE.bodies.find(b=>b.id===hubSel.bodyId && !b.dead);
     if (!soul || !body){ el.querySelector('#descend-status').textContent = 'Select both a soul and a body.'; return; }
     startRun(soul, body);
+  };
+  el.querySelector('#btn-descend-test').onclick = ()=>{
+    const soul = SAVE.souls.find(s=>s.id===hubSel.soulId);
+    const body = SAVE.bodies.find(b=>b.id===hubSel.bodyId && !b.dead);
+    if (!soul || !body){ el.querySelector('#descend-status').textContent = 'Select both a soul and a body.'; return; }
+    startRun(soul, body, { test:true });
   };
 }
 
