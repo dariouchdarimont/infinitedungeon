@@ -885,6 +885,15 @@ function sigilKind(k, c, rnd){
       s += `<path d="M${(Math.cos(t)*8).toFixed(1)},${(2+Math.sin(t)*8).toFixed(1)} L${(Math.cos(t)*15).toFixed(1)},${(2+Math.sin(t)*15).toFixed(1)}" stroke="${c}" stroke-width="2"/>`; }
     return s;
   }
+  if (k==='judgment'){
+    let s = `<circle cx="0" cy="-12" r="3.4" fill="${c}"/>`;
+    const n = 5+Math.floor(a()*3);
+    for (let i=0;i<n;i++){
+      const t = Math.PI*(.15+.7*i/(n-1)), x1 = Math.cos(t)*5.5, y1 = -10+Math.sin(t)*3.5, x2 = Math.cos(t)*15, y2 = -10+Math.sin(t)*15;
+      s += `<path d="M${x1.toFixed(1)},${y1.toFixed(1)} L${x2.toFixed(1)},${y2.toFixed(1)}" stroke="${c}" stroke-width="2" stroke-linecap="round"/><circle cx="${x2.toFixed(1)}" cy="${y2.toFixed(1)}" r="2.2" fill="${c}"/>`;
+    }
+    return s;
+  }
   return `<circle cx="0" cy="0" r="10" stroke="${c}" stroke-width="2" fill="none"/>`;
 }
 /* extra flourishes keyed to words in the spell's description */
@@ -1086,6 +1095,11 @@ function drawSpellIconFallback(c, def){
     const n = 4 + Math.floor(rnd()*3), off = rnd()*Math.PI;
     for (let i=0;i<n;i++){ const a = off + i*Math.PI*2/n;
       c.beginPath(); c.moveTo(Math.cos(a)*8, 2+Math.sin(a)*8); c.lineTo(Math.cos(a)*15, 2+Math.sin(a)*15); c.stroke(); }
+  } else if (k==='judgment'){
+    c.beginPath(); c.arc(0,-11,3.4,0,7); c.fill();
+    c.lineWidth = 2;
+    for (let i=0;i<6;i++){ const a = Math.PI*(.15+.7*i/5);
+      c.beginPath(); c.moveTo(Math.cos(a)*5.5, -11+Math.sin(a)*3.5); c.lineTo(Math.cos(a)*15, -11+Math.sin(a)*15); c.stroke(); }
   } else {
     c.beginPath(); c.arc(0,0,10,0,7); c.stroke();
   }
@@ -2054,6 +2068,18 @@ function render(){
     } else if (e.type==='nova'){
       c.strokeStyle = e.color; c.lineWidth = 8*(1-f)+2; c.globalAlpha = 1-f;
       c.beginPath(); c.arc(e.x,e.y,e.radius*f,0,7); c.stroke(); c.globalAlpha = 1;
+    } else if (e.type==='leap'){
+      // arced hop trail: a glowing streak from take-off to landing + landing ring
+      c.globalAlpha = (1-f)*.9;
+      c.strokeStyle = e.color; c.lineWidth = 7*(1-f)+1.5;
+      c.shadowColor = e.color; c.shadowBlur = 12;
+      c.beginPath();
+      c.moveTo(e.x0, e.y0);
+      c.quadraticCurveTo((e.x0+e.x)/2, (e.y0+e.y)/2 - 46, e.x, e.y);
+      c.stroke();
+      c.globalAlpha = (1-f)*.55;
+      c.beginPath(); c.arc(e.x, e.y, (e.radius||110)*(0.25+f*.6), 0, 7); c.stroke();
+      c.shadowBlur = 0; c.globalAlpha = 1;
     } else if (e.type==='ring'){
       c.strokeStyle = e.color; c.lineWidth=3; c.globalAlpha=1-f;
       c.beginPath(); c.arc(e.x,e.y,e.radius*(0.5+f*.5),0,7); c.stroke(); c.globalAlpha=1;
@@ -2098,6 +2124,30 @@ function render(){
       c.fillStyle = '#fff';
       c.beginPath(); c.arc(e.x, e.y, e.radius*.3*(1-f), 0, 7); c.fill();
       c.globalAlpha = 1;
+    } else if (e.type==='godray'){
+      // judgment beams: a fan of light from the room's top center onto each
+      // victim, each beam bursting into a small explosion where it lands
+      c.save();
+      c.globalCompositeOperation = 'lighter';
+      c.shadowColor = e.color; c.shadowBlur = 14;
+      c.globalAlpha = (1-f)*.9; c.fillStyle = e.color;
+      c.beginPath(); c.arc(e.ox, e.oy, 8+f*6, 0, 7); c.fill();
+      for (let i=0;i<e.beams.length;i++){
+        const b = e.beams[i], delay = i*.03, bt = (e.t-delay)/.22;
+        if (bt <= 0) continue;
+        const grow = Math.min(1, bt);
+        c.globalAlpha = (1-f)*.85;
+        c.strokeStyle = e.color; c.lineWidth = 7*(1-f)+1.5;
+        c.beginPath(); c.moveTo(e.ox, e.oy); c.lineTo(e.ox+(b.x-e.ox)*grow, e.oy+(b.y-e.oy)*grow); c.stroke();
+        if (bt >= 1){
+          const bf = Math.min(1, (e.t-delay-.22)/.3), ba = 1-bf;
+          c.globalAlpha = ba*.9; c.fillStyle = e.color;
+          c.beginPath(); c.arc(b.x, b.y, 17*(.4+bf), 0, 7); c.fill();
+          c.globalAlpha = ba; c.fillStyle = '#fff';
+          c.beginPath(); c.arc(b.x, b.y, 7*(.4+bf), 0, 7); c.fill();
+        }
+      }
+      c.restore();
     }
   }
   // particles — bright sparks & puffs render additively for a glowing look

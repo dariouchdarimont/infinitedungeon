@@ -611,8 +611,15 @@ function castSpell(p, def){
       break;
     }
     case 'leap': {
-      // forward jump, then a slam
+      // forward jump, then a slam — an arced trail traces the hop
+      const lx0 = p.x, ly0 = p.y;
       dashMove(p, p.aim, def.leapDist||240);
+      G.effects.push({ type:'leap', x0:lx0, y0:ly0, x:p.x, y:p.y, radius:def.radius||110, t:0, dur:.34, color:def.color });
+      if (Net.mode) netSend({ t:'fx', k:'fx', e:{ type:'leap', x0:Math.round(lx0), y0:Math.round(ly0), x:Math.round(p.x), y:Math.round(p.y), radius:def.radius||110, dur:.34, color:def.color } });
+      if (def.blade){ // sword-style leaps finish with a wide blade sweep
+        G.effects.push({ type:'slash', x:p.x, y:p.y, ang:p.aim, arc:3.4, reach:(def.radius||110)*1.4, t:0, dur:.22, color:def.color });
+        if (Net.mode) netSend({ t:'fx', k:'fx', e:{ type:'slash', x:Math.round(p.x), y:Math.round(p.y), ang:Math.round(p.aim*100)/100, arc:3.4, reach:(def.radius||110)*1.4, dur:.22, color:def.color } });
+      }
       G.effects.push({ type:'nova', x:p.x, y:p.y, radius:def.radius||110, t:0, dur:.4, color:def.color });
       if (Net.mode) netSend({ t:'fx', k:'fx', e:{ type:'nova', x:Math.round(p.x), y:Math.round(p.y), radius:def.radius||110, dur:.4, color:def.color } });
       for (const m of [...G.mobs]){
@@ -642,6 +649,24 @@ function castSpell(p, def){
       if (pts.length > 1){
         G.effects.push({ type:'chain', pts, t:0, dur:.28, color:def.color });
         if (Net.mode) netSend({ t:'fx', k:'fx', e:{ type:'chain', pts:pts.map(pt=>({x:Math.round(pt.x), y:Math.round(pt.y)})), dur:.28, color:def.color } });
+      }
+      break;
+    }
+    case 'judgment': {
+      // godwrath: beams of light from the room's top center smite the nearest
+      // enemies at full power each, and the caster drinks in the carnage
+      const targets = [...G.mobs]
+        .sort((a,b)=>dist(p.x,p.y,a.x,a.y)-dist(p.x,p.y,b.x,b.y))
+        .slice(0, def.targets||10);
+      let total = 0;
+      for (const m of targets)
+        total += damageMob(m, def.dmg + stat, type, { color:def.color, burn:def.burn, chill:def.chill, stun:def.stun, fear:def.fear, curse:def.curse, dot:def.dot, dotDur:def.dotDur, leech:def.leech, critBonus:def.critBonus, critDmgAdd:def.critDmgAdd, critChance:def.critChance });
+      if (def.healBase || def.healOnDmg) healPlayer(p, (def.healBase||0) + (def.healOnDmg ? stat + total : 0));
+      if (targets.length){
+        const beams = targets.map(m=>({ x:Math.round(m.x), y:Math.round(m.y) }));
+        G.effects.push({ type:'godray', ox:CV.w/2, oy:CV.wall, beams, t:0, dur:1.0, color:def.color });
+        if (Net.mode) netSend({ t:'fx', k:'fx', e:{ type:'godray', ox:CV.w/2, oy:CV.wall, beams, dur:1.0, color:def.color } });
+        G.shake = Math.min(10, G.shake + 4);
       }
       break;
     }
