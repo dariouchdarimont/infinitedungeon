@@ -796,12 +796,17 @@ function spawnMob(room, def, elite, area){
   // Enemy stats are GENERATED from the design's difficulty tier (baked into the
   // def at catalog time); the rolled rarity is the random boost on top of that.
   const d = Math.max(0, room.depth||0); // depth can be negative near the start
+  // test descent: the run starts at difficulty 200 while rooms are still depth 0,
+  // so the difficulty score reads as extra depth (score 200 ~ depth 20+) and the
+  // rarity roll/cap stay coherent with what a normal run at that score would spawn
+  const ed = d + (G.testMode ? (G.diffScore||0)*0.1 : 0);
+  const rv = (G.roomsVisited||0) + (G.testMode ? (G.diffScore||0)*0.5 : 0);
   // enemy rarity: every mob rolls one; forced-elite spawns floor it at 'cool'
   const lk = G.player ? (statOf(G.player,'luck')||0) : 0;
-  let rar = elite ? Math.max(4, rollMobRarity(d, lk, G.roomsVisited)) : rollMobRarity(d, lk, G.roomsVisited);
+  let rar = elite ? Math.max(4, rollMobRarity(ed, lk, rv)) : rollMobRarity(ed, lk, rv);
   // shallow rooms breed only vermin: rarity is capped by depth — but exploring
   // unlocks tougher bloodlines even in the shallow halls (every 12 rooms = +1 cap)
-  const rarCap = 1 + Math.floor(d*0.8) + Math.floor((G.roomsVisited||0)/20);
+  const rarCap = 1 + Math.floor(ed*0.8) + Math.floor(rv/20);
   rar = Math.min(rar, elite ? Math.max(4, rarCap) : rarCap);
   const rm = RARITIES[rar];
   const eMult = elite ? 1.6 : 1;
@@ -816,7 +821,7 @@ function spawnMob(room, def, elite, area){
     maxHp: Math.max(1, Math.round(def.hp*hpMult)), hp: Math.max(1, Math.round(def.hp*hpMult)),
     dmg: Math.max(1, Math.round(def.dmg*dmgMult)),
     // beginners stay slow: mob speed is capped near the start, opening up with depth
-    speed: Math.min(def.speed*(1 + rar*0.02), 150 + d*10 + (def.diff < 1 ? 20 : 0)),
+    speed: Math.min(def.speed*(1 + rar*0.02), 150 + ed*10 + (def.diff < 1 ? 20 : 0)),
     armor: Math.round(((def.role==='tank'?8:def.behavior==='chase'?4:2) + def.diff*1.2) * hpMult * 0.7),
     marmor: Math.round(((def.magic?8:3) + def.diff*1.2) * hpMult * 0.7),
     color: def.color, elite: rar>=4,
@@ -853,8 +858,8 @@ function spawnBoss(room){
   const lk = G.player ? (statOf(G.player,'luck')||0) : 0;
   // boss rarity: rolls soft (depth and rooms count only at a fraction) and is
   // hard-capped by floor — a first-floor champion is never more than 'nearly good'
-  let rar = rollMobRarity(Math.max(0, room.depth||0)*0.5, lk, (G.roomsVisited||0)*0.4);
-  rar = Math.min(rar, 2 + Math.floor((G.floor-1)/2));
+  let rar = rollMobRarity(Math.max(0, room.depth||0)*0.5 + (G.testMode ? (G.diffScore||0)*0.05 : 0), lk, (G.roomsVisited||0)*0.4);
+  rar = Math.min(rar, 2 + Math.floor((G.floor-1)/2) + (G.testMode ? Math.min(6, Math.floor((G.diffScore||0)/50)) : 0));
   const rm = RARITIES[rar];
   const roomsHp = 1 + Math.min(0.35, (G.roomsVisited||0)*0.004);
   const roomsDmg = 1 + Math.min(0.25, (G.roomsVisited||0)*0.003);
