@@ -507,12 +507,41 @@ function spawnPlayerMinion(key, x, y, hpMult, dmgMult, lifeBonus, rar){
     scaleWith:hpSw, dmgScaleWith:dmgSw, statuses:{} });
 }
 
+/* spell scaling: def.scl (built in the data pass) says which stats feed the
+   spell and how hard — a weighted sum becomes the spell's power stat, so a
+   storm spell can draw on Intelligence AND Force at once. The hidden Scale
+   stat strengthens every contribution. */
+function spellPowerStat(p, def){
+  const boost = 1 + (statOf(p,'scale')||0)/100;
+  const pow = (def.scl && def.scl.pow) || { [def.scale==='force'?'force':'intelligence']: def.kind==='melee' ? def.dmg/10 : .55 };
+  let total = 0;
+  for (const st in pow) total += statOf(p, st) * (pow[st]||0);
+  return total * boost;
+}
+/* effect-field scaling: burn/chill/stun/... durations and potencies each ride
+   their own coherent stat (Crit for durations, Luck for fear/stun, Vampirism
+   for leech...). Duration-style fields scale multiplicatively, potency fields
+   (poison dps, knockback, self-heal) add. */
+function applySpellEffScale(p, def){
+  const eff = def.scl && def.scl.eff; if (!eff) return;
+  for (const field in eff){
+    if (!def[field]) continue;
+    const [st, coef] = eff[field];
+    const v = statOf(p, st);
+    if (field==='dot'||field==='knock'||field==='selfHeal'||field==='healCloud')
+      def[field] = Math.round((def[field] + v*coef)*10)/10;
+    else
+      def[field] = Math.round(def[field]*(1 + v/100*coef)*100)/100;
+  }
+}
+
 function castSpell(p, def){
   // hidden Scale stat boosts every spell's scaling factor; hidden Range extends reaches
-  const stat = (def.scale==='force' ? statOf(p,'force') : statOf(p,'intelligence')) * (1 + (statOf(p,'scale')||0)/100);
+  const stat = spellPowerStat(p, def);
   const type = def.scale==='force' ? 'phys' : 'magic';
   const rr = 1 + (statOf(p,'range')||0)/100;
   def = { ...def };
+  applySpellEffScale(p, def);
   // crit keyword: only spells with crit:true (or a crit-granting boon such as
   // Sundering) can crit — everything else rolls no crit at all
   def.critChance = (def.crit || def.critBonus || def.critDmgAdd) ? statOf(p,'crit') + (def.critBonus||0) : 0;
@@ -527,13 +556,13 @@ function castSpell(p, def){
   if ((def.rar||0) >= 5){ G.shake = Math.max(G.shake, 2); spawnParticles(p.x, p.y, def.color, 12); }
   switch(def.kind){
     case 'melee':
-      meleeHit(p, { ...def, dmg: def.dmg + stat*def.dmg/10, type, color:def.color });
+      meleeHit(p, { ...def, dmg: def.dmg + stat, type, color:def.color });
       break;
     case 'projectile': {
       const n = def.count||1;
       for (let i=0;i<n;i++){
         const spread = n>1 ? (i-(n-1)/2)*(def.spread||.3) : 0;
-        fireProjectile(p, { ...def, dmg: def.dmg + stat*.55, type, angOff: spread });
+        fireProjectile(p, { ...def, dmg: def.dmg + stat, type, angOff: spread });
       }
       break;
     }
@@ -545,7 +574,7 @@ function castSpell(p, def){
         const sx = clamp(G.mouse.worldX+ox, CV.wall+20, CV.w-CV.wall-20);
         const sy = clamp(G.mouse.worldY+oy, CV.wall+20, CV.h-CV.wall-20);
         G.strikes.push({ x:sx, y:sy, radius:def.radius, delay:def.delay||.5, t:0,
-          dmg:def.dmg + stat*.5, type, color:def.color, burn:def.burn, chill:def.chill, stun:def.stun, fear:def.fear, curse:def.curse, dot:def.dot, dotDur:def.dotDur, leech:def.leech, critBonus:def.critBonus, critDmgAdd:def.critDmgAdd, critChance:def.critChance, selfHeal:def.selfHeal, shake:def.shake, done:false });
+          dmg:def.dmg + stat, type, color:def.color, burn:def.burn, chill:def.chill, stun:def.stun, fear:def.fear, curse:def.curse, dot:def.dot, dotDur:def.dotDur, leech:def.leech, critBonus:def.critBonus, critDmgAdd:def.critDmgAdd, critChance:def.critChance, selfHeal:def.selfHeal, shake:def.shake, done:false });
         if (Net.mode) netSend({ t:'fx', k:'fx', e:{ type:'strike', x:Math.round(sx), y:Math.round(sy), radius:def.radius, delay:def.delay||.5, dur:(def.delay||.5)+.25, color:def.color } });
       }
       break;
@@ -560,7 +589,7 @@ function castSpell(p, def){
         const off = (i-(segs-1)/2)*spacing;
         pts.push({ x: clamp(mx+Math.cos(ang)*off, CV.wall+16, CV.w-CV.wall-16), y: clamp(my+Math.sin(ang)*off, CV.wall+16, CV.h-CV.wall-16) });
       }
-      G.walls.push({ pts, t:0, life:def.wallDur||5, tickT:0, dmg:(def.dmg||0) + stat*.3, type, color:def.color, burn:def.burn, chill:def.chill, dot:def.dot, dotDur:def.dotDur, critChance:def.critChance, critDmgAdd:def.critDmgAdd, block:!!def.block, pull:def.pull||0 });
+      G.walls.push({ pts, t:0, life:def.wallDur||5, tickT:0, dmg:(def.dmg||0) + stat, type, color:def.color, burn:def.burn, chill:def.chill, dot:def.dot, dotDur:def.dotDur, critChance:def.critChance, critDmgAdd:def.critDmgAdd, block:!!def.block, pull:def.pull||0 });
       if (Net.mode) netSend({ t:'fx', k:'fx', e:{ type:'wall', pts:pts.map(pt=>({x:Math.round(pt.x), y:Math.round(pt.y)})), dur:def.wallDur||5, color:def.color, block:!!def.block } });
       break;
     }
@@ -571,7 +600,7 @@ function castSpell(p, def){
       if (Net.mode) netSend({ t:'fx', k:'fx', e:{ type:'nova', x:Math.round(p.x), y:Math.round(p.y), radius:def.radius||110, dur:.4, color:def.color } });
       for (const m of [...G.mobs]){
         if (dist(p.x,p.y,m.x,m.y) <= (def.radius||110) + m.r)
-          damageMob(m, def.dmg + stat*.6, type, { color:def.color, burn:def.burn, chill:def.chill, stun:def.stun, fear:def.fear, knock:def.knock||36, critChance:def.critChance, critDmgAdd:def.critDmgAdd });
+          damageMob(m, def.dmg + stat, type, { color:def.color, burn:def.burn, chill:def.chill, stun:def.stun, fear:def.fear, knock:def.knock||36, critChance:def.critChance, critDmgAdd:def.critDmgAdd });
       }
       if (def.shake) G.shake = Math.min(10, G.shake + def.shake);
       spawnParticles(p.x, p.y, def.color, 16);
@@ -587,7 +616,7 @@ function castSpell(p, def){
       while (cur && jumps-- > 0){
         pts.push({ x:cur.x, y:cur.y });
         hit.push(cur);
-        damageMob(cur, (def.dmg + stat*.5)*decay, type, { color:def.color, burn:def.burn, chill:def.chill, stun:def.stun, fear:def.fear, curse:def.curse, dot:def.dot, dotDur:def.dotDur, leech:def.leech, critBonus:def.critBonus, critDmgAdd:def.critDmgAdd, critChance:def.critChance, selfHeal:def.selfHeal });
+        damageMob(cur, (def.dmg + stat)*decay, type, { color:def.color, burn:def.burn, chill:def.chill, stun:def.stun, fear:def.fear, curse:def.curse, dot:def.dot, dotDur:def.dotDur, leech:def.leech, critBonus:def.critBonus, critDmgAdd:def.critDmgAdd, critChance:def.critChance, selfHeal:def.selfHeal });
         decay *= .85;
         let nxt = null, nd = 190;
         for (const m of G.mobs){ if (hit.includes(m)) continue; const d = dist(cur.x,cur.y,m.x,m.y); if (d < nd){ nd = d; nxt = m; } }
@@ -600,7 +629,7 @@ function castSpell(p, def){
       break;
     }
     case 'orbit': {
-      G.orbits.push({ ang:R.f(0,6.28), radius:def.radius||74, blades:def.count||3, dmg:def.dmg + stat*.5, type,
+      G.orbits.push({ ang:R.f(0,6.28), radius:def.radius||74, blades:def.count||3, dmg:def.dmg + stat, type,
         color:def.color, burn:def.burn, chill:def.chill, dot:def.dot, dotDur:def.dotDur, bleed:def.bleed, bleedDur:def.bleedDur, critChance:def.critChance, critDmgAdd:def.critDmgAdd, life:def.duration||6, t:0 });
       break;
     }
@@ -608,7 +637,7 @@ function castSpell(p, def){
       const mx = clamp(G.mouse.worldX, CV.wall+20, CV.w-CV.wall-20);
       const my = clamp(G.mouse.worldY, CV.wall+20, CV.h-CV.wall-20);
       G.mines.push({ x:mx, y:my, t:0, arm:.5, radius:def.radius||100,
-        dmg:def.dmg + stat*.6, type, color:def.color, burn:def.burn, chill:def.chill, stun:def.stun, dot:def.dot, dotDur:def.dotDur, critChance:def.critChance, critDmgAdd:def.critDmgAdd, life:12 });
+        dmg:def.dmg + stat, type, color:def.color, burn:def.burn, chill:def.chill, stun:def.stun, dot:def.dot, dotDur:def.dotDur, critChance:def.critChance, critDmgAdd:def.critDmgAdd, life:12 });
       break;
     }
     case 'nova': {
@@ -617,7 +646,7 @@ function castSpell(p, def){
       if (def.novaStun) {} // warcry handled in buff
       for (const m of [...G.mobs]){
         if (dist(p.x,p.y,m.x,m.y) <= def.radius + m.r && def.dmg>0)
-          damageMob(m, def.dmg + stat*.5, type, { color:def.color, chill:def.chill, burn:def.burn, stun:def.stun, fear:def.fear, curse:def.curse, dot:def.dot, dotDur:def.dotDur, leech:def.leech, selfHeal:def.selfHeal, critDmgAdd:def.critDmgAdd, critChance:def.critChance });
+          damageMob(m, def.dmg + stat, type, { color:def.color, chill:def.chill, burn:def.burn, stun:def.stun, fear:def.fear, curse:def.curse, dot:def.dot, dotDur:def.dotDur, leech:def.leech, selfHeal:def.selfHeal, critDmgAdd:def.critDmgAdd, critChance:def.critChance });
         else if (def.curse || def.fear) applyMobStatus(m, def);
       }
       if (def.selfHeal) healPlayer(p, def.selfHeal);
@@ -627,12 +656,12 @@ function castSpell(p, def){
     }
     case 'cloud': {
       const mx = G.mouse.worldX, my = G.mouse.worldY;
-      G.clouds.push({ x:mx, y:my, radius:def.radius, duration:def.duration, t:-1*(def.delay||0), tickT:0, ticks:def.ticks, dmg: def.dmg + stat*.5, type, color:def.color, dot:def.dot, dotDur:def.dotDur, ticked:0, boom:def.boom, healCloud:def.healCloud, heal:def.heal, critChance:def.critChance, critDmgAdd:def.critDmgAdd, pull:def.pull||0, maxHpDmg:def.maxHpDmg||0, stun:def.stun||0, minion:def.minion||null, minionEvery:def.minionEvery||5, spawnT:0, rar:def.rar||0 });
+      G.clouds.push({ x:mx, y:my, radius:def.radius, duration:def.duration, t:-1*(def.delay||0), tickT:0, ticks:def.ticks, dmg: def.dmg + stat, type, color:def.color, dot:def.dot, dotDur:def.dotDur, ticked:0, boom:def.boom, healCloud:def.healCloud, heal:def.heal, critChance:def.critChance, critDmgAdd:def.critDmgAdd, pull:def.pull||0, maxHpDmg:def.maxHpDmg||0, stun:def.stun||0, minion:def.minion||null, minionEvery:def.minionEvery||5, spawnT:0, rar:def.rar||0 });
       if (Net.mode) netSend({ t:'fx', k:'cloud', x:Math.round(mx), y:Math.round(my), radius:def.radius, duration:def.duration, delay:def.delay||0, color:def.color });
       break;
     }
     case 'heal': {
-      healPlayer(p, (def.heal||0) + stat*1.2 + p.stats.hp*0.08);
+      healPlayer(p, (def.heal||0) + stat + p.stats.hp*0.08);
       if (def.hot) p.statuses.hot = { hps: (def.heal||0)/2 + stat*.2 + p.stats.hp*0.01, t: def.hotDur };
       G.effects.push({ type:'ring', x:p.x, y:p.y, radius:44, t:0, dur:.5, color:def.color });
       if (Net.mode) netSend({ t:'fx', k:'fx', e:{ type:'ring', x:Math.round(p.x), y:Math.round(p.y), radius:44, dur:.5, color:def.color } });
@@ -651,7 +680,7 @@ function castSpell(p, def){
       const ang = p.aim;
       dashMove(p, ang, d);
       if (def.dmg){
-        for (const m of G.mobs) if (dist(p.x,p.y,m.x,m.y) < 60+m.r) damageMob(m, def.dmg + stat*.6, type, { color:def.color, burn:def.burn, chill:def.chill, stun:def.stun, fear:def.fear, critChance:def.critChance, critDmgAdd:def.critDmgAdd });
+        for (const m of G.mobs) if (dist(p.x,p.y,m.x,m.y) < 60+m.r) damageMob(m, def.dmg + stat, type, { color:def.color, burn:def.burn, chill:def.chill, stun:def.stun, fear:def.fear, critChance:def.critChance, critDmgAdd:def.critDmgAdd });
       }
       if (def.invuln) p.invulnT = Math.max(p.invulnT, def.invuln);
       break;
@@ -687,14 +716,14 @@ function castSpell(p, def){
       if (Net.mode) netSend({ t:'fx', k:'fx', e:{ type:'nova', x:Math.round(p.x), y:Math.round(p.y), radius, dur:.4, color:def.color } });
       for (const m of [...G.mobs]){
         if (dist(p.x,p.y,m.x,m.y) <= radius + m.r)
-          damageMob(m, def.dmg + stat*.5, type, { color:def.color, burn:def.burn, chill:def.chill, stun:def.stun, critChance:def.critChance, critDmgAdd:def.critDmgAdd });
+          damageMob(m, def.dmg + stat, type, { color:def.color, burn:def.burn, chill:def.chill, stun:def.stun, critChance:def.critChance, critDmgAdd:def.critDmgAdd });
       }
-      G.blinkstorms.push({ t:0, tickT:0, left:def.count||5, interval:def.interval||.8, dmg:def.dmg + stat*.5, radius, type,
+      G.blinkstorms.push({ t:0, tickT:0, left:def.count||5, interval:def.interval||.8, dmg:def.dmg + stat, radius, type,
         color:def.color, burn:def.burn, chill:def.chill, stun:def.stun, critChance:def.critChance, critDmgAdd:def.critDmgAdd });
       break;
     }
     case 'drain': {
-      fireProjectile(p, { ...def, dmg: def.dmg + stat*.5, type:'magic', leech:def.leech });
+      fireProjectile(p, { ...def, dmg: def.dmg + stat, type:'magic', leech:def.leech });
       break;
     }
   }

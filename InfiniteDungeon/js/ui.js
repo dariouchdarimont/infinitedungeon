@@ -778,8 +778,225 @@ function refreshSlotCosts(){
 function hashStr(s){ let h = 2166136261; for (let i=0;i<s.length;i++){ h ^= s.charCodeAt(i); h = Math.imul(h, 16777619); } return h>>>0; }
 function mulberry32(seed){ let a = seed>>>0; return function(){ a|=0; a = (a + 0x6D2B79F5)|0; let t = Math.imul(a ^ (a>>>15), 1|a); t = (t + Math.imul(t ^ (t>>>7), 61|t)) ^ t; return ((t ^ (t>>>14))>>>0)/4294967296; }; }
 function star4(c,x,y,s){ c.beginPath(); c.moveTo(x,y-s); c.quadraticCurveTo(x,y,x+s,y); c.quadraticCurveTo(x,y,x,y+s); c.quadraticCurveTo(x,y,x-s,y); c.quadraticCurveTo(x,y,x,y-s); c.fill(); }
+/* ------------------- Spell sigils (SVG) -------------------
+   Every spell above lame gets a layered vector sigil, built from components:
+   an element motif per element (droplet, flame, swirl, rocks, leaf, skull,
+   rift, clock), the spell kind's central glyph, and ornament layers that stack
+   with rarity — the rarer the spell, the more components and glow. A few
+   keywords from the spell's own description seed extra flourishes (skulls,
+   wings, crowns, eyes...), so the design follows the element and the words.
+   Each spell's sigil is generated once as an SVG string, rasterised into a
+   cached image, and blitted onto the 52x52 icon canvases; the old procedural
+   sigil stays as the instant fallback while the raster loads. */
+const SPELL_ICON_CACHE = {};
+function escXml(s){ return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;'); }
+function sigilG(attrs, inner){ return `<g ${attrs}>${inner}</g>`; }
+
+/* one motif per element, drawn around (0,0) within ~radius 13 */
+const SIGIL_EL = {
+  water: c => `<path d="M0,-10 C4.5,-3.5 7,0.5 7,4 a7,7 0 1,1 -14,0 C-7,0.5 -4.5,-3.5 0,-10 Z" fill="${c}"/><path d="M-8.5,8.5 q4.2,3.2 8.5,0 t8.5,0" stroke="${c}" fill="none" stroke-width="1.7" stroke-linecap="round"/><circle cx="-2.2" cy="2.6" r="1.5" fill="#ffffff" opacity=".65"/>`,
+  fire: c => `<path d="M0,-11 C3,-6 8,-3.5 8,2.5 A8,8 0 1,1 -8,2.5 C-8,-1 -5,-4 -3.5,-7 C-2,-4 -0.5,-3 0,-11 Z" fill="${c}"/><path d="M0,-3.5 C2,-0.5 3.6,1 3.6,3.4 A3.6,3.6 0 1,1 -3.6,3.4 C-3.6,1 -1.6,-0.8 0,-3.5 Z" fill="#fff" opacity=".5"/>`,
+  air: c => `<path d="M-11,-5 q7,-5 13,-1 q5,3 -1,5" stroke="${c}" fill="none" stroke-width="2.2" stroke-linecap="round"/><path d="M-12,1 q9,-3 16,1" stroke="${c}" fill="none" stroke-width="2" stroke-linecap="round" opacity=".8"/><path d="M-9,7 q6,3 12,0" stroke="${c}" fill="none" stroke-width="1.7" stroke-linecap="round" opacity=".6"/>`,
+  earth: c => `<path d="M-9,8 L-5,-3 L0,8 Z" fill="${c}"/><path d="M-2,8 L4,-8 L10,8 Z" fill="${c}" opacity=".8"/><path d="M-5,-3 L-3.4,1 M4,-8 L5.6,-3" stroke="#fff" stroke-width="1" opacity=".5"/>`,
+  life: c => `<path d="M0,9 C-9,4 -10,-5 -2,-10 C8,-6 9,4 0,9 Z" fill="${c}"/><path d="M0,8 L0,-8 M0,0 L-4,-4 M0,3 L4,-1" stroke="#0f0c1d" stroke-width="1.4" fill="none" stroke-linecap="round"/>`,
+  death: c => `<path d="M-8,1 a8,8.6 0 1,1 16,0 c0,3.4 -2.2,5 -3.4,5.6 L-4.6,6.6 C-5.8,6 -8,4.4 -8,1 Z" fill="${c}"/><rect x="-4.4" y="6.4" width="8.8" height="3.4" rx="1" fill="${c}"/><circle cx="-3.4" cy="0.4" r="1.9" fill="#0f0c1d"/><circle cx="3.4" cy="0.4" r="1.9" fill="#0f0c1d"/><path d="M-2.2,8.1 v1.6 M0,8.1 v1.6 M2.2,8.1 v1.6" stroke="#0f0c1d" stroke-width="1"/>`,
+  void: c => `<path d="M4,-10 a10.5,10.5 0 1,0 0,20 a8.4,8.4 0 1,1 0,-20 Z" fill="${c}"/><circle cx="6.5" cy="-4.5" r="1.5" fill="${c}"/><circle cx="9" cy="2" r="1" fill="${c}" opacity=".7"/><circle cx="3" cy="6.5" r=".8" fill="${c}" opacity=".5"/>`,
+  time: c => `<circle cx="0" cy="0" r="9.5" stroke="${c}" stroke-width="2" fill="none"/><path d="M0,0 L0,-6 M0,0 L4.4,2.6" stroke="${c}" stroke-width="1.9" stroke-linecap="round"/><circle cx="0" cy="0" r="1.5" fill="${c}"/><path d="M0,-13.4 l1.8,2.6 h-3.6 Z" fill="${c}"/>`,
+};
+/* central glyph per spell kind, ~radius 13 around (0,0) */
+function sigilKind(k, c, rnd){
+  const a = ()=>rnd();
+  if (k==='melee'){
+    const tilt = (a()-0.5)*0.5;
+    return `<g transform="rotate(${(tilt*57).toFixed(1)})"><path d="M-11,13 L11,-11" stroke="${c}" stroke-width="2.6" stroke-linecap="round"/><path d="M-8,6 L4,16" stroke="${c}" stroke-width="3.4" stroke-linecap="round"/><circle cx="12.4" cy="-12.4" r="1.6" fill="#fff" opacity=".9"/></g>`;
+  }
+  if (k==='projectile'||k==='drain'){
+    const ang = a()*6.283, dx = Math.cos(ang), dy = Math.sin(ang);
+    return `<circle cx="2" cy="-2" r="6.5" fill="${c}"/><path d="M${(2-dx*4).toFixed(1)},${(-2-dy*4).toFixed(1)} L${(2-dx*17).toFixed(1)},${(-2-dy*17).toFixed(1)}" stroke="${c}" stroke-width="2.4" stroke-linecap="round"/><circle cx="0" cy="-4" r="1.8" fill="#fff" opacity=".7"/>`;
+  }
+  if (k==='nova'){
+    let s = '';
+    for (let i=1;i<=3;i++) s += `<circle cx="0" cy="0" r="${i*4.5}" fill="none" stroke="${c}" stroke-width="1.8" opacity="${(1/i).toFixed(2)}"/>`;
+    const n = 3+Math.floor(a()*3), off = a()*6.283;
+    for (let i=0;i<n;i++){ const t = off+i*6.283/n;
+      s += `<path d="M${(Math.cos(t)*6).toFixed(1)},${(Math.sin(t)*6).toFixed(1)} L${(Math.cos(t)*13).toFixed(1)},${(Math.sin(t)*13).toFixed(1)}" stroke="${c}" stroke-width="2"/>`; }
+    return s;
+  }
+  if (k==='heal') return `<path d="M-3,-13 h6 v10 h10 v6 h-10 v10 h-6 v-10 h-10 v-6 h10 Z" fill="${c}"/>`;
+  if (k==='buff') return `<path d="M0,-13 L9,0 L0,13 L-9,0 Z" fill="${c}"/><rect x="-1.5" y="-7" width="3" height="14" fill="#171329"/>`;
+  if (k==='dash'||k==='blink'||k==='blinkstorm'){
+    let s = `<path d="M-12,-9 L-1,0 L-12,9" stroke="${c}" stroke-width="3" fill="none" stroke-linecap="round" stroke-linejoin="round"/><path d="M-4,-9 L7,0 L-4,9" stroke="${c}" stroke-width="3" fill="none" stroke-linecap="round" stroke-linejoin="round"/>`;
+    if (k!=='dash'){ const a0 = a()*6.283;
+      for (let i=0;i<3;i++) s += `<circle cx="${(Math.cos(a0)*(13+i*3.4)).toFixed(1)}" cy="${(Math.sin(a0)*(13+i*3.4)).toFixed(1)}" r="2" fill="${c}" opacity="${(1-i*.28).toFixed(2)}"/>`; }
+    return s;
+  }
+  if (k==='summon'){
+    let s = `<circle cx="-3" cy="3" r="7.5" fill="${c}"/>`;
+    const n = 2+Math.floor(a()*3), off = a()*6.283;
+    for (let i=0;i<n;i++){ const t = off+i*6.283/n, r = 12+a()*3;
+      s += `<circle cx="${(Math.cos(t)*r).toFixed(1)}" cy="${(Math.sin(t)*r).toFixed(1)}" r="2.6" fill="${c}"/>`; }
+    return s;
+  }
+  if (k==='cloud'){
+    let s = '';
+    const n = 3+Math.floor(a()*2);
+    for (let i=0;i<n;i++){ const t = a()*6.283, r = a()*7;
+      s += `<circle cx="${(Math.cos(t)*r).toFixed(1)}" cy="${(Math.sin(t)*r-2).toFixed(1)}" r="${(6.5-i).toFixed(1)}" fill="${c}"/>`; }
+    return s;
+  }
+  if (k==='strike') return `<circle cx="0" cy="9" r="8" stroke="${c}" stroke-width="2" fill="none"/><path d="M2,-14 L-6,-3 L0,-3 L-5,7 L6,-6 L0,-6 Z" fill="${c}"/>`;
+  if (k==='wall'){
+    let s = ''; const n = 3+Math.floor(a()*3), w = 30/n;
+    for (let i=0;i<n;i++) s += `<rect x="${(-15+i*w).toFixed(1)}" y="${-12+(i%2)*5}" width="${(w-1.5).toFixed(1)}" height="12" fill="${c}"/>`;
+    return s;
+  }
+  if (k==='leap') return `<path d="M-13,7 A13,13 0 0,1 13,7" stroke="${c}" stroke-width="2.4" fill="none"/><path d="M13,-5 L4,-9 L9,-1 Z" fill="${c}"/><rect x="-16" y="11" width="9" height="4" fill="${c}"/>`;
+  if (k==='chain'){
+    let s = '', x = -14, y = -10+a()*4;
+    s += `<path d="M${x},${y.toFixed(1)}`;
+    const n = 3+Math.floor(a()*2);
+    for (let i=0;i<n;i++){ x += 26/n; y = (i%2?-6:6)+(a()-0.5)*5; s += ` L${x.toFixed(1)},${y.toFixed(1)}`; }
+    s += `" stroke="${c}" stroke-width="2.2" fill="none" stroke-linejoin="round"/><circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="4.5" fill="${c}"/>`;
+    return s;
+  }
+  if (k==='orbit'){
+    let s = `<circle cx="0" cy="0" r="11" stroke="${c}" stroke-width="2" fill="none"/>`;
+    const n = 3+Math.floor(a()*4), off = a()*6.283;
+    for (let i=0;i<n;i++){ const t = off+i*6.283/n;
+      s += `<circle cx="${(Math.cos(t)*11).toFixed(1)}" cy="${(Math.sin(t)*11).toFixed(1)}" r="3.2" fill="${c}"/>`; }
+    return s;
+  }
+  if (k==='mine'){
+    let s = `<circle cx="0" cy="2" r="8.5" fill="${c}"/>`;
+    const n = 4+Math.floor(a()*3), off = a()*6.283;
+    for (let i=0;i<n;i++){ const t = off+i*6.283/n;
+      s += `<path d="M${(Math.cos(t)*8).toFixed(1)},${(2+Math.sin(t)*8).toFixed(1)} L${(Math.cos(t)*15).toFixed(1)},${(2+Math.sin(t)*15).toFixed(1)}" stroke="${c}" stroke-width="2"/>`; }
+    return s;
+  }
+  return `<circle cx="0" cy="0" r="10" stroke="${c}" stroke-width="2" fill="none"/>`;
+}
+/* extra flourishes keyed to words in the spell's description */
+const SIGIL_FLOURISH = [
+  [/skull|bone|dead|death|grave|reaper|necro/, c=>`<circle cx="0" cy="-1" r="4" fill="${c}"/><rect x="-2.4" y="2.6" width="4.8" height="2.4" rx="1" fill="${c}"/><circle cx="-1.4" cy="-1.4" r="1" fill="#171329"/><circle cx="1.4" cy="-1.4" r="1" fill="#171329"/>`],
+  [/dragon|wyrm|drake/, c=>`<path d="M-5,3 C-3,-3 1,-6 6,-6 M-1,-6 L6,-6 L4,-1" stroke="${c}" stroke-width="1.8" fill="none" stroke-linecap="round"/>`],
+  [/wing|angel|choir|feather/, c=>`<path d="M0,2 C-3,-4 -8,-6 -12,-5 C-9,-2 -8,1 -4,3 Z" fill="${c}" opacity=".85"/><path d="M0,2 C3,-4 8,-6 12,-5 C9,-2 8,1 4,3 Z" fill="${c}" opacity=".85"/>`],
+  [/crown|king|queen|rule|reign|royal/, c=>`<path d="M-6,3 L-6,-3 L-3,0 L0,-4 L3,0 L6,-3 L6,3 Z" fill="${c}"/>`],
+  [/eye|gaze|watch|sees|sight/, c=>`<path d="M-5,0 Q0,-4 5,0 Q0,4 -5,0 Z" fill="${c}"/><circle cx="0" cy="0" r="1.5" fill="#171329"/>`],
+  [/storm|thunder|lightning|bolt/, c=>`<path d="M1,-5 L-3,0 L0,0 L-1,5 L3,-1 L0,-1 Z" fill="${c}"/>`],
+  [/moon|night|eclipse|dusk/, c=>`<path d="M2,-4.5 a4.6,4.6 0 1,0 0,9 a3.7,3.7 0 1,1 0,-9 Z" fill="${c}"/>`],
+  [/sun|dawn|noon|flare|radiant/, c=>{ let s=''; for (let i=0;i<8;i++){ const t=i*0.785; s+=`<path d="M${(Math.cos(t)*3).toFixed(1)},${(Math.sin(t)*3).toFixed(1)} L${(Math.cos(t)*5.5).toFixed(1)},${(Math.sin(t)*5.5).toFixed(1)}" stroke="${c}" stroke-width="1.4"/>`; } return s+`<circle cx="0" cy="0" r="2" fill="${c}"/>`; }],
+  [/blood|crimson| Gore |gore/, c=>`<path d="M0,-4 C2.2,-1 3,0.8 3,2.2 a3,3 0 1,1 -6,0 C-3,0.8 -2.2,-1 0,-4 Z" fill="${c}"/>`],
+  [/ice|frost|glacier|winter|snow|freeze|chill/, c=>{ let s=''; for (let i=0;i<3;i++){ const t=i*1.047; s+=`<path d="M${(Math.cos(t)*5).toFixed(1)},${(Math.sin(t)*5).toFixed(1)} L${(-Math.cos(t)*5).toFixed(1)},${(-Math.sin(t)*5).toFixed(1)}" stroke="${c}" stroke-width="1.5"/>`; } return s; }],
+  [/root|thorn|vine|bramble|brlour|briar/, c=>`<path d="M-5,4 C-2,1 2,0 5,-4 M1,-0.5 L3,-3 M-2,1.5 L-4,0" stroke="${c}" stroke-width="1.5" fill="none" stroke-linecap="round"/>`],
+  [/chain|prison|cage|shackle/, c=>`<circle cx="-2.6" cy="0" r="2.4" stroke="${c}" stroke-width="1.4" fill="none"/><circle cx="2.6" cy="0" r="2.4" stroke="${c}" stroke-width="1.4" fill="none"/>`],
+  [/serpent|snake|wyrm tail|coiled/, c=>`<path d="M-5,3 C-1,-4 1,4 5,-3" stroke="${c}" stroke-width="1.8" fill="none" stroke-linecap="round"/>`],
+  [/star|astral|cosmic|void|heaven/, c=>`<path d="M0,-4.5 L1.2,-1.2 L4.5,0 L1.2,1.2 L0,4.5 L-1.2,1.2 L-4.5,0 L-1.2,-1.2 Z" fill="${c}"/>`],
+];
+function sigilFlourishes(desc, c, rnd){
+  if (!desc) return '';
+  const low = ' '+desc.toLowerCase()+' ';
+  let out = '', spots = [[-16.5,-14],[16.5,-12],[-15,13],[15.5,14]];
+  let si = Math.floor(rnd()*spots.length);
+  for (const [re, draw] of SIGIL_FLOURISH){
+    if (out.split('<g').length > 3) break;
+    if (re.test(low)){ const [x,y] = spots[si%spots.length]; si++;
+      out += sigilG(`transform="translate(${x},${y}) scale(.85)" opacity=".9"`, draw(c)); }
+  }
+  return out;
+}
+/* rarity ornament layers — the visual language of power, stacked */
+function sigilOrnaments(rar, col, rnd){
+  let s = '';
+  if (rar>=2){
+    const n = 1+Math.min(3, rar-1), off = rnd()*6.283;
+    for (let i=0;i<n;i++){ const t = off+i*6.283/n, x = Math.cos(t)*17.5, y = Math.sin(t)*17.5;
+      s += `<path d="M${x.toFixed(1)},${(y-2.6).toFixed(1)} L${(x+2.6).toFixed(1)},${y.toFixed(1)} L${x.toFixed(1)},${(y+2.6).toFixed(1)} L${(x-2.6).toFixed(1)},${y.toFixed(1)} Z" fill="${col}"/>`; }
+  }
+  if (rar>=3){
+    const n = 2+Math.floor(rnd()*2);
+    for (let i=0;i<n;i++){ const t = rnd()*6.283, r = 8+rnd()*4;
+      s += `<path transform="translate(${(Math.cos(t)*r).toFixed(1)},${(Math.sin(t)*r).toFixed(1)})" d="M0,-2.2 L0.7,-0.7 L2.2,0 L0.7,0.7 L0,2.2 L-0.7,0.7 L-2.2,0 L-0.7,-0.7 Z" fill="${col}" opacity=".85"/>`; }
+  }
+  if (rar>=4) s += `<circle cx="0" cy="0" r="19" stroke="${col}" stroke-width="1.2" fill="none" opacity=".45"/>`;
+  if (rar>=5){
+    const a0 = rnd()*6.283;
+    s += `<path d="M${(Math.cos(a0)*21).toFixed(1)},${(Math.sin(a0)*21).toFixed(1)} A21,21 0 0,1 ${(Math.cos(a0+1.2)*21).toFixed(1)},${(Math.sin(a0+1.2)*21).toFixed(1)}" stroke="${col}" stroke-width="1.6" fill="none" opacity=".7"/>`;
+    s += `<path d="M${(Math.cos(a0+Math.PI)*21).toFixed(1)},${(Math.sin(a0+Math.PI)*21).toFixed(1)} A21,21 0 0,1 ${(Math.cos(a0+Math.PI+1.2)*21).toFixed(1)},${(Math.sin(a0+Math.PI+1.2)*21).toFixed(1)}" stroke="${col}" stroke-width="1.6" fill="none" opacity=".7"/>`;
+  }
+  if (rar>=6){
+    const off = rnd()*Math.PI;
+    let spokes = '';
+    for (let i=0;i<6;i++){ const t = off+i*Math.PI/3;
+      spokes += `M${(Math.cos(t)*15).toFixed(1)},${(Math.sin(t)*15).toFixed(1)} L${(Math.cos(t)*22).toFixed(1)},${(Math.sin(t)*22).toFixed(1)} `; }
+    s += `<path d="${spokes}" stroke="${col}" stroke-width="1.4" opacity=".55"/>`;
+  }
+  if (rar>=7){
+    s += `<circle cx="0" cy="0" r="22.8" stroke="${col}" stroke-width="1.3" fill="none" opacity=".6" stroke-dasharray="3,3"/>`;
+    for (const [cx,cy] of [[-18,-16],[18,-16],[-18,15],[18,15]])
+      s += `<path transform="translate(${cx},${cy})" d="M0,-2.6 L0.8,-0.8 L2.6,0 L0.8,0.8 L0,2.6 L-0.8,0.8 L-2.6,0 L-0.8,-0.8 Z" fill="${col}" opacity=".8"/>`;
+  }
+  if (rar>=8){
+    s += `<circle cx="0" cy="0" r="10" stroke="${col}" stroke-width="1" fill="none" opacity=".5"/>`;
+    const off = rnd()*6.283;
+    for (let i=0;i<4;i++){ const t = off+i*Math.PI/2, x = Math.cos(t)*14, y = Math.sin(t)*14;
+      s += `<path transform="translate(${x.toFixed(1)},${y.toFixed(1)})" d="M0,-3.2 L1,-1 L3.2,0 L1,1 L0,3.2 L-1,1 L-3.2,0 L-1,-1 Z" fill="${col}"/>`; }
+    for (let i=0;i<6;i++){ const t = rnd()*6.283, r = 6+rnd()*14;
+      s += `<circle cx="${(Math.cos(t)*r).toFixed(1)}" cy="${(Math.sin(t)*r).toFixed(1)}" r="1.2" fill="${col}" opacity=".55"/>`; }
+  }
+  return s;
+}
+function spellIconSvg(def){
+  const rnd = mulberry32(hashStr(def.id||def.name||'spell'));
+  const rar = clamp(def.rar||0,0,8), col = def.color||'#d8d2c4';
+  const rarCol = RARITIES[rar].color, els = def.elements||[];
+  const tilt = ((rnd()-0.5)*0.5*57).toFixed(1), sc = (0.9+rnd()*0.25).toFixed(3);
+  let inner = '';
+  for (let i=0;i<els.length && i<2;i++){
+    const m = SIGIL_EL[els[i]]; if (!m) continue;
+    const pos = els.length===1 ? 'translate(26,23)' : (i===0 ? 'translate(19,16) scale(.72)' : 'translate(33,30) scale(.72)');
+    inner += sigilG(`transform="${pos}" opacity="${els.length===1?'.34':'.5'}"`, m(col));
+  }
+  const glow = rar>=4 ? ' filter="url(#sglow)"' : '';
+  inner += sigilG(`transform="translate(26,23) rotate(${tilt}) scale(${sc})"${glow}`, sigilKind(def.kind, col, rnd));
+  inner += sigilG(`transform="translate(26,23)"`, sigilOrnaments(rar, col, rnd));
+  inner += sigilFlourishes(def.desc, rarCol, rnd);
+  const bg1 = rar>=6 ? '#241b3f' : '#171329';
+  return `<svg xmlns="http://www.w3.org/2000/svg" width="52" height="52" viewBox="0 0 52 52">`
+    +`<defs><radialGradient id="sbg" cx="50%" cy="42%" r="75%">`
+    +`<stop offset="0%" stop-color="${rar>=4?rarCol:'#2a2344'}" stop-opacity="${rar>=4?'.28':'.5'}"/>`
+    +`<stop offset="100%" stop-color="${bg1}"/></radialGradient>`
+    +`<filter id="sglow" x="-40%" y="-40%" width="180%" height="180%">`
+    +`<feGaussianBlur stdDeviation="${rar>=7?2:1.4}" result="b"/>`
+    +`<feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter></defs>`
+    +`<rect width="52" height="52" fill="url(#sbg)"/>`
+    +`<rect x="1" y="1" width="50" height="50" fill="none" stroke="${rarCol}" stroke-opacity="${rar>=4?'.8':'.4'}" stroke-width="${rar>=4?1.6:1}"/>`
+    + inner
+    +`<text x="26" y="49" font-family="sans-serif" font-size="9" fill="#fff" text-anchor="middle">${escXml(def.name.slice(0,7).toUpperCase())}</text>`
+    +`</svg>`;
+}
+/* build (once) and rasterise a spell's sigil; cached by spell id */
+function spellIconAsset(def){
+  const id = def.id || def.name || 'spell';
+  let e = SPELL_ICON_CACHE[id];
+  if (!e){
+    e = SPELL_ICON_CACHE[id] = { img:null };
+    const img = new Image();
+    img.onload = ()=>{ e.img = img; };
+    img.src = 'data:image/svg+xml;charset=utf-8,'+encodeURIComponent(spellIconSvg(def));
+  }
+  return e;
+}
+function preloadSpellIcons(){ for (const id in SPELLS) spellIconAsset(SPELLS[id]); }
 function drawSpellIcon(cv, def){
   const c = cv.getContext('2d');
+  c.clearRect(0,0,52,52);
+  const e = spellIconAsset(def);
+  if (e.img){ c.drawImage(e.img, 0, 0, 52, 52); return; }
+  drawSpellIconFallback(c, def);
+}
+
+/* instant procedural fallback while a spell's SVG raster loads */
+function drawSpellIconFallback(c, def){
   const rnd = mulberry32(hashStr(def.id || def.name || 'spell'));
   const rar = def.rar||0, k = def.kind;
   c.clearRect(0,0,52,52);
@@ -1468,7 +1685,7 @@ function renderCharSheet(){
         : '<span style="color:#665a80">Elementless</span>';
       d.innerHTML = `<span style="color:#8878aa;width:16px">${i+1}.</span>${rarNameHtml(def.rar||0, '<b>'+def.name+'</b>')}${from}`+
         `<span style="color:${sr.color};font-size:10px;letter-spacing:1px">${sr.name.toUpperCase()}</span>`+
-        `<span style="color:#69f">${cost}</span><span style="color:#8878aa">cd ${def.cd}s · scales ${def.scale}</span>`+
+        `<span style="color:#69f">${cost}</span><span style="color:#8878aa">cd ${def.cd}s · scales ${spellPowLabel(def)}</span>`+
         `<span style="font-size:10px">${elsHtml}</span>`;
       const ic = document.createElement('canvas');
       ic.width = 52; ic.height = 52;
@@ -3595,22 +3812,22 @@ function attachTip2(el, html, shiftHtml){ el.classList.add('has-tip'); el._tipHt
    In the hub there is no player: still return the scaling factor so the
    Shift view works there too (shows "per point" instead of a personal total). */
 function spellFinalNumbers(def){
-  const statLabel = def.scale==='force' ? 'Force' : 'Intelligence';
-  let factor = 0;
-  if (def.kind==='melee') factor = def.dmg/10;
-  else if (def.kind==='projectile' || def.kind==='drain') factor = .55;
-  else if (def.kind==='nova' || def.kind==='cloud') factor = .5;
-  else if (def.kind==='leap' || def.kind==='mine' || def.kind==='dash') factor = .6;
-  else if (def.kind==='chain' || def.kind==='strike') factor = .5;
-  else if (def.kind==='wall') factor = .3;
+  const pow = (def.scl && def.scl.pow) || { [def.scale==='force'?'force':'intelligence']: def.kind==='melee' ? def.dmg/10 : .55 };
+  const parts = Object.entries(pow).map(([st, coef])=>({ stat:st, label:STAT_LABEL[st]||st, coef }));
   const p = G.player;
-  if (!p) return { stat:0, statLabel, factor, dmg:null, heal:null, noPlayer:true };
-  const stat = def.scale==='force' ? statOf(p,'force') : statOf(p,'intelligence');
+  if (!p) return { parts, dmg:null, heal:null, noPlayer:true };
   const scaleBoost = 1 + (statOf(p,'scale')||0)/100; // hidden Scale stat: % stronger scaling
-  const out = { stat, statLabel, factor: factor*scaleBoost, dmg:null, heal:null };
-  if (def.dmg) out.dmg = Math.round((def.dmg + stat*factor)*10)/10;
-  if (def.heal) out.heal = Math.round((def.heal + stat*1.2 + p.stats.hp*0.08)*10)/10;
+  const stat = parts.reduce((s,pt)=> s + statOf(p, pt.stat)*pt.coef, 0) * scaleBoost;
+  const out = { parts, stat, dmg:null, heal:null };
+  if (def.dmg) out.dmg = Math.round((def.dmg + stat)*10)/10;
+  if (def.heal) out.heal = Math.round((def.heal + stat + p.stats.hp*0.08)*10)/10;
   return out;
+}
+/* human-readable list of the stats a spell scales with, e.g. "Intelligence + Force" */
+function spellPowLabel(def){
+  const fin = spellFinalNumbers(def);
+  if (!fin.parts || !fin.parts.length) return 'nothing';
+  return fin.parts.map(pt=> (fin.noPlayer && pt.coef!==1) ? Math.round(pt.coef*100)/100+' '+pt.label : pt.label).join(' + ');
 }
 /* plain-language explanations of the effects a spell applies (Shift view) */
 const EFFECT_EXPLAIN = {
@@ -3662,13 +3879,13 @@ function spellTipHtml(def, shift){
   if (fin){
     if (def.dmg) bits.push(shift
       ? (fin.noPlayer
-          ? 'Base '+def.dmg+' <span style="color:#7fd4a8">+ '+fin.factor+' per '+fin.statLabel+' point</span>'
-          : 'Base '+def.dmg+' <span style="color:#7fd4a8">+ '+Math.round((fin.dmg-def.dmg)*10)/10+' '+fin.statLabel+'</span> = <b>'+fin.dmg+'</b>')
+          ? 'Base '+def.dmg+' <span style="color:#7fd4a8">+ '+fin.parts.map(pt=>'+'+pt.coef+' per '+pt.label+' point').join(', ')+'</span>'
+          : 'Base '+def.dmg+' <span style="color:#7fd4a8">+ '+Math.round((fin.dmg-def.dmg)*10)/10+' ('+fin.parts.map(pt=>pt.label).join('+')+')</span> = <b>'+fin.dmg+'</b>')
       : 'Damage <b>'+fin.dmg+'</b>');
     if (def.heal && !def.healCloud) bits.push(shift
       ? (fin.noPlayer
-          ? 'Base '+def.heal+' <span style="color:#7fd4a8">+ 1.2 per '+fin.statLabel+' point</span>'
-          : 'Base '+def.heal+' <span style="color:#7fd4a8">+ '+Math.round(fin.heal-def.heal)+' '+fin.statLabel+'</span> = <b>'+fin.heal+'</b>')
+          ? 'Base '+def.heal+' <span style="color:#7fd4a8">+ '+fin.parts.map(pt=>'+'+pt.coef+' per '+pt.label+' point').join(', ')+'</span>'
+          : 'Base '+def.heal+' <span style="color:#7fd4a8">+ '+Math.round(fin.heal-def.heal)+' ('+fin.parts.map(pt=>pt.label).join('+')+')</span> = <b>'+fin.heal+'</b>')
       : 'Heal <b>'+fin.heal+'</b>');
   } else {
     if (def.dmg) bits.push('Damage '+def.dmg);
@@ -3728,8 +3945,8 @@ function spellTipHtml(def, shift){
   let tail;
   if (shift && def.summon){
     tail = ''; // the summon breakdown above already shows everything
-  } else if (shift && fin && fin.factor){
-    tail = '<br><span style="color:#7fd4a8">Scaling: +'+(Math.round(fin.factor*100)/100)+' per '+fin.statLabel+' point</span>';
+  } else if (shift && fin && fin.parts && fin.parts.length){
+    tail = '<br><span style="color:#7fd4a8">Scaling: '+fin.parts.map(pt=>'+'+(Math.round(pt.coef*100)/100)+' per '+pt.label+' point').join(', ')+'</span>';
     const ex = spellEffectExplain(def);
     if (ex.length) tail += '<br><span style="color:#9a92b5;font-size:11px">'+ex.join('<br>')+'</span>';
   } else {
@@ -3748,7 +3965,7 @@ function spellTipHtml(def, shift){
     ? `<br><span style="color:#d86a6a;font-size:10px">✖ Your body lacks: ${missingEls.map(e=>ELEMENT_INFO[e].name).join(', ')} — you cannot cast this</span>` : '';
   return rarNameHtml(def.rar||0, '<b>'+def.name+'</b>')+' '+
     `<span style="color:${rarColor(def.rar||0)};font-size:10px;letter-spacing:1px">${RARITIES[def.rar||0].name.toUpperCase()} SPELL</span><br>`+
-    `<span style="color:#8878aa">${def.kind} · ${cost} · cooldown ${def.cd}s · scales with ${def.scale}</span>`+
+    `<span style="color:#8878aa">${def.kind} · ${cost} · cooldown ${def.cd}s · scales with ${spellPowLabel(def)}</span>`+
     elsHtml + lockHtml +
     (def.desc?`<br><span style="color:#c0b8d0;font-style:italic">${def.desc}</span>`:'')+
     (bits.length?`<br><span style="color:#c8c0b0">${bits.join(' · ')}</span>`:'')+

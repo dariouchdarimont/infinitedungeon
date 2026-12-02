@@ -264,17 +264,17 @@ S({ id:'genesis',     name:'Genesis',      kind:'heal',       cd:20,  cost:{mana
 /* ------------------- Expanded grimoire II (v47b): 20 per rarity, 10 godly ------------------- */
 /* ---- Ok (rar 1) ---- */
 S({ id:'glint',       name:'Glint',        kind:'projectile', cd:0.5, cost:{mana:4},   dmg:8,  scale:'intelligence', speed:520, size:4, color:'#dff2ff', rar:0, desc:'A fleck of light, faster than the eye.' });
-S({ id:'dustdevil',   name:'Dust Devil',   kind:'cloud',      cd:2.6, cost:{mana:8},   dmg:4,  scale:'intelligence', radius:80, ticks:4, duration:2, color:'#cbb88a', rar:1, desc:'A small spinning nuisance.' });
+S({ id:'dustdevil',   name:'Dust Devil',   kind:'cloud',      cd:2.6, cost:{mana:8},   dmg:4,  scale:'intelligence', radius:80, ticks:4, duration:2, color:'#cbb88a', rar:0, desc:'You kick up a loose swirl of grit. It annoys people.' });
 S({ id:'pebbletoss',  name:'Pebble Toss',  kind:'projectile', cd:0.7, cost:{endurance:4}, dmg:9, scale:'force', speed:360, size:6, knock:20, color:'#a89f8a', rar:0, desc:'It is exactly what it sounds like.' });
 S({ id:'cinder',      name:'Cinder',       kind:'projectile', cd:0.7, cost:{mana:6},   dmg:8,  scale:'intelligence', speed:400, size:6, burn:1, color:'#ff9a5a', rar:1, desc:'A lazy ember that still smoulders on impact.' });
 S({ id:'dewdrop',     name:'Dewdrop',      kind:'heal',       cd:2.4, cost:{mana:8},   heal:120, scale:'intelligence', color:'#9fe8d8', rar:0, desc:'Cool water on a wound.' });
-S({ id:'splint',      name:'Splint',       kind:'buff',       cd:8,   cost:{endurance:7}, buff:'stoneskin', dur:3, amount:.15, color:'#b8a888', rar:1, desc:'Battlefield carpentry for your ribs.' });
-S({ id:'jog',         name:'Jog',          kind:'buff',       cd:8,   cost:{endurance:7}, buff:'haste', dur:3, amount:.2, color:'#c8e8a0', rar:1, desc:'A brisk, undignified scramble.' });
-S({ id:'chinup',      name:'Chin Up',      kind:'buff',       cd:9,   cost:{mana:7},   buff:'blessing', dur:4, amount:.1, color:'#ffe9a0', rar:1, desc:'It could be worse. Probably.' });
+S({ id:'splint',      name:'Splint',       kind:'buff',       cd:8,   cost:{endurance:7}, buff:'stoneskin', dur:3, amount:.15, color:'#b8a888', rar:0, desc:'A stick, some strips of cloth. Battlefield carpentry for your ribs.' });
+S({ id:'jog',         name:'Jog',          kind:'buff',       cd:8,   cost:{endurance:7}, buff:'haste', dur:3, amount:.2, color:'#c8e8a0', rar:0, desc:'A brisk, undignified scramble. No magic to it.' });
+S({ id:'chinup',      name:'Chin Up',      kind:'buff',       cd:9,   cost:{mana:7},   buff:'blessing', dur:4, amount:.1, color:'#ffe9a0', rar:0, desc:'A deep breath and a straighter spine. It could be worse. Probably.' });
 S({ id:'slap',        name:'Slap',         kind:'melee',      cd:0.6, cost:{endurance:4}, dmg:8,  scale:'force', arc:1.4, reach:60, knock:30, color:'#e8c8a0', rar:0, desc:'Disrespectful, effective.' });
 S({ id:'headbutt',    name:'Headbutt',     kind:'melee',      cd:1.0, cost:{endurance:6}, dmg:10, scale:'force', arc:1.1, reach:58, stun:.3, color:'#c8a888', rar:0, desc:'The skull is a tool.' });
 S({ id:'sidestep',    name:'Sidestep',     kind:'dash',       cd:1.5, cost:{endurance:5}, dashDist:170, color:'#a8c8d8', rar:0, desc:'Not today.' });
-S({ id:'vent',        name:'Vent',         kind:'nova',       cd:2.4, cost:{mana:9},   dmg:10, scale:'intelligence', radius:100, knock:30, color:'#ffb060', rar:1, desc:'A short, angry exhale of heat.' });
+S({ id:'vent',        name:'Vent',         kind:'nova',       cd:2.4, cost:{mana:9},   dmg:10, scale:'intelligence', radius:100, knock:30, color:'#ffb060', rar:0, desc:'A short, angry exhale. Rude, but only hot air.' });
 S({ id:'ripple',      name:'Ripple',       kind:'nova',       cd:2.4, cost:{mana:9},   dmg:9,  scale:'intelligence', radius:105, chill:.6, color:'#8ac8e8', rar:0, desc:'A cold shiver across the floor.' });
 S({ id:'prod',        name:'Prod',         kind:'strike',     cd:1.6, cost:{mana:8},   dmg:9,  scale:'intelligence', count:1, radius:55, delay:.15, color:'#e8e0b0', rar:0, desc:'Poke. It complicates their day.' });
 S({ id:'trapjaw',     name:'Trapjaw',      kind:'mine',       cd:2.8, cost:{mana:8},   dmg:16, scale:'intelligence', radius:70, color:'#8a7a6a', rar:1, desc:'Bites the unwary.' });
@@ -428,9 +428,9 @@ S({ id:'thornspire',   name:'Thorn Spire',   kind:'summon',     cd:10,  cost:{ma
 S({ id:'wallofsouls',  name:'Wall of Souls', kind:'wall',       cd:9.0, cost:{mana:40},  dmg:16, scale:'intelligence', segs:12, wallDur:18, pull:170, dot:8, color:'#a88ad8', rar:6, desc:'A rampart of the unquiet dead that drags the living toward it.' });
 S({ id:'lavarift',     name:'Lava Rift',     kind:'cloud',      cd:8.0, cost:{mana:42},  dmg:20, scale:'intelligence', radius:150, duration:20, ticks:20, burn:6, minion:'imp_minion', minionEvery:5, color:'#ff5a2a', rar:6, desc:'A crack into the furnace: imps crawl out every few seconds while the ground burns.' });
 S({ id:'cometstorm',   name:'Cometstorm',    kind:'cloud',      cd:10,  cost:{mana:70},  dmg:110, scale:'intelligence', radius:380, duration:30, ticks:10, burn:8, boom:5, color:'#ff8a3a', rar:8, desc:'Armageddon on a timer: a comet lands every three seconds for half a minute.' });
-S({ id:'leviathanwave',name:'Leviathan Wave',kind:'projectile', cd:7.0, cost:{mana:38},  dmg:60, scale:'water', size:46, speed:250, pierce:99, knock:150, chill:2, selfHeal:250, color:'#5aa8d8', rar:6, desc:'A moving piece of ocean: it sweeps enemies along and mends allies in its wake.' });
-S({ id:'windingroot',  name:'Winding Root',  kind:'projectile', cd:8.0, cost:{mana:28},  dmg:8, scale:'life', speed:300, size:14, pierce:99, stun:3.5, dot:8, trail:1, color:'#7fc832', rar:5, desc:'A seeking root that snakes across the floor, holding everything it passes for seconds.' });
-S({ id:'cindercone',   name:'Cindercone',    kind:'projectile', cd:4.5, cost:{mana:26},  dmg:16, scale:'fire', count:8, spread:.5, speed:430, size:8, pierce:1, burn:7, color:'#ff8a4a', rar:5, desc:'A fan of molten shards that clings and keeps burning.' });
+S({ id:'leviathanwave',name:'Leviathan Wave',kind:'projectile', cd:7.0, cost:{mana:38},  dmg:60, scale:'intelligence', size:46, speed:250, pierce:99, knock:150, chill:2, selfHeal:250, color:'#5aa8d8', rar:6, desc:'A moving piece of ocean: it sweeps enemies along and mends allies in its wake.' });
+S({ id:'windingroot',  name:'Winding Root',  kind:'projectile', cd:8.0, cost:{mana:28},  dmg:8, scale:'intelligence', speed:300, size:14, pierce:99, stun:3.5, dot:8, trail:1, color:'#7fc832', rar:5, desc:'A seeking root that snakes across the floor, holding everything it passes for seconds.' });
+S({ id:'cindercone',   name:'Cindercone',    kind:'projectile', cd:4.5, cost:{mana:26},  dmg:16, scale:'intelligence', count:8, spread:.5, speed:430, size:8, pierce:1, burn:7, color:'#ff8a4a', rar:5, desc:'A fan of molten shards that clings and keeps burning.' });
 
 /* ------------------- Spell descriptions (shown in every tooltip) -------------------
    One short line per spell. Only used when the def itself has no desc. */
@@ -666,9 +666,8 @@ const SPELL_ELEMENTS = {
   pandemonium:['void','air'], cataclysmwall:['earth','fire'], phoenixmend:['life','fire'],
   soulstorm:['death','void'], wormhole:['void','time'], godlance:['void','time'],
   legiondoom:['death'], chronozeal:['time'], armageddon:['fire','earth'], genesis:['life'],
-  dustdevil:['air'], cinder:['fire'],
-  splint:['earth'], jog:['air'], chinup:['life'],
-  vent:['fire'],
+  cinder:['fire'],
+
   trapjaw:['death'], wispbolt:['life'],
   hexnail:['death'], briarpatch:['life'], tithe:['death'],
   geyser:['water'], bonfire:['fire'], gustslam:['air'], oakskin:['earth'],
@@ -724,7 +723,6 @@ for (const id in SPELLS){
   if ((d.rar||0) <= 1){
     if (d.cost.mana) d.cost.mana = Math.round(clamp(d.cost.mana, 3, 15));
     if (d.cost.endurance) d.cost.endurance = Math.round(clamp(d.cost.endurance, 3, 15));
-    d.cd = Math.round(d.cd * (d.rar === 0 ? 0.85 : 0.95) * 100)/100;   // cheap AND quick
     const combo = elementComboOf(d.elements);
     if (combo) d.color = combo.color;   // two elements bend the spell's look
   }
@@ -770,9 +768,103 @@ const MINIONS = {
   thorn_spire:  { name:'Thorn Spire',   hp:200, dmg:24, speed:0,   r:12, color:'#6ab84a', life:30, scaleWith:'intelligence', hpScaleWith:'endurance', dmgScaleWith:'intelligence', atkInt:1.2, attack:'ranged', stationary:true },
 };
 /* stat-scaling strength of a summon spell by its rarity: low-rarity summon
-   spells scale less with the caster's stat, high rarity (4+) scales fully */
-const SUMMON_SCALE_BY_RARITY = [.55,.6,.65,.75,.85,1];
-function summonScaleFactor(rar){ return SUMMON_SCALE_BY_RARITY[clamp(rar||0,0,5)]; }
+   spells scale less with the caster's stat, godly summons scale past fully */
+const SUMMON_SCALE_BY_RARITY = [.5,.55,.62,.7,.8,.95,1.1,1.25,1.45];
+function summonScaleFactor(rar){ return SUMMON_SCALE_BY_RARITY[clamp(rar||0,0,8)]; }
+
+/* ------------------- Spell scaling pass -------------------
+   Every spell gets a `scl` map saying WHICH player stats feed it and HOW HARD:
+     pow: stats that add raw power (damage / heal). One primary stat — Force for
+          earthly/physical work, Intelligence for magic — plus, for multi-element
+          spells of cool rarity and above, a secondary stat drawn from the second
+          element's nature (earth and air bend toward Force, the rest toward
+          Intelligence), so a storm spell genuinely mixes both.
+     eff: effect fields that scale, paired coherently — burn/chill/poison-time and
+          zone duration ride Crit, fear/stun ride Luck, curse rides Magic Pen,
+          lifesteal rides Vampirism, knockback rides Force, walls endure with
+          Endurance, phase invulnerability rides Speed.
+   Magnitude is tier-driven: lame and Ok spells scale a little (roughly 0.1-0.3
+   per point), every rarity above scales noticeably more, and inside a rarity a
+   spell's role nudges the factor — control-heavy spells hit a touch softer,
+   pure nukes a touch harder. The hidden Scale stat strengthens all of it. */
+const SCL_RARITY_BASE = [.14,.22,.34,.46,.60,.78,.98,1.20,1.50];
+const SCL_KIND_WEIGHT = { melee:1.25, projectile:1, drain:.95, strike:.95, leap:1, mine:.95, chain:.8, nova:.75, orbit:.65, cloud:.6, wall:.5, dash:.7, blink:0, heal:1.15, buff:0, summon:0, blinkstorm:.7 };
+const SCL_ELEMENT_STAT = { earth:'force', air:'force', fire:'intelligence', water:'intelligence', life:'intelligence', death:'intelligence', void:'intelligence', time:'intelligence' };
+const SCL_EFFECT_GROWTH = [0,0,.06,.09,.13,.18,.24,.3,.38];
+const r2 = v => Math.round(v*100)/100;
+function spellSclFor(d){
+  const r = clamp(d.rar||0,0,8), k = d.kind||'projectile';
+  let f = SCL_RARITY_BASE[r] * (SCL_KIND_WEIGHT[k]||0);
+  const ctrl = (d.stun?1:0)+(d.fear?1:0)+(d.curse?1:0)+(d.chill?1:0);
+  if (ctrl>=2) f*=.88; else if (ctrl===1) f*=.95;
+  if (d.dot) f*=.85;
+  if (d.pierce) f*=.92;
+  if ((d.count||1)>1) f*=.9;
+  if (d.trueDmg) f*=.9;
+  if (d.boom) f*=.92;
+  if ((d.dmg||0)>=45) f*=.92; else if ((d.dmg||0)>=25) f*=.96;
+  const pow = {};
+  const prim = d.scale==='force' ? 'force' : 'intelligence';
+  if (f>0) pow[prim] = r2(f);
+  const els = d.elements||[];
+  if (els.length>=2 && r>=4 && f>0){
+    const second = SCL_ELEMENT_STAT[els[1]] || 'intelligence';
+    if (second !== prim) pow[second] = r2(f*.4);
+  }
+  const g = SCL_EFFECT_GROWTH[r], eff = {};
+  const addEff = (field, stat, mult)=>{ const v = r2(g*mult); if (v>0) eff[field] = [stat, v]; };
+  addEff('burn','crit',1);       addEff('chill','crit',1);
+  addEff('stun','luck',.8);      addEff('fear','luck',1);
+  addEff('curse','magicPen',.8);
+  addEff('dotDur','crit',1);     addEff('dot',prim,.3);
+  addEff('duration','crit',.7);  addEff('wallDur','endurance',.6);
+  addEff('hotDur','crit',.6);    addEff('buffDur','crit',.6);
+  addEff('dur','crit',.5);
+  addEff('leech','vampirism',.5);
+  addEff('knock','force',.6);
+  addEff('selfHeal',prim,.5);    addEff('healCloud',prim,.4);
+  addEff('invuln','speed',.4);
+  if (!Object.keys(pow).length && !Object.keys(eff).length) return null;
+  return { pow, eff };
+}
+for (const id in SPELLS){ const s = spellSclFor(SPELLS[id]); if (s) SPELLS[id].scl = s; }
+
+/* ------------------- Cooldown pass -------------------
+   One rule set for every spell, so cooldowns are earned, not hand-picked:
+   - a KIND base: point effects (melee, projectiles, dashes) cycle fast, rituals
+     (novas, strikes, leaps) mid, sustained zones (clouds, walls, orbits) and
+     summons slowest;
+   - multiplied by RARITY power: higher tiers cast slower — but power inside the
+     tier matters too, big hitters pay extra while puny pokes cycle fast, so a
+     weak godly bolt stays quicker than a godly cataclysm;
+   - surcharges for long zone/wall durations, hard control and big heals;
+   - the result is clamped into a per-rarity BAND: lame and Ok live in the
+     0.3-3s range, every tier above opens a longer range, GODLY!! reaches 2.5-12s
+     (summons and buffs may stretch 40% past their band — their payload is time). */
+const CD_KIND = { melee:1.0, projectile:.85, drain:1.3, strike:2.0, leap:2.0, dash:1.2, blink:2.0, nova:2.8, cloud:3.0, wall:3.4, orbit:4.5, mine:2.4, chain:1.8, heal:2.6, buff:7.5, summon:6.5, blinkstorm:4.5 };
+const CD_RARITY = [.55,.7,.85,1,1.12,1.22,1.32,1.42,1.55];
+const CD_BAND = [[.3,3],[.4,3],[.5,4.5],[.8,6],[1,7],[1.2,8],[1.5,9],[2,10],[2.5,12]];
+for (const id in SPELLS){
+  const d = SPELLS[id], r = clamp(d.rar||0,0,8), k = d.kind;
+  let cd;
+  if (k==='buff'){ cd = (d.dur||8) + 4 + r*.5; }
+  else if (k==='summon'){
+    const md = MINIONS[d.summon]||{};
+    cd = CD_KIND.summon*CD_RARITY[r]*(1+(d.count||1)*.06) + ((md.life||20)+(d.lifeBonus||0))*.12;
+  } else {
+    cd = (CD_KIND[k]||1.5)*CD_RARITY[r];
+    const zone = d.wallDur||d.duration||0;
+    if (zone>=12) cd*=1.35; else if (zone>=6) cd*=1.18; else if (zone>=3) cd*=1.08;
+    if ((d.hotDur||0)>=8) cd*=1.15;
+    if ((d.stun||0)>=1||(d.fear||0)>=3||(d.curse||0)>=4) cd*=1.12;
+    if ((d.dmg||0)>=50) cd*=1.2; else if ((d.dmg||0)>=28) cd*=1.1;
+    if ((d.heal||0)>=800) cd*=1.3; else if ((d.heal||0)>=400) cd*=1.15;
+    if ((d.dmg||0)>0 && (d.dmg||0)<=9 && !d.dot && !d.burn) cd*=.85;
+    if ((d.pierce||0)>=3) cd*=1.08;
+  }
+  const band = CD_BAND[r], bandMax = band[1] * ((k==='summon'||k==='buff')?1.4:1);
+  d.cd = Math.round(clamp(cd, band[0], bandMax)*100)/100;
+}
 
 /* ------------------- Body archetypes (54) -------------------
    B(name, rarityFloor, atk, stats, growth, spells, color, desc)

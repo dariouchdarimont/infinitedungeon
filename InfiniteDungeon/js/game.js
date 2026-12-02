@@ -22,6 +22,7 @@ const G = {
 /* ------------------- Boot ------------------- */
 window.addEventListener('load', ()=>{
   loadSave();
+  preloadSpellIcons();
   grantStartersIfEmpty();
   migrateSave();
   initTooltip();
