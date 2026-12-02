@@ -1076,6 +1076,10 @@ const SOUL_TRAITS = [
 /* LEVELUP_VALUES, SOUL_STAT_SCALE and ROLLABLE are declared above,
    before the body rules pass that uses them */
 
+/* per-rarity pools (mana & endurance share one table) and HP for souls AND items:
+   items roll small slices of these ranges so they never redefine the stat scale */
+const SOUL_MANA_RANGES = [[2,5],[5,10],[8,20],[20,40],[30,50],[40,50],[50,100],[100,500],[250,1000]];
+const SOUL_HP_RANGES   = [[600,1300],[800,1550],[1000,1800],[1200,2000],[1400,2300],[1600,2600],[1500,3000],[2500,5000],[3000,10000]];
 function genSoul(rarIdx){
   const rar = RARITIES[rarIdx];
   const stats = {};
@@ -1084,8 +1088,6 @@ function genSoul(rarIdx){
   const t = clamp((rar.mult - 0.55) / (3.4 - 0.55), 0, 1);
   const mix = (lo0, lo1, hi0, hi1) => { const lo = R.f(lo0, lo1), hi = R.f(hi0, hi1); return lo + (hi-lo)*t; };
   // mana/endurance/health use explicit per-rarity tables
-  const MANA_RANGES = [[2,5],[5,10],[8,20],[20,40],[30,50],[40,50],[50,100],[100,500],[250,1000]];
-  const HP_RANGES   = [[600,1300],[800,1550],[1000,1800],[1200,2000],[1400,2300],[1600,2600],[1500,3000],[2500,5000],[3000,10000]];
   // offense & defense: roll the rarity's point budget, then split it randomly
   // across the offense/defense stats (signature stats take a bigger share)
   const [plo, phi] = SOUL_POINT_RANGES[clamp(rarIdx, 0, 8)];
@@ -1097,12 +1099,12 @@ function genSoul(rarIdx){
   for (const k of STAT_KEYS){
     if (['hp','luck','speed','atkSpeed','range','scale','vampirism'].includes(k)) continue;
     if (OFFDEF_KEYS.includes(k)){ stats[k] = Math.max(1, Math.round(budget * weights[k] / wsum * (SOUL_STAT_SCALE[k]||1) * 10)/10); continue; }
-    if (k==='mana' || k==='endurance'){ const [lo,hi] = MANA_RANGES[clamp(rarIdx,0,8)]; stats[k] = Math.round(R.f(lo,hi)*10)/10; continue; }
+    if (k==='mana' || k==='endurance'){ const [lo,hi] = SOUL_MANA_RANGES[clamp(rarIdx,0,8)]; stats[k] = Math.round(R.f(lo,hi)*10)/10; continue; }
     // regen minimums live on the soul: always "minimum + random"
     if (k==='healthRegen'){ stats[k] = Math.round((5 + mix(1,3,40,60))*10)/10; continue; }
     if (k==='manaRegen' || k==='enduranceRegen'){ stats[k] = Math.round((0.5 + mix(0,.2,0,4))*10)/10; continue; }
   }
-  stats.hp = R.i(HP_RANGES[clamp(rarIdx,0,8)][0], HP_RANGES[clamp(rarIdx,0,8)][1]);
+  stats.hp = R.i(SOUL_HP_RANGES[clamp(rarIdx,0,8)][0], SOUL_HP_RANGES[clamp(rarIdx,0,8)][1]);
   // hidden stats: very rare rolls, shown on the character page when present
   if (R.chance(.015 + rarIdx*.012)) stats.luck = Math.round(R.f(1, 2.5)*10)/10;
   if (R.chance(.02 + rarIdx*.015)) stats.speed = Math.round(R.f(4, 9)*10)/10;      // % movement speed
@@ -1153,37 +1155,68 @@ const BONUS_SPELL_POOL = ['cleave','whirlwind','execution','charge','fireball','
   'glint','dustdevil','pebbletoss','cinder','dewdrop','splint','jog','chinup','slap','headbutt','sidestep','vent','ripple','prod','trapjaw','wispbolt','hexnail','briarpatch','tithe','hop','geyser','bonfire','gustslam','oakskin','adrenaline','shardvolley','cindervolley','bonestake','sweepkick','rolldodge','shadowmist','gravechill','thornmine','sparkwall','mudwall','spiritsnap','staticleap','soulpull','aegisring','windstep','thunderpike','lavaburst','avalanche','bonewall','mirrormist','bloodritual','cryptcall','fenpipers','soulcleave','glacierspike','staticfield','warhorn','gravewalk','sunflare','venomring','icepivot','hexchain','bastion','nightmare','mendfield','sawstorm','wyrmfire','glaciersurge','quakestamp','thornprison','ravenousmist','ghoulpack','stormbrand','voidstep','crimsonedge','cyclonelance','sanctifiedground','runeshield','frenzy','cometfall','webveil','spectrallance','ironmaiden','maelstromcage','ashenleap','drakonid','judgment','oblivionlance','bloodnova','tempestcage','winternight','wildhunt','stormcrown','risenlegion','godfist','eclipse','infernogate','timestutter','lifebloom','soulpyre','gravitywell','trollblood','voidrain','miragestep','crusade','sunwrath','voidtide','bedlam','worldtree','frostrequiem','infernalswarm','chronoclasm','divinewall','soulforge','bloodfeast','entropyveil','titanleap','lightningcrown','plaguespreader','eternalflame','lastjudgment','mirrorblade','voidmaw','angelsbreath','timestrike','olympus','voiddevourer','bloodlegion','glacialera','sunscourge','wyrmtail','doomherald','aeonprison','reaperharvest','godhand','nightfall','titansblood','angelchoir','voidrift','stormborn','hellrift','bonereaper','gravitycrush','timewraiths','executioner','omegapoint','ragnarok','worldserpent','eternity','lightyears','blackhole','heavenfall','godwrath','antimat','finalword',
   'aeonstorm','singularity','bladetempest','phasefrenzy','thornspire',
   'wallofsouls','lavarift','cometstorm','leviathanwave','windingroot','cindercone'];
+/* ITEMS share the souls' economy: each item rolls a POINT BUDGET from
+   ITEM_POINT_RANGES (roughly a quarter of the soul's budget at the same tier,
+   concentrated on 1-5 stats instead of the soul's 7), and one point buys
+   SOUL_STAT_SCALE units of that stat — so a godly item's signature stat is a
+   real addition next to a godly soul instead of a rounding error. Signature
+   stats take a bigger share, exactly like on souls. Pools, regens and HP roll
+   as small slices of the souls' own per-rarity ranges (SOUL_MANA_RANGES /
+   SOUL_HP_RANGES) so items never redefine the stat scale. */
+const ITEM_POINT_RANGES = [
+  [1,6],        // lame
+  [3,15],       // Ok
+  [8,45],       // nearly good
+  [25,110],     // not bad
+  [60,280],     // cool
+  [160,700],    // amazing
+  [400,1650],   // crazy
+  [1000,4000],  // MOTHERFUCKER
+  [2400,9600],  // GODLY!!
+];
 function genItem(rarIdx){
   if (G.testMode) rarIdx = Math.max(rarIdx||0, 5); // test descent: nothing below amazing
-  const rar = RARITIES[rarIdx];
+  const ri = clamp(rarIdx, 0, 8);
+  const rar = RARITIES[ri];
   const slot = R.pick(ITEM_SLOTS);
   const bonus = {};
-  const n = 1 + Math.floor(rarIdx/2) + (R.chance(.3)?1:0);
-  const pool = R.shuffle(ROLLABLE).slice(0, Math.min(n, 5));
+  const n = 1 + Math.floor(ri/2) + (R.chance(.3)?1:0);
+  const pool = R.shuffle(OFFDEF_KEYS).slice(0, Math.min(n, 5));
+  const [plo, phi] = ITEM_POINT_RANGES[ri];
+  const budget = R.f(plo, phi);
+  const sig = R.shuffle(pool).slice(0, Math.max(1, Math.floor(ri/3)));
+  const weights = {};
+  for (const k of pool) weights[k] = sig.includes(k) ? R.f(2, 3.5) : R.f(.25, 1);
+  const wsum = pool.reduce((s,k)=>s+weights[k], 0);
   for (const k of pool){
-    let v = R.f(1, 4) * rar.mult;
-    if (k==='hp') v = R.i(6, 25) * 20 * rar.mult;
-    if (['crit','armorPen','magicPen'].includes(k)) v = Math.round(R.f(2, 8) * Math.sqrt(rar.mult));
-    // mana/endurance regen on items is much smaller: ~0.1-0.5 on lame items
-    if (k==='manaRegen' || k==='enduranceRegen') v = R.f(0.1, 0.5) * (1 + rarIdx*0.8);
-    bonus[k] = (k==='manaRegen' || k==='enduranceRegen')
-      ? Math.max(0.1, Math.round(v*10)/10)
-      : Math.max(1, Math.round(v*10)/10);
+    bonus[k] = Math.max(1, Math.round(budget * weights[k] / wsum * (SOUL_STAT_SCALE[k]||1) * 10)/10);
+  }
+  // t: 0 for lame items, 1 for GODLY items — sizes the pool/regen/HP slices
+  const t = clamp((rar.mult - 0.55) / (3.4 - 0.55), 0, 1);
+  if (R.chance(.3)){ // one pool stat: a slice of the soul's own mana/endurance range
+    const [lo,hi] = SOUL_MANA_RANGES[ri];
+    bonus[R.chance(.5)?'mana':'endurance'] = Math.max(2, Math.round(R.f(lo,hi)*.12));
+  }
+  if (R.chance(.25)) bonus.healthRegen = Math.round((1 + t*R.f(4,14))*10)/10;
+  if (R.chance(.25)) bonus[R.chance(.5)?'manaRegen':'enduranceRegen'] = Math.max(.1, Math.round((0.1 + t*R.f(.2,1.2))*10)/10);
+  if (R.chance(.12 + ri*.02)){ // HP: an 8-14% slice of the soul's HP range
+    const [lo,hi] = SOUL_HP_RANGES[ri];
+    bonus.hp = Math.max(10, Math.round(R.i(lo,hi) * R.f(.08,.14)));
   }
   const it = {
-    id: uid(), kind:'item', slot, rarity: rarIdx,
-    name: (rarIdx>=4 ? R.pick(ITEM_PREFIX.slice(2)) : R.pick(ITEM_PREFIX.slice(0,4)))+' '+R.pick(ITEM_NAMES[slot]),
+    id: uid(), kind:'item', slot, rarity: ri,
+    name: (ri>=4 ? R.pick(ITEM_PREFIX.slice(2)) : R.pick(ITEM_PREFIX.slice(0,4)))+' '+R.pick(ITEM_NAMES[slot]),
     bonus,
   };
-  if (R.chance(.02)) it.bonus.luck = Math.round(R.f(1,2)*10)/10; // hidden Luck: very rare on items
+  if (R.chance(.02 + ri*.01)) it.bonus.luck = Math.round(R.f(1,2.5)*10)/10; // hidden Luck: very rare on items
   // hidden stats on items are vanishingly rare — they stack on top of the soul's base
   const HIDDEN_ITEM = { speed:.012, atkSpeed:.012, range:.012, scale:.012, vampirism:.008 };
   for (const k in HIDDEN_ITEM){
-    if (R.chance(HIDDEN_ITEM[k]*(1 + rarIdx*.5))) it.bonus[k] = Math.round(R.f(2,5)*10)/10;
+    if (R.chance(HIDDEN_ITEM[k]*(1 + ri*.5))) it.bonus[k] = Math.round(R.f(2,5)*10)/10;
   }
   // the rare DISCOVER trait: each item holding it reveals one shrine card
-  if (rarIdx >= 4 && R.chance(.05 + rarIdx*.015)){ it.discover = 1; it.name = 'All-Seeing ' + it.name; }
-  if (rarIdx >= 6 && R.chance(.5)){ // top rarities can weave a spell into the item — a bonus action slot
+  if (ri >= 4 && R.chance(.05 + ri*.015)){ it.discover = 1; it.name = 'All-Seeing ' + it.name; }
+  if (ri >= 6 && R.chance(.5)){ // top rarities can weave a spell into the item — a bonus action slot
     it.spell = R.pick(BONUS_SPELL_POOL);
     it.name = 'Spellwoven ' + it.name;
   }
