@@ -245,6 +245,8 @@ const hubSel = { soulId:null, bodyId:null };
 
 function renderHub(){
   document.getElementById('hub-gold').textContent = SAVE.gold;
+  const gg = document.getElementById('btn-gold-grant');
+  if (gg) gg.onclick = ()=>{ SAVE.gold += 50000; saveGame(); renderHub(); toast('+50,000 gold', 'good'); };
   document.getElementById('hub-runs').textContent = SAVE.runs;
   document.getElementById('hub-kills').textContent = SAVE.kills;
   document.getElementById('hub-deaths').textContent = SAVE.deaths;
