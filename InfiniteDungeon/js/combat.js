@@ -652,6 +652,24 @@ function castSpell(p, def){
       }
       break;
     }
+    case 'judgment': {
+      // godwrath: beams of light from the room's top center smite the nearest
+      // enemies at full power each, and the caster drinks in the carnage
+      const targets = [...G.mobs]
+        .sort((a,b)=>dist(p.x,p.y,a.x,a.y)-dist(p.x,p.y,b.x,b.y))
+        .slice(0, def.targets||10);
+      let total = 0;
+      for (const m of targets)
+        total += damageMob(m, def.dmg + stat, type, { color:def.color, burn:def.burn, chill:def.chill, stun:def.stun, fear:def.fear, curse:def.curse, dot:def.dot, dotDur:def.dotDur, leech:def.leech, critBonus:def.critBonus, critDmgAdd:def.critDmgAdd, critChance:def.critChance });
+      if (def.healBase || def.healOnDmg) healPlayer(p, (def.healBase||0) + (def.healOnDmg ? stat + total : 0));
+      if (targets.length){
+        const beams = targets.map(m=>({ x:Math.round(m.x), y:Math.round(m.y) }));
+        G.effects.push({ type:'godray', ox:CV.w/2, oy:CV.wall, beams, t:0, dur:1.0, color:def.color });
+        if (Net.mode) netSend({ t:'fx', k:'fx', e:{ type:'godray', ox:CV.w/2, oy:CV.wall, beams, dur:1.0, color:def.color } });
+        G.shake = Math.min(10, G.shake + 4);
+      }
+      break;
+    }
     case 'orbit': {
       G.orbits.push({ ang:R.f(0,6.28), radius:def.radius||74, blades:def.count||3, dmg:def.dmg + stat, type,
         color:def.color, burn:def.burn, chill:def.chill, dot:def.dot, dotDur:def.dotDur, bleed:def.bleed, bleedDur:def.bleedDur, critChance:def.critChance, critDmgAdd:def.critDmgAdd, life:def.duration||6, t:0 });
