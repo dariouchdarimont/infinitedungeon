@@ -469,10 +469,10 @@ function bodyCard(b, selected, onClick){
     const eff = [];
     if (def.dmg) eff.push('dmg '+def.dmg);
     if (def.heal && !def.healCloud) eff.push('heal '+def.heal);
-    if (def.burn) eff.push('burn '+def.burn+'s');
+    if (def.burn) eff.push('burn('+Math.round(def.burn)+')');
     if (def.chill) eff.push('chill '+def.chill+'s');
     if (def.stun) eff.push('stun '+def.stun+'s');
-    if (def.dot) eff.push('poison '+def.dot+'/s');
+    if (def.dot) eff.push('poison('+Math.round(def.dot)+')');
     if (def.radius) eff.push('radius '+def.radius);
     if (def.summon) eff.push('summon');
     if (def.shield) eff.push('shield '+def.shield);
@@ -1622,6 +1622,36 @@ function renderCharSheet(){
     <button id="cs-close" style="cursor:pointer;background:#2a2344;color:#ccc;border:1px solid #554a77;border-radius:6px;padding:4px 12px">✕ close</button>
   </div>`;
 
+  // auto attack: the free basic attack every body has (Space / left click)
+  const aatk = arch.atk, aMelee = aatk.kind === 'melee';
+  const aForce = stats.force||0, aInt = stats.intelligence||0;
+  const aAspd = 1 + (stats.atkSpeed||0)/100, aRange = 1 + (stats.range||0)/100;
+  const aBase = aMelee ? 6 : 4;
+  const aParts = aMelee
+    ? [{ label:STAT_LABEL.force, statVal:aForce, coef:.8 }]
+    : [{ label:STAT_LABEL.intelligence, statVal:aInt, coef:.7 },
+       { label:STAT_LABEL.force, statVal:aForce, coef:.4 }];
+  const aaDmg = Math.max(1, Math.round(aBase + aParts.reduce((s,pt)=>s+pt.statVal*pt.coef,0)));
+  const aaInt = Math.round((.45/aAspd)*100)/100;
+  const aaDps = Math.round(aaDmg/aaInt*10)/10;
+  const aaReach = aMelee ? Math.round(70*aRange) : null;
+  const aaTip = shift => {
+    if (!shift) return '<b style="color:#e8e3d0">'+aaDmg+'</b> <span style="color:#9a92b5">damage</span>'
+      +' · <span style="color:#9a92b5">every '+aaInt+'s · '+aaDps+' dps</span>'
+      +'<br><span style="color:#665a80;font-size:10px">Hold Shift for the calculation</span>';
+    const calc = aBase+' base'+aParts.map(pt=>' + '+Math.round(pt.statVal*10)/10+' '+pt.label+' × '+pt.coef).join('<br>');
+    return '<div style="max-width:300px;white-space:normal;font-size:11px;line-height:1.5">'
+      +'<b style="color:#c9a227">Auto attack damage</b><br>'
+      +'<span style="color:#c8c0b0">'+calc+' = <b style="color:#e8e3d0">'+aaDmg+'</b></span><br>'
+      +'<span style="color:#9a92b5">Interval: 0.45s ÷ (1 + '+(stats.atkSpeed||0)+' Attack Speed%) = '+aaInt+'s</span><br>'
+      +'<span style="color:#9a92b5">'+aaDmg+' ÷ '+aaInt+'s = '+aaDps+' damage per second</span>'
+      +(aMelee ? '<br><span style="color:#9a92b5">Reach: 70 × (1 + '+(stats.range||0)+' Range%) = '+aaReach+'</span>' : '')
+      +'<br><span style="color:#665a80">No mana or endurance cost · never crits · always available</span></div>';
+  };
+  html += '<div style="font-size:10px;color:#c9a227;letter-spacing:2px;margin:12px 0 4px">AUTO ATTACK</div>';
+  html += '<div style="background:#0f0c1e;border:1px solid #332b52;border-radius:8px;padding:8px 10px;font-size:12px">'
+    +'<span id="cs-autoatk" style="cursor:help">'+aaTip(false)+'</span></div>';
+
   // every stat, even the ones at 0
   html += `<div style="font-size:10px;color:#c9a227;letter-spacing:2px;margin-bottom:4px">STATS</div>`;
   html += `<div style="background:#0f0c1e;border:1px solid #332b52;border-radius:8px;padding:8px 10px">`+statBars(stats, s?s.stats:null, p.runBonus)+`</div>`;
@@ -1643,6 +1673,8 @@ function renderCharSheet(){
   el.innerHTML = html;
   el.querySelector('#cs-close').onclick = closeCharSheet;
   attachStatTips(el);
+  const aaEl = el.querySelector('#cs-autoatk');
+  if (aaEl) attachTip2(aaEl, ()=>aaTip(false), ()=>aaTip(true));
   // soul trait tooltips
   el.querySelectorAll('.cs-trait').forEach(sp=>{
     const tr = SOUL_TRAITS.find(x=>x.id===sp.dataset.trait);
@@ -3893,12 +3925,12 @@ function spellTipHtml(def, shift){
   }
   if (def.crit) bits.push('✩ Can crit');
   if (def.critBonus) bits.push('✩ Crit +'+def.critBonus+'%');
-  if (def.burn) bits.push('Burn '+def.burn+'s');
+  if (def.burn) bits.push('Burn ×'+Math.round(def.burn)+' stack'+(Math.round(def.burn)>1?'s':'')+' (stacks on hit)');
   if (def.chill) bits.push('Chill '+def.chill+'s');
   if (def.stun) bits.push('Stun '+def.stun+'s');
   if (def.fear) bits.push('Fear '+def.fear+'s');
   if (def.curse) bits.push('Curse '+def.curse+'s');
-  if (def.dot) bits.push('Poison '+def.dot+'/s');
+  if (def.dot) bits.push('Poison ×'+Math.round(def.dot)+' stack'+(Math.round(def.dot)>1?'s':'')+' (stacks on hit)');
   if (def.pierce) bits.push('Pierce ×'+def.pierce);
   if (def.knock) bits.push('Knockback');
   if (def.jumps) bits.push('Bounces ×'+def.jumps);

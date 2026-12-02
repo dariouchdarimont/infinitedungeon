@@ -240,6 +240,17 @@ function gainXp(p, amount){
 /* ------------------- Damage ------------------- */
 function reduction(armor, pen){ return (armor/(armor+130)) * (1 - clamp(penEff(pen),0,100)/100); }
 
+const DOT_STACK_CAP = 25, BURN_DUR = 3, BURN_DPS = 2, POISON_DPS = 1;
+function addBurn(mob, stacks){
+  const b = mob.statuses.burn || (mob.statuses.burn = { stacks:0, t:0 });
+  b.stacks = Math.min(DOT_STACK_CAP, b.stacks + Math.max(1, Math.round(stacks)));
+  b.t = BURN_DUR;
+}
+function addPoison(mob, stacks, dur){
+  const d = mob.statuses.dot || (mob.statuses.dot = { stacks:0, t:0 });
+  d.stacks = Math.min(DOT_STACK_CAP, d.stacks + Math.max(1, Math.round(stacks)));
+  d.t = Math.max(d.t, dur||3);
+}
 function damageMob(mob, raw, type, opts={}){
   const p = G.player;
   let dmg = raw;
@@ -280,12 +291,12 @@ function damageMob(mob, raw, type, opts={}){
   addText(mob.x, mob.y-mob.r-6, (crit?'✩ ':'')+dmg+(crit?'!':''), crit ? '#ffd700' : '#fff', crit?17:12, crit);
   spark(mob.x, mob.y, opts.color||'#ffd8a0', crit?8:4);
   const immune = mob.immune||[];
-  if (opts.burn && !immune.includes('burn')) { mob.statuses.burn = Math.max(mob.statuses.burn||0, opts.burn); }
+  if (opts.burn && !immune.includes('burn')) addBurn(mob, opts.burn);
   if (opts.chill && !immune.includes('chill')) mob.statuses.chill = Math.max(mob.statuses.chill||0, opts.chill);
   if (opts.stun && !immune.includes('stun')) mob.statuses.stun = Math.max(mob.statuses.stun||0, opts.stun);
   if (opts.fear && !immune.includes('fear')) mob.statuses.fear = Math.max(mob.statuses.fear||0, opts.fear);
-  if (opts.dot && !immune.includes('dot')){ mob.statuses.dot = { dps:opts.dot, t:opts.dotDur||3 }; }
-  if (opts.bleed && !immune.includes('dot')){ mob.statuses.dot = { dps: mob.maxHp*opts.bleed, t: opts.bleedDur||3 }; } // bleed: a cut that scales with max HP
+  if (opts.dot && !immune.includes('dot')) addPoison(mob, opts.dot, opts.dotDur||3);
+  if (opts.bleed && !immune.includes('dot')){ mob.statuses.bleed = { dps: mob.maxHp*opts.bleed, t: opts.bleedDur||3 }; } // bleed: a cut that scales with max HP
   if (opts.curse && !immune.includes('fear')) mob.statuses.curse = Math.max(mob.statuses.curse||0, opts.curse);
   if (opts.knock){ // push the mob away from the caster (waves, leaps, mines)
     const kb = opts.knock, a = Math.atan2(mob.y-p.y, mob.x-p.x);
@@ -1055,8 +1066,9 @@ function updateCombat(dt){
   for (const m of G.mobs){
     m.flash = Math.max(0, (m.flash||0) - dt);
     for (const k of ['chill','fear','stun']) m.statuses[k] = Math.max(0, (m.statuses[k]||0)-dt);
-    if (m.statuses.burn){ m.hp -= 3*dt*G.difficulty; if (R.chance(.1)) addText(m.x,m.y-10,'~','#ff9c4a',10); }
-    if (m.statuses.dot){ m.statuses.dot.t -= dt; m.hp -= m.statuses.dot.dps*dt; if (m.statuses.dot.t<=0) delete m.statuses.dot; }
+    if (m.statuses.burn){ const b = m.statuses.burn; b.t -= dt; m.hp -= b.stacks*BURN_DPS*dt*G.difficulty; if (R.chance(.1)) addText(m.x,m.y-10,'~','#ff9c4a',10); if (b.t<=0) delete m.statuses.burn; }
+    if (m.statuses.dot){ const d = m.statuses.dot; d.t -= dt; m.hp -= d.stacks*POISON_DPS*dt*G.difficulty; if (d.t<=0) delete m.statuses.dot; }
+    if (m.statuses.bleed){ m.statuses.bleed.t -= dt; m.hp -= m.statuses.bleed.dps*dt; if (m.statuses.bleed.t<=0) delete m.statuses.bleed; }
     if (!(m.hp > 0)) killMob(m); // also catches NaN hp, which would otherwise never die
   }
   // effects & texts & particles
@@ -1820,7 +1832,7 @@ function updateTraps(dt){
     if (t.active && !wasActive){   // just sprang — one hit per cycle
       if (trapHazardDist(t,p.x,p.y) <= 0){
         if (t.type==='spike'){ applyPlayerDamage(Math.round(150+G.room.depth*25), 'phys', null); G.shake = Math.min(8,G.shake+2); }
-        else { applyPlayerDamage(Math.round(140+G.room.depth*25), 'magic', null); p.statuses.burn = Math.max(p.statuses.burn||0, 2); }
+        else { applyPlayerDamage(Math.round(140+G.room.depth*25), 'magic', null); p.statuses.burn = { stacks:2, t:3 }; }
       }
       for (const id in Net.guests){
         const g = Net.guests[id]; if (g.dead) continue;
@@ -1867,12 +1879,12 @@ function relicApplyEff(e, p, base){
     G.effects.push({ type:'ring', x:480, y:320, radius:e.ring||540, t:0, dur:1, color:e.color||'#8ad8e8' });
     for (const m of G.mobs){
       const immune = m.immune||[];
-      if (e.burn && !immune.includes('burn')) m.statuses.burn = Math.max(m.statuses.burn||0, e.burn);
+      if (e.burn && !immune.includes('burn')) addBurn(m, e.burn);
       if (e.chill && !immune.includes('chill')) m.statuses.chill = Math.max(m.statuses.chill||0, e.chill);
       if (e.stun && !immune.includes('stun')) m.statuses.stun = Math.max(m.statuses.stun||0, e.stun);
       if (e.fear && !immune.includes('fear')) m.statuses.fear = Math.max(m.statuses.fear||0, e.fear);
       if (e.curse && !immune.includes('fear')) m.statuses.curse = Math.max(m.statuses.curse||0, e.curse);
-      if (e.dot && !immune.includes('dot')) m.statuses.dot = { dps:e.dot, t:e.dotDur||3 };
+      if (e.dot && !immune.includes('dot')) addPoison(m, e.dot, e.dotDur||3);
       m.flash = .12;
     }
   } else if (e.act==='dmgAll'){
