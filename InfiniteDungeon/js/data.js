@@ -53,60 +53,60 @@ function rollMobRarity(depth, luck, rooms){
 const SPELLS = {};
 function S(def){ SPELLS[def.id] = def; }
 
-S({ id:'slash',       name:'Slash',        kind:'melee', cd:0.55, cost:{endurance:4},  dmg:8,  scale:'force',         arc:1.9, reach:74, color:'#e8e3d0' });
-S({ id:'cleave',      name:'Cleave',       kind:'melee', cd:0.9,  cost:{endurance:9},  dmg:16, scale:'force',         arc:3.1, reach:86, color:'#ff9c4a' });
-S({ id:'stab',        name:'Stab',         kind:'melee', cd:0.3,  cost:{endurance:3},  dmg:6,  scale:'force',         arc:1.1, reach:66, color:'#cfd8e8', critBonus:15 });
-S({ id:'whirlwind',   name:'Whirlwind',    kind:'melee', cd:1.2,  cost:{endurance:14}, dmg:20, scale:'force',         arc:6.4, reach:96, color:'#9adcff' });
-S({ id:'shieldbash',  name:'Shield Bash',  kind:'melee', cd:1.4,  cost:{endurance:10}, dmg:10, scale:'force',         arc:1.5, reach:70, color:'#8fb0c8', stun:0.9 });
-S({ id:'execution',   name:'Execution',    kind:'melee', cd:2.2,  cost:{endurance:16}, dmg:34, scale:'force',         arc:1.3, reach:80, color:'#ff3355', execBonus:1, crit:true });
-S({ id:'bladestorm',  name:'Blade Storm',  kind:'cloud', cd:3.5,  cost:{mana:22},      dmg:12, scale:'force',         radius:110, ticks:6, duration:2.2, color:'#9adcff' });
-S({ id:'charge',      name:'Charge',       kind:'dash',  cd:2.0,  cost:{endurance:12}, dmg:14, scale:'force',         color:'#ff9c4a', dashDist:260 });
+S({ id:'slash',       name:'Slash',        kind:'melee', cd:0.55, cost:{endurance:4},  dmg:8,  scale:'force',         arc:1.9, reach:74, color:'#e8e3d0', desc:'A melee sweep that strikes every enemy in a 74px arc for 8 base damage.' });
+S({ id:'cleave',      name:'Cleave',       kind:'melee', cd:0.9,  cost:{endurance:9},  dmg:16, scale:'force',         arc:3.1, reach:86, color:'#ff9c4a', desc:'A melee sweep that strikes every enemy in a 86px arc for 16 base damage.' });
+S({ id:'stab',        name:'Stab',         kind:'melee', cd:0.3,  cost:{endurance:3},  dmg:6,  scale:'force',         arc:1.1, reach:66, color:'#cfd8e8', critBonus:15, desc:'A melee sweep that strikes every enemy in a 66px arc for 6 base damage. +15% crit chance.' });
+S({ id:'whirlwind',   name:'Whirlwind',    kind:'melee', cd:1.2,  cost:{endurance:14}, dmg:20, scale:'force',         arc:6.4, reach:96, color:'#9adcff', desc:'A melee sweep that strikes every enemy in a 96px arc for 20 base damage.' });
+S({ id:'shieldbash',  name:'Shield Bash',  kind:'melee', cd:1.4,  cost:{endurance:10}, dmg:10, scale:'force',         arc:1.5, reach:70, color:'#8fb0c8', stun:0.9, desc:'A melee sweep that strikes every enemy in a 70px arc for 10 base damage. Stuns 0.9s.' });
+S({ id:'execution',   name:'Execution',    kind:'melee', cd:2.2,  cost:{endurance:16}, dmg:34, scale:'force',         arc:1.3, reach:80, color:'#ff3355', execBonus:1, crit:true, desc:'A melee sweep that strikes every enemy in a 80px arc for 34 base damage.' });
+S({ id:'bladestorm',  name:'Blade Storm',  kind:'cloud', cd:3.5,  cost:{mana:22},      dmg:12, scale:'force',         radius:110, ticks:6, duration:2.2, color:'#9adcff', desc:'A zone at the cursor: 6 pulses of 12 base damage over 2.2s.' });
+S({ id:'charge',      name:'Charge',       kind:'dash',  cd:2.0,  cost:{endurance:12}, dmg:14, scale:'force',         color:'#ff9c4a', dashDist:260, desc:'Dashes 260px forward. Hits enemies you pass for 14 base.' });
 
-S({ id:'fireball',    name:'Fireball',     kind:'projectile', cd:0.7, cost:{mana:9},  dmg:14, scale:'intelligence', speed:340, size:9, color:'#ff7031', burn:3 });
-S({ id:'iceshard',    name:'Ice Shard',    kind:'projectile', cd:0.6, cost:{mana:8},  dmg:10, scale:'intelligence', speed:380, size:7, color:'#7ad8ff', chill:1.4 });
-S({ id:'poisonbolt',  name:'Poison Bolt',  kind:'projectile', cd:0.8, cost:{mana:10}, dmg:7,  scale:'intelligence', speed:300, size:8, color:'#7fc832', dot:5, dotDur:4 });
-S({ id:'shadowbolt',  name:'Shadow Bolt',  kind:'projectile', cd:0.75,cost:{mana:11}, dmg:13, scale:'intelligence', speed:360, size:9, color:'#a05ad8' });
+S({ id:'fireball',    name:'Fireball',     kind:'projectile', cd:0.7, cost:{mana:9},  dmg:14, scale:'intelligence', speed:340, size:9, color:'#ff7031', burn:3, desc:'Fires a projectile for 14 base damage. Applies burn stacks.' });
+S({ id:'iceshard',    name:'Ice Shard',    kind:'projectile', cd:0.6, cost:{mana:8},  dmg:10, scale:'intelligence', speed:380, size:7, color:'#7ad8ff', chill:1.4, desc:'Fires a projectile for 10 base damage. Applies chill 1.4s.' });
+S({ id:'poisonbolt',  name:'Poison Bolt',  kind:'projectile', cd:0.8, cost:{mana:10}, dmg:7,  scale:'intelligence', speed:300, size:8, color:'#7fc832', dot:5, dotDur:4, desc:'Fires a projectile for 7 base damage. Applies poison stacks.' });
+S({ id:'shadowbolt',  name:'Shadow Bolt',  kind:'projectile', cd:0.75,cost:{mana:11}, dmg:13, scale:'intelligence', speed:360, size:9, color:'#a05ad8', desc:'Fires a projectile for 13 base damage.' });
 S({ id:'voidlance',   name:'Void Lance',   kind:'projectile', cd:1.6, cost:{mana:20}, dmg:30, scale:'intelligence', speed:520, size:12, pierce:3, trail:true, rar:5, color:'#d84aff', crit:true, desc:'Fires a fast projectile for 30 base damage. Pierces 3 enemies. Guaranteed critical hits.' });
-S({ id:'lightning',   name:'Lightning',    kind:'projectile', cd:0.9, cost:{mana:13}, dmg:17, scale:'intelligence', speed:700, size:6, color:'#ffe95a', pierce:2 });
-S({ id:'arcanemissile',name:'Arcane Missiles',kind:'projectile',cd:1.1,cost:{mana:14}, dmg:7, scale:'intelligence', speed:400, size:6, color:'#c878ff', count:3, spread:0.35 });
-S({ id:'rockthrow',   name:'Rock Throw',   kind:'projectile', cd:1.0, cost:{mana:9},  dmg:16, scale:'force',        speed:320, size:11, color:'#a08a68', stun:0.5 });
-S({ id:'bullet',      name:'Quick Shot',   kind:'projectile', cd:0.35,cost:{mana:3},  dmg:7,  scale:'force',        speed:520, size:5, color:'#ffe9b0', crit:true });
-S({ id:'powerbolt',   name:'Power Bolt',   kind:'projectile', cd:0.8, cost:{mana:10}, dmg:13, scale:'intelligence', speed:380, size:9, color:'#ffd75a' });
-S({ id:'venomspit',   name:'Venom Spit',   kind:'projectile', cd:0.7, cost:{mana:8},  dmg:6,  scale:'intelligence', speed:330, size:8, color:'#8fd832', dot:7, dotDur:3 });
-S({ id:'holybolt',    name:'Holy Bolt',    kind:'projectile', cd:0.6, cost:{mana:8},  dmg:11, scale:'intelligence', speed:420, size:8, color:'#fff2b0' });
+S({ id:'lightning',   name:'Lightning',    kind:'projectile', cd:0.9, cost:{mana:13}, dmg:17, scale:'intelligence', speed:700, size:6, color:'#ffe95a', pierce:2, desc:'Fires a projectile for 17 base damage. Pierces 2 enemies.' });
+S({ id:'arcanemissile',name:'Arcane Missiles',kind:'projectile',cd:1.1,cost:{mana:14}, dmg:7, scale:'intelligence', speed:400, size:6, color:'#c878ff', count:3, spread:0.35, desc:'Fires 3 projectiles (7 base each) in a spread.' });
+S({ id:'rockthrow',   name:'Rock Throw',   kind:'projectile', cd:1.0, cost:{mana:9},  dmg:16, scale:'force',        speed:320, size:11, color:'#a08a68', stun:0.5, desc:'Fires a projectile for 16 base damage. Applies stun 0.5s.' });
+S({ id:'bullet',      name:'Quick Shot',   kind:'projectile', cd:0.35,cost:{mana:3},  dmg:7,  scale:'force',        speed:520, size:5, color:'#ffe9b0', crit:true, desc:'Fires a projectile for 7 base damage. Guaranteed critical hits.' });
+S({ id:'powerbolt',   name:'Power Bolt',   kind:'projectile', cd:0.8, cost:{mana:10}, dmg:13, scale:'intelligence', speed:380, size:9, color:'#ffd75a', desc:'Fires a projectile for 13 base damage.' });
+S({ id:'venomspit',   name:'Venom Spit',   kind:'projectile', cd:0.7, cost:{mana:8},  dmg:6,  scale:'intelligence', speed:330, size:8, color:'#8fd832', dot:7, dotDur:3, desc:'Fires a projectile for 6 base damage. Applies poison stacks.' });
+S({ id:'holybolt',    name:'Holy Bolt',    kind:'projectile', cd:0.6, cost:{mana:8},  dmg:11, scale:'intelligence', speed:420, size:8, color:'#fff2b0', desc:'Fires a projectile for 11 base damage.' });
 S({ id:'meteor',      name:'Meteor',       kind:'cloud', cd:5,    cost:{mana:34},      dmg:45, scale:'intelligence', radius:130, ticks:1, duration:0.7, delay:0.8, boom:8, trail:true, rar:6, color:'#ff5020', desc:'A zone at the cursor: 1 pulse of 45 base damage over 0.7s. Ends in a shockwave.' });
-S({ id:'arrowrain',   name:'Arrow Rain',   kind:'cloud', cd:3,    cost:{mana:20},      dmg:9,  scale:'force',        radius:100, ticks:5, duration:1.8, color:'#d8c88f' });
-S({ id:'plaguecloud', name:'Plague Cloud', kind:'cloud', cd:4,    cost:{mana:24},      dmg:6,  scale:'intelligence', radius:120, ticks:8, duration:3.2, color:'#7fc832', dot:4, dotDur:2 });
+S({ id:'arrowrain',   name:'Arrow Rain',   kind:'cloud', cd:3,    cost:{mana:20},      dmg:9,  scale:'force',        radius:100, ticks:5, duration:1.8, color:'#d8c88f', desc:'A zone at the cursor: 5 pulses of 9 base damage over 1.8s.' });
+S({ id:'plaguecloud', name:'Plague Cloud', kind:'cloud', cd:4,    cost:{mana:24},      dmg:6,  scale:'intelligence', radius:120, ticks:8, duration:3.2, color:'#7fc832', dot:4, dotDur:2, desc:'A zone at the cursor: 8 pulses of 6 base damage over 3.2s. Applies poison stacks.' });
 
-S({ id:'frostnova',   name:'Frost Nova',   kind:'nova', cd:3.2, cost:{mana:22}, dmg:18, scale:'intelligence', radius:150, chill:2.2, color:'#7ad8ff' });
-S({ id:'firenova',    name:'Flame Ring',   kind:'nova', cd:3.6, cost:{mana:26}, dmg:26, scale:'intelligence', radius:160, burn:4, color:'#ff7031' });
-S({ id:'holyburst',   name:'Holy Burst',   kind:'nova', cd:3.0, cost:{mana:20}, dmg:20, scale:'intelligence', radius:150, color:'#fff2b0' });
-S({ id:'shockwave',   name:'Shockwave',    kind:'nova', cd:3.4, cost:{endurance:18}, dmg:24, scale:'force', radius:160, stun:0.7, color:'#c8b088' });
-S({ id:'wail',        name:'Dread Wail',   kind:'nova', cd:3.8, cost:{mana:22}, dmg:12, scale:'intelligence', radius:170, fear:2.5, color:'#a05ad8' });
+S({ id:'frostnova',   name:'Frost Nova',   kind:'nova', cd:3.2, cost:{mana:22}, dmg:18, scale:'intelligence', radius:150, chill:2.2, color:'#7ad8ff', desc:'Detonates around you: 18 base damage in a 150px radius. Applies chill 2.3s.' });
+S({ id:'firenova',    name:'Flame Ring',   kind:'nova', cd:3.6, cost:{mana:26}, dmg:26, scale:'intelligence', radius:160, burn:4, color:'#ff7031', desc:'Detonates around you: 26 base damage in a 160px radius. Applies burn stacks.' });
+S({ id:'holyburst',   name:'Holy Burst',   kind:'nova', cd:3.0, cost:{mana:20}, dmg:20, scale:'intelligence', radius:150, color:'#fff2b0', desc:'Detonates around you: 20 base damage in a 150px radius.' });
+S({ id:'shockwave',   name:'Shockwave',    kind:'nova', cd:3.4, cost:{endurance:18}, dmg:24, scale:'force', radius:160, stun:0.7, color:'#c8b088', desc:'Detonates around you: 24 base damage in a 160px radius. Applies stun 0.9s.' });
+S({ id:'wail',        name:'Dread Wail',   kind:'nova', cd:3.8, cost:{mana:22}, dmg:12, scale:'intelligence', radius:170, fear:2.5, color:'#a05ad8', desc:'Detonates around you: 12 base damage in a 170px radius. Applies fear 2.5s.' });
 
-S({ id:'heal',        name:'Heal',         kind:'heal', cd:3.0, cost:{mana:16}, heal:330, scale:'intelligence', color:'#6fe86f' });
-S({ id:'greaterheal', name:'Greater Heal', kind:'heal', cd:5.0, cost:{mana:32}, heal:770, scale:'intelligence', color:'#6fe86f' });
-S({ id:'regen',       name:'Regeneration', kind:'heal', cd:6.0, cost:{mana:20}, heal:66,  scale:'intelligence', hot:8, hotDur:8, color:'#a8f0a8' });
-S({ id:'pray',        name:'Prayer',       kind:'heal', cd:4.5, cost:{mana:24}, heal:440, scale:'intelligence', color:'#fff2b0', buff:'blessing', buffDur:6 });
-S({ id:'lifedrain',   name:'Life Drain',   kind:'drain',cd:1.4, cost:{mana:12}, dmg:12, scale:'intelligence', speed:260, size:10, color:'#c03090', leech:0.8 });
-S({ id:'vampiretouch',name:'Vampiric Touch',kind:'melee',cd:1.0, cost:{mana:10}, dmg:16, scale:'intelligence', arc:1.6, reach:70, color:'#c03090', leech:0.6 });
+S({ id:'heal',        name:'Heal',         kind:'heal', cd:3.0, cost:{mana:16}, heal:330, scale:'intelligence', color:'#6fe86f', desc:'Restores 330 HP instantly.' });
+S({ id:'greaterheal', name:'Greater Heal', kind:'heal', cd:5.0, cost:{mana:32}, heal:770, scale:'intelligence', color:'#6fe86f', desc:'Restores 770 HP instantly.' });
+S({ id:'regen',       name:'Regeneration', kind:'heal', cd:6.0, cost:{mana:20}, heal:66,  scale:'intelligence', hot:8, hotDur:8, color:'#a8f0a8', desc:'Restores 66 HP instantly, then 8/s for 8s.' });
+S({ id:'pray',        name:'Prayer',       kind:'heal', cd:4.5, cost:{mana:24}, heal:440, scale:'intelligence', color:'#fff2b0', buff:'blessing', buffDur:6, desc:'Restores 440 HP instantly. Grants Blessing for 6s.' });
+S({ id:'lifedrain',   name:'Life Drain',   kind:'drain',cd:1.4, cost:{mana:12}, dmg:12, scale:'intelligence', speed:260, size:10, color:'#c03090', leech:0.8, desc:'Fires a draining bolt for 12 base that heals you for 80% of the damage dealt.' });
+S({ id:'vampiretouch',name:'Vampiric Touch',kind:'melee',cd:1.0, cost:{mana:10}, dmg:16, scale:'intelligence', arc:1.6, reach:70, color:'#c03090', leech:0.6, desc:'A melee sweep that strikes every enemy in a 70px arc for 16 base damage.' });
 
-S({ id:'rage',        name:'Rage',         kind:'buff', cd:8, cost:{endurance:12}, buff:'rage',    dur:8, amount:0.45, color:'#ff5533' });
-S({ id:'blessing',    name:'Blessing',     kind:'buff', cd:8, cost:{mana:18},      buff:'blessing',dur:10, amount:0.4, color:'#ffe95a' });
-S({ id:'haste',       name:'Haste',        kind:'buff', cd:8, cost:{mana:16},      buff:'haste',   dur:6, amount:0.5,  color:'#7ad8ff' });
-S({ id:'stoneskin',   name:'Stoneskin',    kind:'buff', cd:9, cost:{mana:20},      buff:'stoneskin',dur:8, amount:0.5, color:'#c8b088' });
-S({ id:'warcry',      name:'War Cry',      kind:'buff', cd:9, cost:{endurance:14}, buff:'rage',    dur:6, amount:0.35, color:'#ff9c4a', novaStun:0.6, radius:170 });
-S({ id:'curse',       name:'Curse',        kind:'nova', cd:5, cost:{mana:18}, dmg:0, scale:'intelligence', radius:180, curse:5, color:'#a05ad8' });
+S({ id:'rage',        name:'Rage',         kind:'buff', cd:8, cost:{endurance:12}, buff:'rage',    dur:8, amount:0.45, color:'#ff5533', desc:'Grants Rage: +45% force for 8s.' });
+S({ id:'blessing',    name:'Blessing',     kind:'buff', cd:8, cost:{mana:18},      buff:'blessing',dur:10, amount:0.4, color:'#ffe95a', desc:'Grants Blessing: +40% armor and magic armor for 10s.' });
+S({ id:'haste',       name:'Haste',        kind:'buff', cd:8, cost:{mana:16},      buff:'haste',   dur:6, amount:0.5,  color:'#7ad8ff', desc:'Grants Haste: +50% movement speed for 6s.' });
+S({ id:'stoneskin',   name:'Stoneskin',    kind:'buff', cd:9, cost:{mana:20},      buff:'stoneskin',dur:8, amount:0.5, color:'#c8b088', desc:'Grants Stoneskin: +50% armor for 8s.' });
+S({ id:'warcry',      name:'War Cry',      kind:'buff', cd:9, cost:{endurance:14}, buff:'rage',    dur:6, amount:0.35, color:'#ff9c4a', novaStun:0.6, radius:170, desc:'Grants Rage: +35% force for 6s. Also stuns nearby enemies for 0.6s.' });
+S({ id:'curse',       name:'Curse',        kind:'nova', cd:5, cost:{mana:18}, dmg:0, scale:'intelligence', radius:180, curse:5, color:'#a05ad8', desc:'Detonates around you: 0 base damage in a 180px radius. Applies curse 5s.' });
 
-S({ id:'dash',        name:'Dash',         kind:'dash',  cd:1.2, cost:{endurance:8},  color:'#d8d2c4', dashDist:200 });
-S({ id:'shadowstep',  name:'Shadow Step',  kind:'dash',  cd:2.0, cost:{mana:12},      color:'#a05ad8', dashDist:260, invuln:0.5 });
-S({ id:'blink',       name:'Blink',        kind:'blink', cd:2.5, cost:{mana:14},      color:'#c878ff', blinkDist:280 });
+S({ id:'dash',        name:'Dash',         kind:'dash',  cd:1.2, cost:{endurance:8},  color:'#d8d2c4', dashDist:200, desc:'Dashes 200px forward.' });
+S({ id:'shadowstep',  name:'Shadow Step',  kind:'dash',  cd:2.0, cost:{mana:12},      color:'#a05ad8', dashDist:260, invuln:0.5, desc:'Dashes 260px forward. Untouchable for 0.5s.' });
+S({ id:'blink',       name:'Blink',        kind:'blink', cd:2.5, cost:{mana:14},      color:'#c878ff', blinkDist:280, desc:'Teleports 280px forward.' });
 
-S({ id:'summon_skel', name:'Raise Skeleton', kind:'summon', cd:6, cost:{mana:26}, summon:'skel_minion', count:1, color:'#d8d2c4' });
-S({ id:'summon_wolf', name:'Spirit Wolf',    kind:'summon', cd:7, cost:{mana:28}, summon:'wolf_minion', count:1, color:'#8fa8c8' });
-S({ id:'summon_golem',name:'Stone Golem',    kind:'summon', cd:10,cost:{mana:40}, summon:'golem_minion',count:1, color:'#a08a68' });
-S({ id:'summon_imp',  name:'Call Imp',       kind:'summon', cd:6, cost:{mana:24}, summon:'imp_minion',  count:1, color:'#ff7031' });
-S({ id:'summon_bat',  name:'Swarm Bats',     kind:'summon', cd:7, cost:{mana:26}, summon:'bat_minion',  count:3, color:'#6b5a7a' });
+S({ id:'summon_skel', name:'Raise Skeleton', kind:'summon', cd:6, cost:{mana:26}, summon:'skel_minion', count:1, color:'#d8d2c4', desc:'Summons 1× Skeleton that fights for you.' });
+S({ id:'summon_wolf', name:'Spirit Wolf',    kind:'summon', cd:7, cost:{mana:28}, summon:'wolf_minion', count:1, color:'#8fa8c8', desc:'Summons 1× Spirit Wolf that fights for you.' });
+S({ id:'summon_golem',name:'Stone Golem',    kind:'summon', cd:10,cost:{mana:40}, summon:'golem_minion',count:1, color:'#a08a68', desc:'Summons 1× Golem that fights for you.' });
+S({ id:'summon_imp',  name:'Call Imp',       kind:'summon', cd:6, cost:{mana:24}, summon:'imp_minion',  count:1, color:'#ff7031', desc:'Summons 1× Imp that fights for you.' });
+S({ id:'summon_bat',  name:'Swarm Bats',     kind:'summon', cd:7, cost:{mana:26}, summon:'bat_minion',  count:3, color:'#6b5a7a', desc:'Summons 3× Bat that fight for you.' });
 
 /* ------------------- New-generation spells -------------------
    New kinds: strike (delayed AOE at cursor) · wall (a line that burns/blocks)
@@ -115,139 +115,139 @@ S({ id:'summon_bat',  name:'Swarm Bats',     kind:'summon', cd:7, cost:{mana:26}
    Higher rarity = more effect stats, and cost scales in the rarity pass below. */
 
 /* melee */
-S({ id:'riposte',      name:'Riposte',        kind:'melee', cd:0.8,  cost:{endurance:7},  dmg:12, scale:'force', arc:1.2, reach:72,  color:'#cfd8e8', critBonus:25 });
-S({ id:'crushingblow', name:'Crushing Blow',  kind:'melee', cd:1.8,  cost:{endurance:15}, dmg:22, scale:'force', arc:1.4, reach:76,  color:'#c8b088', stun:1.2, shake:3 });
-S({ id:'reap',         name:'Reap',           kind:'melee', cd:1.2,  cost:{endurance:12}, dmg:15, scale:'force', arc:2.4, reach:84,  color:'#c03090', leech:.35, crit:true });
-S({ id:'skewer',       name:'Skewer',         kind:'melee', cd:0.9,  cost:{endurance:8},  dmg:11, scale:'force', arc:0.5, reach:112, color:'#d8d2c4', crit:true });
-S({ id:'mooncleave',   name:'Moon Cleave',    kind:'melee', cd:1.1,  cost:{endurance:11}, dmg:14, scale:'force', arc:2.8, reach:90,  color:'#bfe8ff', burn:2.5 });
-S({ id:'frostedge',    name:'Frost Edge',     kind:'melee', cd:1.0,  cost:{endurance:10}, dmg:12, scale:'force', arc:1.8, reach:78,  color:'#7ad8ff', chill:1.8 });
-S({ id:'bloodboil',    name:'Blood Boil',     kind:'melee', cd:1.2,  cost:{mana:12},      dmg:18, scale:'intelligence', arc:1.5, reach:74, color:'#c03090', leech:.5 });
+S({ id:'riposte',      name:'Riposte',        kind:'melee', cd:0.8,  cost:{endurance:7},  dmg:12, scale:'force', arc:1.2, reach:72,  color:'#cfd8e8', critBonus:25, desc:'A melee sweep that strikes every enemy in a 72px arc for 12 base damage. +25% crit chance.' });
+S({ id:'crushingblow', name:'Crushing Blow',  kind:'melee', cd:1.8,  cost:{endurance:15}, dmg:22, scale:'force', arc:1.4, reach:76,  color:'#c8b088', stun:1.2, shake:3, desc:'A melee sweep that strikes every enemy in a 76px arc for 22 base damage. Stuns 1.2s.' });
+S({ id:'reap',         name:'Reap',           kind:'melee', cd:1.2,  cost:{endurance:12}, dmg:15, scale:'force', arc:2.4, reach:84,  color:'#c03090', leech:.35, crit:true, desc:'A melee sweep that strikes every enemy in a 84px arc for 15 base damage.' });
+S({ id:'skewer',       name:'Skewer',         kind:'melee', cd:0.9,  cost:{endurance:8},  dmg:11, scale:'force', arc:0.5, reach:112, color:'#d8d2c4', crit:true, desc:'A melee sweep that strikes every enemy in a 112px arc for 11 base damage.' });
+S({ id:'mooncleave',   name:'Moon Cleave',    kind:'melee', cd:1.1,  cost:{endurance:11}, dmg:14, scale:'force', arc:2.8, reach:90,  color:'#bfe8ff', burn:2.5, desc:'A melee sweep that strikes every enemy in a 90px arc for 14 base damage. Applies burn stacks.' });
+S({ id:'frostedge',    name:'Frost Edge',     kind:'melee', cd:1.0,  cost:{endurance:10}, dmg:12, scale:'force', arc:1.8, reach:78,  color:'#7ad8ff', chill:1.8, desc:'A melee sweep that strikes every enemy in a 78px arc for 12 base damage.' });
+S({ id:'bloodboil',    name:'Blood Boil',     kind:'melee', cd:1.2,  cost:{mana:12},      dmg:18, scale:'intelligence', arc:1.5, reach:74, color:'#c03090', leech:.5, desc:'A melee sweep that strikes every enemy in a 74px arc for 18 base damage.' });
 
 /* strikes — delayed AOE at the cursor */
 S({ id:'skyfall',       name:'Skyfall Bolt',   kind:'strike', cd:2.2, cost:{mana:16}, dmg:34, scale:'intelligence', radius:80,  delay:.5,  stun:.4, rar:5, color:'#ffe95a', desc:'A blast crashes on the cursor after 0.5s for 34 base damage. Applies stun 2.7s.' });
-S({ id:'icecomet',      name:'Ice Comet',      kind:'strike', cd:2.4, cost:{mana:18}, dmg:28, scale:'intelligence', radius:95,  delay:.7,  chill:2.5, color:'#7ad8ff' });
+S({ id:'icecomet',      name:'Ice Comet',      kind:'strike', cd:2.4, cost:{mana:18}, dmg:28, scale:'intelligence', radius:95,  delay:.7,  chill:2.5, color:'#7ad8ff', desc:'A blast crashes on the cursor after 0.7s for 28 base damage. Applies chill 2.5s.' });
 S({ id:'holypillar',    name:'Holy Pillar',    kind:'strike', cd:2.6, cost:{mana:20}, dmg:30, scale:'intelligence', radius:100, delay:.8,  selfHeal:260, rar:5, color:'#fff2b0', desc:'A blast crashes on the cursor after 0.8s for 30 base damage. Heals you 260 per blast.' });
-S({ id:'rockfall',      name:'Rockfall',       kind:'strike', cd:2.0, cost:{mana:14}, dmg:26, scale:'intelligence', radius:90,  delay:.6,  stun:.6, color:'#a08a68' });
-S({ id:'shadowrift',    name:'Shadow Rift',    kind:'strike', cd:2.8, cost:{mana:22}, dmg:24, scale:'intelligence', radius:110, delay:.7,  fear:2.5, color:'#a05ad8' });
-S({ id:'poisongeyser',  name:'Poison Geyser',  kind:'strike', cd:2.2, cost:{mana:16}, dmg:14, scale:'intelligence', radius:90,  delay:.6,  dot:9, dotDur:4, color:'#7fc832' });
-S({ id:'embercrash',    name:'Ember Crash',    kind:'strike', cd:1.8, cost:{mana:14}, dmg:24, scale:'intelligence', radius:85,  delay:.55, burn:4, color:'#ff7031' });
+S({ id:'rockfall',      name:'Rockfall',       kind:'strike', cd:2.0, cost:{mana:14}, dmg:26, scale:'intelligence', radius:90,  delay:.6,  stun:.6, color:'#a08a68', desc:'A blast crashes on the cursor after 0.6s for 26 base damage. Applies stun 0.8s.' });
+S({ id:'shadowrift',    name:'Shadow Rift',    kind:'strike', cd:2.8, cost:{mana:22}, dmg:24, scale:'intelligence', radius:110, delay:.7,  fear:2.5, color:'#a05ad8', desc:'A blast crashes on the cursor after 0.7s for 24 base damage. Applies fear 2.5s.' });
+S({ id:'poisongeyser',  name:'Poison Geyser',  kind:'strike', cd:2.2, cost:{mana:16}, dmg:14, scale:'intelligence', radius:90,  delay:.6,  dot:9, dotDur:4, color:'#7fc832', desc:'A blast crashes on the cursor after 0.6s for 14 base damage. Applies poison stacks.' });
+S({ id:'embercrash',    name:'Ember Crash',    kind:'strike', cd:1.8, cost:{mana:14}, dmg:24, scale:'intelligence', radius:85,  delay:.55, burn:4, color:'#ff7031', desc:'A blast crashes on the cursor after 0.55s for 24 base damage. Applies burn stacks.' });
 S({ id:'voidimplosion', name:'Void Implosion', kind:'strike', cd:3.0, cost:{mana:26}, dmg:44, scale:'intelligence', radius:115, delay:.9,  rar:6, shake:5, color:'#d84aff', desc:'A blast crashes on the cursor after 0.9s for 44 base damage.' });
 S({ id:'stormcall',     name:'Storm Call',     kind:'strike', cd:3.2, cost:{mana:24}, dmg:20, scale:'intelligence', radius:80,  delay:.8,  count:3, stun:1, rar:5, color:'#9adcff', desc:'11 delayed blasts strike the cursor area (20 base each). Applies stun 3.4s.' });
 
 /* walls */
-S({ id:'firewall',  name:'Wall of Fire',   kind:'wall', cd:5, cost:{mana:20}, dmg:10, scale:'intelligence', segs:7, wallDur:5, burn:3, color:'#ff7031' });
+S({ id:'firewall',  name:'Wall of Fire',   kind:'wall', cd:5, cost:{mana:20}, dmg:10, scale:'intelligence', segs:7, wallDur:5, burn:3, color:'#ff7031', desc:'A wall of 7 segments at the cursor, lasting 5s. Deals 10 to anything touching it. Applies burn stacks.' });
 S({ id:'stonewall', name:'Wall of Stone',  kind:'wall', cd:6, cost:{mana:16}, dmg:0,  scale:'force', segs:5, wallDur:7, block:true, rar:5, color:'#a08a68', desc:'A wall of 5 segments at the cursor, lasting 7s. Blocks passage.' });
-S({ id:'thornwall', name:'Wall of Thorns', kind:'wall', cd:5, cost:{mana:18}, dmg:8,  scale:'intelligence', segs:6, wallDur:5, dot:6, dotDur:3, color:'#5a8f3a' });
-S({ id:'frostwall', name:'Frost Wall',     kind:'wall', cd:5, cost:{mana:18}, dmg:8,  scale:'intelligence', segs:6, wallDur:5, chill:2, color:'#7ad8ff' });
+S({ id:'thornwall', name:'Wall of Thorns', kind:'wall', cd:5, cost:{mana:18}, dmg:8,  scale:'intelligence', segs:6, wallDur:5, dot:6, dotDur:3, color:'#5a8f3a', desc:'A wall of 6 segments at the cursor, lasting 5s. Deals 8 to anything touching it. Applies poison stacks.' });
+S({ id:'frostwall', name:'Frost Wall',     kind:'wall', cd:5, cost:{mana:18}, dmg:8,  scale:'intelligence', segs:6, wallDur:5, chill:2, color:'#7ad8ff', desc:'A wall of 6 segments at the cursor, lasting 5s. Deals 8 to anything touching it. Applies chill.' });
 S({ id:'voidwall',  name:'Void Wall',      kind:'wall', cd:6, cost:{mana:24}, dmg:14, scale:'intelligence', segs:7, wallDur:5, rar:5, color:'#a05ad8', desc:'A wall of 7 segments at the cursor, lasting 5s. Deals 14 to anything touching it.' });
 S({ id:'lightwall', name:'Wall of Dawn',   kind:'wall', cd:6, cost:{mana:22}, dmg:12, scale:'intelligence', segs:7, wallDur:6, rar:5, color:'#ffe9b0', desc:'A wall of 7 segments at the cursor, lasting 6s. Deals 12 to anything touching it.' });
 
 /* leaps — a forward jump that slams down */
-S({ id:'swordjump',   name:'Sword Leap',    kind:'leap', cd:2.4, cost:{endurance:14}, dmg:26, scale:'force', radius:100, leapDist:260, shake:3, color:'#e8e3d0' });
+S({ id:'swordjump',   name:'Sword Leap',    kind:'leap', cd:2.4, cost:{endurance:14}, dmg:26, scale:'force', radius:100, leapDist:260, shake:3, color:'#e8e3d0', desc:'Leaps 260px forward and slams: 26 base damage in a 100px radius.' });
 S({ id:'seismicleap', name:'Seismic Leap',  kind:'leap', cd:3.0, cost:{endurance:18}, dmg:32, scale:'force', radius:130, leapDist:240, stun:.8, shake:5, rar:5, color:'#c8b088', desc:'Leaps 240px forward and slams: 32 base damage in a 130px radius. Stuns 3.4s. Shakes the screen.' });
-S({ id:'shadowpounce',name:'Shadow Pounce', kind:'leap', cd:2.6, cost:{mana:16}, dmg:22, scale:'intelligence', radius:100, leapDist:280, fear:2, color:'#a05ad8' });
+S({ id:'shadowpounce',name:'Shadow Pounce', kind:'leap', cd:2.6, cost:{mana:16}, dmg:22, scale:'intelligence', radius:100, leapDist:280, fear:2, color:'#a05ad8', desc:'Leaps 280px forward and slams: 22 base damage in a 100px radius. Applies fear.' });
 S({ id:'cometdive',   name:'Comet Dive',    kind:'leap', cd:3.2, cost:{mana:20}, dmg:30, scale:'intelligence', radius:120, leapDist:300, burn:4, shake:4, rar:5, color:'#ff5020', desc:'Leaps 300px forward and slams: 30 base damage in a 120px radius. Applies burn stacks. Shakes the screen.' });
 
 /* waves — short-range piercing knockback projectiles */
-S({ id:'flamewave', name:'Flame Wave', kind:'projectile', cd:2.2, cost:{mana:16}, dmg:18, scale:'intelligence', speed:300, size:26, pierce:99, projLife:.55, knock:40, burn:3, color:'#ff7031' });
-S({ id:'tidalwave', name:'Tidal Wave', kind:'projectile', cd:2.4, cost:{mana:18}, dmg:16, scale:'intelligence', speed:280, size:30, pierce:99, projLife:.6,  knock:70, chill:2.5, color:'#4a8fd8' });
-S({ id:'sandwave',  name:'Sand Wave',  kind:'projectile', cd:2.0, cost:{endurance:12}, dmg:14, scale:'force', speed:320, size:24, pierce:99, projLife:.5, knock:30, stun:.5, color:'#c8b088' });
-S({ id:'sonicwave', name:'Sonic Wave', kind:'projectile', cd:1.8, cost:{endurance:10}, dmg:16, scale:'force', speed:380, size:22, pierce:99, projLife:.45, knock:45, color:'#d8d2c4' });
+S({ id:'flamewave', name:'Flame Wave', kind:'projectile', cd:2.2, cost:{mana:16}, dmg:18, scale:'intelligence', speed:300, size:26, pierce:99, projLife:.55, knock:40, burn:3, color:'#ff7031', desc:'Fires a projectile for 18 base damage. Pierces everything in its path. Applies burn stacks. Knocks back.' });
+S({ id:'tidalwave', name:'Tidal Wave', kind:'projectile', cd:2.4, cost:{mana:18}, dmg:16, scale:'intelligence', speed:280, size:30, pierce:99, projLife:.6,  knock:70, chill:2.5, color:'#4a8fd8', desc:'Fires a projectile for 16 base damage. Pierces everything in its path. Applies chill 2.5s. Knocks back.' });
+S({ id:'sandwave',  name:'Sand Wave',  kind:'projectile', cd:2.0, cost:{endurance:12}, dmg:14, scale:'force', speed:320, size:24, pierce:99, projLife:.5, knock:30, stun:.5, color:'#c8b088', desc:'Fires a projectile for 14 base damage. Pierces everything in its path. Applies stun 1.1s. Knocks back.' });
+S({ id:'sonicwave', name:'Sonic Wave', kind:'projectile', cd:1.8, cost:{endurance:10}, dmg:16, scale:'force', speed:380, size:22, pierce:99, projLife:.45, knock:45, color:'#d8d2c4', desc:'Fires a projectile for 16 base damage. Pierces everything in its path. Knocks back.' });
 S({ id:'soulwave',  name:'Soul Wave',  kind:'projectile', cd:2.6, cost:{mana:20}, dmg:20, scale:'intelligence', speed:260, size:28, pierce:99, projLife:.6, knock:50, fear:1.5, rar:5, color:'#a05ad8', desc:'Fires a fast projectile for 20 base damage. Pierces everything in its path. Applies fear 2.6s. Knocks back.' });
 
 /* chains — bounces from mob to mob */
-S({ id:'chainlightning', name:'Chain Lightning', kind:'chain', cd:2.0, cost:{mana:15}, dmg:22, scale:'intelligence', jumps:4, rar:4, color:'#ffe95a' });
-S({ id:'chainfrost',     name:'Chain Frost',     kind:'chain', cd:2.2, cost:{mana:16}, dmg:14, scale:'intelligence', jumps:4, chill:2, color:'#7ad8ff' });
-S({ id:'chaincurse',     name:'Chain Curse',     kind:'chain', cd:2.8, cost:{mana:18}, dmg:6,  scale:'intelligence', jumps:5, curse:4, color:'#a05ad8' });
-S({ id:'chainvenom',     name:'Chain Venom',     kind:'chain', cd:2.2, cost:{mana:15}, dmg:10, scale:'intelligence', jumps:4, dot:8, dotDur:3, color:'#7fc832' });
+S({ id:'chainlightning', name:'Chain Lightning', kind:'chain', cd:2.0, cost:{mana:15}, dmg:22, scale:'intelligence', jumps:4, rar:4, color:'#ffe95a', desc:'Lightning arcs from you to up to 4 enemies, dealing 22 base on the first hit and −15% per bounce.' });
+S({ id:'chainfrost',     name:'Chain Frost',     kind:'chain', cd:2.2, cost:{mana:16}, dmg:14, scale:'intelligence', jumps:4, chill:2, color:'#7ad8ff', desc:'Lightning arcs from you to up to 4 enemies, dealing 14 base on the first hit and −15% per bounce. Applies chill 2s.' });
+S({ id:'chaincurse',     name:'Chain Curse',     kind:'chain', cd:2.8, cost:{mana:18}, dmg:6,  scale:'intelligence', jumps:5, curse:4, color:'#a05ad8', desc:'Lightning arcs from you to up to 5 enemies, dealing 6 base on the first hit and −15% per bounce. Applies curse 4s.' });
+S({ id:'chainvenom',     name:'Chain Venom',     kind:'chain', cd:2.2, cost:{mana:15}, dmg:10, scale:'intelligence', jumps:4, dot:8, dotDur:3, color:'#7fc832', desc:'Lightning arcs from you to up to 4 enemies, dealing 10 base on the first hit and −15% per bounce. Applies poison stacks.' });
 
 /* orbits — blades spinning around you */
-S({ id:'bladeorbit',  name:'Blade Orbit',  kind:'orbit', cd:6, cost:{endurance:16}, dmg:12, scale:'force',         count:3, radius:74, duration:6, color:'#9adcff' });
-S({ id:'frostorbit',  name:'Frost Orbit',  kind:'orbit', cd:6, cost:{mana:18},      dmg:9,  scale:'intelligence', count:4, radius:80, duration:6, chill:1.5, color:'#7ad8ff' });
+S({ id:'bladeorbit',  name:'Blade Orbit',  kind:'orbit', cd:6, cost:{endurance:16}, dmg:12, scale:'force',         count:3, radius:74, duration:6, color:'#9adcff', desc:'3 blades orbit you for 6s, hitting anything close for 12 base per touch.' });
+S({ id:'frostorbit',  name:'Frost Orbit',  kind:'orbit', cd:6, cost:{mana:18},      dmg:9,  scale:'intelligence', count:4, radius:80, duration:6, chill:1.5, color:'#7ad8ff', desc:'4 blades orbit you for 6s, hitting anything close for 9 base per touch. Applies chill 2.8s.' });
 S({ id:'fireorbit',   name:'Fire Orbit',   kind:'orbit', cd:7, cost:{mana:20},      dmg:11, scale:'intelligence', count:4, radius:78, duration:6, burn:2, rar:5, color:'#ff7031', desc:'11 blades orbit you for 6s, hitting anything close for 11 base per touch. Applies burn stacks.' });
 S({ id:'spiritorbit', name:'Spirit Orbit', kind:'orbit', cd:7, cost:{mana:22},      dmg:13, scale:'intelligence', count:5, radius:86, duration:7, rar:5, color:'#c878ff', desc:'11 blades orbit you for 7s, hitting anything close for 13 base per touch.' });
 
 /* mines — armed traps at the cursor */
-S({ id:'firemine',   name:'Fire Mine',   kind:'mine', cd:3,   cost:{mana:12},     dmg:30, scale:'intelligence', radius:100, burn:4, color:'#ff7031' });
-S({ id:'frostmine',  name:'Frost Mine',  kind:'mine', cd:3,   cost:{mana:12},     dmg:22, scale:'intelligence', radius:100, chill:3, color:'#7ad8ff' });
-S({ id:'shockmine',  name:'Shock Mine',  kind:'mine', cd:3.4, cost:{endurance:14},dmg:26, scale:'force',        radius:110, stun:1, color:'#ffe95a' });
-S({ id:'plaguemine', name:'Plague Mine', kind:'mine', cd:3,   cost:{mana:14},     dmg:14, scale:'intelligence', radius:110, dot:10, dotDur:4, color:'#7fc832' });
+S({ id:'firemine',   name:'Fire Mine',   kind:'mine', cd:3,   cost:{mana:12},     dmg:30, scale:'intelligence', radius:100, burn:4, color:'#ff7031', desc:'Plants a mine at the cursor; it erupts for 30 base in a 100px radius when an enemy nears it (or after 12s). Applies burn stacks.' });
+S({ id:'frostmine',  name:'Frost Mine',  kind:'mine', cd:3,   cost:{mana:12},     dmg:22, scale:'intelligence', radius:100, chill:3, color:'#7ad8ff', desc:'Plants a mine at the cursor; it erupts for 22 base in a 100px radius when an enemy nears it (or after 12s). Applies chill 3s.' });
+S({ id:'shockmine',  name:'Shock Mine',  kind:'mine', cd:3.4, cost:{endurance:14},dmg:26, scale:'force',        radius:110, stun:1, color:'#ffe95a', desc:'Plants a mine at the cursor; it erupts for 26 base in a 110px radius when an enemy nears it (or after 12s). Applies stun 1s.' });
+S({ id:'plaguemine', name:'Plague Mine', kind:'mine', cd:3,   cost:{mana:14},     dmg:14, scale:'intelligence', radius:110, dot:10, dotDur:4, color:'#7fc832', desc:'Plants a mine at the cursor; it erupts for 14 base in a 110px radius when an enemy nears it (or after 12s). Applies poison stacks.' });
 
 /* summons — they have HP and a lifetime, and follow you room to room */
-S({ id:'summon_archer',  name:'Raise Archers',   kind:'summon', cd:7,  cost:{mana:24}, summon:'skel_archer', count:1, color:'#d8c8a8' });
-S({ id:'summon_wisp',    name:'Call Marsh Wisps',kind:'summon', cd:8,  cost:{mana:26}, summon:'fen_wisp',    count:2, color:'#7ad8a0' });
+S({ id:'summon_archer',  name:'Raise Archers',   kind:'summon', cd:7,  cost:{mana:24}, summon:'skel_archer', count:1, color:'#d8c8a8', desc:'Summons 1× Bone Archer that fights for you.' });
+S({ id:'summon_wisp',    name:'Call Marsh Wisps',kind:'summon', cd:8,  cost:{mana:26}, summon:'fen_wisp',    count:2, color:'#7ad8a0', desc:'Summons 2× Marsh Wisp that fight for you.' });
 S({ id:'summon_brute',   name:'Raise Brute',     kind:'summon', cd:10, cost:{mana:36}, summon:'grave_brute', count:1, rar:5, color:'#8a7a9a', desc:'Summons 1× Grave Brute that fights for you. Their hits apply fear.' });
 S({ id:'summon_voidling',name:'Summon Voidlings',kind:'summon', cd:8,  cost:{mana:28}, summon:'void_bat',    count:3, rar:5, color:'#6b4a9a', desc:'Summons 3× Voidling that fight for you. Their hits apply curse.' });
 
 /* buffs (reuse the four buff engines with new identities) */
-S({ id:'berserk',   name:'Berserk',    kind:'buff', cd:10, cost:{endurance:16}, buff:'rage',    dur:6,  amount:.6,  color:'#ff2233' });
-S({ id:'swiftness', name:'Swiftness',  kind:'buff', cd:9,  cost:{mana:14},      buff:'haste',   dur:8,  amount:.45, color:'#7ad8ff' });
-S({ id:'aegis',     name:'Aegis',      kind:'buff', cd:10, cost:{mana:20},      buff:'blessing',dur:10, amount:.5,  color:'#ffe95a' });
+S({ id:'berserk',   name:'Berserk',    kind:'buff', cd:10, cost:{endurance:16}, buff:'rage',    dur:6,  amount:.6,  color:'#ff2233', desc:'Grants Rage: +60% force for 6s.' });
+S({ id:'swiftness', name:'Swiftness',  kind:'buff', cd:9,  cost:{mana:14},      buff:'haste',   dur:8,  amount:.45, color:'#7ad8ff', desc:'Grants Haste: +45% movement speed for 8s.' });
+S({ id:'aegis',     name:'Aegis',      kind:'buff', cd:10, cost:{mana:20},      buff:'blessing',dur:10, amount:.5,  color:'#ffe95a', desc:'Grants Blessing: +50% armor and magic armor for 10s.' });
 
 /* novas */
-S({ id:'blizzard',    name:'Blizzard',    kind:'nova', cd:4,   cost:{mana:26}, dmg:16, scale:'intelligence', radius:180, chill:3, color:'#bfe8ff' });
-S({ id:'emberstorm',  name:'Ember Storm', kind:'nova', cd:4,   cost:{mana:26}, dmg:22, scale:'intelligence', radius:170, burn:4, color:'#ff7031' });
-S({ id:'thunderclap', name:'Thunder Clap',kind:'nova', cd:3.8, cost:{endurance:20}, dmg:20, scale:'force', radius:170, stun:1.1, shake:3, color:'#ffe95a' });
+S({ id:'blizzard',    name:'Blizzard',    kind:'nova', cd:4,   cost:{mana:26}, dmg:16, scale:'intelligence', radius:180, chill:3, color:'#bfe8ff', desc:'Detonates around you: 16 base damage in a 180px radius. Applies chill 3s.' });
+S({ id:'emberstorm',  name:'Ember Storm', kind:'nova', cd:4,   cost:{mana:26}, dmg:22, scale:'intelligence', radius:170, burn:4, color:'#ff7031', desc:'Detonates around you: 22 base damage in a 170px radius. Applies burn stacks.' });
+S({ id:'thunderclap', name:'Thunder Clap',kind:'nova', cd:3.8, cost:{endurance:20}, dmg:20, scale:'force', radius:170, stun:1.1, shake:3, color:'#ffe95a', desc:'Detonates around you: 20 base damage in a 170px radius. Applies stun 1.1s.' });
 S({ id:'voidnova',    name:'Void Nova',   kind:'nova', cd:4.4, cost:{mana:30}, dmg:34, scale:'intelligence', radius:175, rar:5, color:'#d84aff', desc:'Detonates around you: 34 base damage in a 175px radius.' });
-S({ id:'hallow',      name:'Hallow',      kind:'nova', cd:4,   cost:{mana:22}, dmg:14, scale:'intelligence', radius:160, selfHeal:300, color:'#fff2b0' });
+S({ id:'hallow',      name:'Hallow',      kind:'nova', cd:4,   cost:{mana:22}, dmg:14, scale:'intelligence', radius:160, selfHeal:300, color:'#fff2b0', desc:'Detonates around you: 14 base damage in a 160px radius. Heals you 300.' });
 
 /* projectiles */
-S({ id:'frostlance', name:'Frost Lance',  kind:'projectile', cd:1.4, cost:{mana:14}, dmg:20, scale:'intelligence', speed:420, size:10, chill:2.5, color:'#7ad8ff', crit:true });
-S({ id:'magmaball',  name:'Magma Ball',   kind:'projectile', cd:1.6, cost:{mana:15}, dmg:22, scale:'intelligence', speed:300, size:13, burn:4, color:'#ff5020' });
-S({ id:'stormarrow', name:'Storm Arrow',  kind:'projectile', cd:0.8, cost:{mana:9},  dmg:12, scale:'intelligence', speed:560, size:6,  pierce:2, color:'#ffe95a', crit:true });
-S({ id:'skullshot',  name:'Skull Shot',   kind:'projectile', cd:1.5, cost:{mana:13}, dmg:16, scale:'intelligence', speed:340, size:10, fear:2, color:'#a8b0d8', crit:true });
+S({ id:'frostlance', name:'Frost Lance',  kind:'projectile', cd:1.4, cost:{mana:14}, dmg:20, scale:'intelligence', speed:420, size:10, chill:2.5, color:'#7ad8ff', crit:true, desc:'Fires a projectile for 20 base damage. Guaranteed critical hits. Applies chill 2.5s.' });
+S({ id:'magmaball',  name:'Magma Ball',   kind:'projectile', cd:1.6, cost:{mana:15}, dmg:22, scale:'intelligence', speed:300, size:13, burn:4, color:'#ff5020', desc:'Fires a projectile for 22 base damage. Applies burn stacks.' });
+S({ id:'stormarrow', name:'Storm Arrow',  kind:'projectile', cd:0.8, cost:{mana:9},  dmg:12, scale:'intelligence', speed:560, size:6,  pierce:2, color:'#ffe95a', crit:true, desc:'Fires a projectile for 12 base damage. Pierces 2 enemies. Guaranteed critical hits.' });
+S({ id:'skullshot',  name:'Skull Shot',   kind:'projectile', cd:1.5, cost:{mana:13}, dmg:16, scale:'intelligence', speed:340, size:10, fear:2, color:'#a8b0d8', crit:true, desc:'Fires a projectile for 16 base damage. Guaranteed critical hits. Applies fear 2s.' });
 S({ id:'sunlance',   name:'Sun Lance',    kind:'projectile', cd:1.8, cost:{mana:18}, dmg:30, scale:'intelligence', speed:480, size:11, rar:5, trail:true, color:'#fff2b0', crit:true, desc:'Fires a fast projectile for 30 base damage. Guaranteed critical hits.' });
-S({ id:'shrapnel',   name:'Shrapnel',     kind:'projectile', cd:1.2, cost:{mana:12}, dmg:8,  scale:'force', speed:440, size:5,  count:5, spread:.5, color:'#c8c0b0' });
-S({ id:'darkorb',    name:'Dark Orb',     kind:'projectile', cd:1.9, cost:{mana:16}, dmg:14, scale:'intelligence', speed:220, size:15, dot:7, dotDur:4, color:'#5a3a8a' });
+S({ id:'shrapnel',   name:'Shrapnel',     kind:'projectile', cd:1.2, cost:{mana:12}, dmg:8,  scale:'force', speed:440, size:5,  count:5, spread:.5, color:'#c8c0b0', desc:'Fires 5 projectiles (8 base each) in a spread.' });
+S({ id:'darkorb',    name:'Dark Orb',     kind:'projectile', cd:1.9, cost:{mana:16}, dmg:14, scale:'intelligence', speed:220, size:15, dot:7, dotDur:4, color:'#5a3a8a', desc:'Fires a projectile for 14 base damage. Applies poison stacks.' });
 S({ id:'deadeye',    name:'Deadeye Shot', kind:'projectile', cd:2.4, cost:{mana:12}, dmg:30, scale:'force', speed:640, size:7,  critBonus:30, rar:5, color:'#ffd75a', desc:'Fires a fast projectile for 30 base damage. +30% crit chance.' });
 
 /* heals */
-S({ id:'mending',     name:'Mending',      kind:'heal', cd:1.6, cost:{mana:10}, heal:180, scale:'intelligence', color:'#6fe86f' });
+S({ id:'mending',     name:'Mending',      kind:'heal', cd:1.6, cost:{mana:10}, heal:180, scale:'intelligence', color:'#6fe86f', desc:'Restores 180 HP instantly.' });
 S({ id:'regenfield',  name:'Regen Field',  kind:'cloud', cd:8, cost:{mana:26}, heal:70, scale:'intelligence', radius:110, ticks:6, duration:3, healCloud:true, rar:5, color:'#a8f0a8', desc:'A 3s zone that heals you 70 per pulse while you stand in it.' });
-S({ id:'sanctuary',   name:'Sanctuary',    kind:'heal', cd:7,  cost:{mana:24}, heal:350, scale:'intelligence', buff:'blessing', buffDur:6, color:'#fff2b0' });
+S({ id:'sanctuary',   name:'Sanctuary',    kind:'heal', cd:7,  cost:{mana:24}, heal:350, scale:'intelligence', buff:'blessing', buffDur:6, color:'#fff2b0', desc:'Restores 350 HP instantly. Grants Blessing for 6s.' });
 
 /* dashes & blinks */
-S({ id:'flamestride', name:'Flame Stride', kind:'dash', cd:2.2, cost:{endurance:10}, dmg:18, scale:'force', dashDist:240, burn:3, color:'#ff7031' });
-S({ id:'phasedash',   name:'Phase Dash',   kind:'dash', cd:2.4, cost:{mana:12}, dashDist:250, invuln:.8, color:'#c8e8ff' });
+S({ id:'flamestride', name:'Flame Stride', kind:'dash', cd:2.2, cost:{endurance:10}, dmg:18, scale:'force', dashDist:240, burn:3, color:'#ff7031', desc:'Dashes 240px forward. Hits enemies you pass for 18 base. Applies burn stacks.' });
+S({ id:'phasedash',   name:'Phase Dash',   kind:'dash', cd:2.4, cost:{mana:12}, dashDist:250, invuln:.8, color:'#c8e8ff', desc:'Dashes 250px forward. Untouchable for 0.8s.' });
 S({ id:'riftblink',   name:'Rift Blink',   kind:'blink', cd:3,  cost:{mana:16}, blinkDist:340, dmg:28, radius:120, rar:5, color:'#d84aff', desc:'Tear a rift and reappear far ahead \u2014 space detonates at both ends of the tear.' });
 
 /* drains */
-S({ id:'soulrip',     name:'Soul Rip',     kind:'drain', cd:1.6, cost:{mana:14}, dmg:18, scale:'intelligence', speed:280, size:11, leech:.9, color:'#c03090' });
+S({ id:'soulrip',     name:'Soul Rip',     kind:'drain', cd:1.6, cost:{mana:14}, dmg:18, scale:'intelligence', speed:280, size:11, leech:.9, color:'#c03090', desc:'Fires a draining bolt for 18 base that heals you for 90% of the damage dealt.' });
 
 /* ------------------- Expanded grimoire (v47) -------------------
    48 new spells. Every effect below uses existing combat machinery, so all of
    them genuinely work; rare ones stack several effects for crazy results. */
-S({ id:'spark',       name:'Spark',        kind:'projectile', cd:0.5, cost:{mana:5},   dmg:7,  scale:'intelligence', speed:460, size:5, color:'#ffe9a0', rar:0, desc:'A crackling mote of static.' });
-S({ id:'javelin',     name:'Javelin',      kind:'projectile', cd:0.8, cost:{endurance:5}, dmg:13, scale:'force', speed:430, size:6, knock:30, color:'#cfd8e8', desc:'A thrown spear that shoves what it skewers.' });
-S({ id:'stonefist',   name:'Stone Fist',   kind:'melee',      cd:0.8, cost:{endurance:6}, dmg:13, scale:'force', arc:1.3, reach:70, knock:44, color:'#a89878', desc:'A heavy hammering blow.' });
-S({ id:'backstep',    name:'Backstep',     kind:'dash',       cd:1.4, cost:{endurance:6}, dmg:5,  scale:'force', dashDist:190, color:'#9aa8c8', rar:0, desc:'A quick defensive slide.' });
-S({ id:'emberfist',   name:'Ember Fist',   kind:'melee',      cd:0.9, cost:{endurance:7}, dmg:11, scale:'force', arc:1.7, reach:78, burn:2, color:'#ff8a4a', rar:1, desc:'Burning knuckles.' });
-S({ id:'chilltouch',  name:'Chill Touch',  kind:'projectile', cd:0.7, cost:{mana:7},   dmg:9,  scale:'intelligence', speed:350, size:7, chill:1.2, color:'#9ad8ff', rar:1, desc:'A freezing fingertip of frost.' });
-S({ id:'mendwort',    name:'Mendwort',     kind:'heal',       cd:2.6, cost:{mana:10},  heal:170, scale:'intelligence', color:'#8fe88f', rar:1, desc:'A chewed herb that knits flesh.' });
-S({ id:'splashtide',  name:'Splash Tide',  kind:'nova',       cd:2.6, cost:{mana:13},  dmg:15, scale:'intelligence', radius:135, knock:50, color:'#5aa8d8', rar:2, desc:'A ring of water that hurls enemies back.' });
-S({ id:'emberwake',   name:'Ember Wake',   kind:'cloud',      cd:3.0, cost:{mana:14},  dmg:8,  scale:'intelligence', radius:95, ticks:5, duration:2.6, burn:3, color:'#ff9a4a', rar:2, desc:'A patch of smouldering embers.' });
-S({ id:'thornwhip',   name:'Thorn Whip',   kind:'chain',      cd:1.8, cost:{mana:11},  dmg:13, scale:'intelligence', jumps:3, color:'#7fc832', rar:2, desc:'A lash of brambles that leaps between foes.' });
-S({ id:'gravemine',   name:'Grave Mine',   kind:'mine',       cd:3.0, cost:{mana:12},  dmg:24, scale:'intelligence', radius:95, chill:1.5, color:'#8a9ab8', rar:2, desc:'A burial trap that freezes trespassers.' });
-S({ id:'bulwark',     name:'Bulwark',      kind:'buff',       cd:9,   cost:{endurance:10}, buff:'stoneskin', dur:6, amount:0.4, color:'#b8c8d8', rar:2, desc:'Skin like granite for a while.' });
-S({ id:'quicken',     name:'Quicken',      kind:'buff',       cd:9,   cost:{endurance:10}, buff:'haste', dur:5, amount:0.35, color:'#ffe95a', rar:2, desc:'Your feet barely touch the ground.' });
-S({ id:'stonebolt',   name:'Stone Bolt',   kind:'projectile', cd:0.9, cost:{mana:9},   dmg:17, scale:'intelligence', speed:310, size:9, stun:0.5, color:'#b8a888', rar:2, desc:'A slab of rock that dazes on impact.' });
-S({ id:'riftstep',    name:'Rift Step',    kind:'blink',      cd:2.2, cost:{mana:12},  blinkDist:360, color:'#a08ad8', rar:2, desc:'Fold space and step through.' });
-S({ id:'stormlance',  name:'Storm Lance',  kind:'projectile', cd:1.1, cost:{mana:13},  dmg:22, scale:'intelligence', speed:500, size:9, pierce:1, jumps:1, critBonus:10, color:'#ffe95a', rar:3, desc:'A lightning spear that pierces and leaps.' });
-S({ id:'hexburst',    name:'Hex Burst',    kind:'nova',       cd:3.0, cost:{mana:15},  dmg:15, scale:'intelligence', radius:125, curse:4, fear:1, color:'#c04ad8', rar:3, desc:'A wave of dread that curses all it touches.' });
-S({ id:'blightwall',  name:'Blight Wall',  kind:'wall',       cd:5,   cost:{mana:18},  dmg:8,  scale:'intelligence', segs:8, wallDur:6, dot:6, dotDur:3, block:true, color:'#7fc832', rar:3, desc:'A hedge of poison thorns enemies cannot cross.' });
-S({ id:'phantomleap', name:'Phantom Leap', kind:'leap',       cd:2.4, cost:{endurance:13}, dmg:20, scale:'force', radius:105, leapDist:300, fear:1.5, color:'#b08ae8', rar:3, desc:'Pounce like a ghost; the landing terrifies.' });
-S({ id:'soulrend',    name:'Soul Rend',    kind:'drain',      cd:1.5, cost:{mana:13},  dmg:19, scale:'intelligence', speed:300, size:11, leech:1.0, color:'#c03090', rar:3, desc:'Tear spirit from body and drink it.' });
-S({ id:'rimetrap',     name:'Rime Trap',    kind:'mine',       cd:3.0, cost:{mana:14},  dmg:20, scale:'intelligence', radius:115, chill:2, stun:1, color:'#7ad8ff', rar:3, desc:'A rime trap that locks legs in ice.' });
-S({ id:'holynova',    name:'Holy Nova',    kind:'nova',       cd:4.0, cost:{mana:20},  dmg:24, scale:'intelligence', radius:150, selfHeal:15, color:'#ffe9a0', rar:3, desc:'Radiant burst that mends its caster.' });
-S({ id:'twinfangs',   name:'Twin Fangs',   kind:'projectile', cd:0.9, cost:{mana:12},  dmg:11, scale:'intelligence', speed:390, size:7, count:2, spread:0.18, color:'#d86a9a', rar:3, desc:'Two serpentine bolts, side by side.' });
-S({ id:'rimechain',    name:'Rime Chain',   kind:'chain',      cd:2.2, cost:{mana:17},  dmg:24, scale:'intelligence', jumps:5, chill:2, color:'#7ad8ff', rar:4, desc:'Cold that hops from foe to foe.' });
-S({ id:'meteorshower',name:'Meteor Shower',kind:'strike',     cd:3.4, cost:{mana:22},  dmg:26, scale:'intelligence', radius:95, count:3, delay:0.6, burn:4, color:'#ff8a3a', rar:4, desc:'Three burning stones fall around the mark.' });
-S({ id:'voidmaelstrom',name:'Void Maelstrom',kind:'cloud',    cd:4.5, cost:{mana:24},  dmg:14, scale:'intelligence', radius:130, ticks:8, duration:3.5, curse:3, dot:8, dotDur:4, color:'#d84aff', rar:4, desc:'A rift-rot squall that curses and poisons.' });
-S({ id:'aegiswall',   name:'Aegis Wall',   kind:'wall',       cd:6,   cost:{mana:20},  dmg:5,  scale:'intelligence', segs:10, wallDur:8, block:true, color:'#8fb0c8', rar:4, desc:'A long shining barricade.' });
-S({ id:'spectralarchers',name:'Spectral Archers',kind:'summon',cd:10,  cost:{mana:34},  summon:'skel_archer', count:2, color:'#d8c8a8', rar:4, desc:'Two grave-bone bowmen at your side.' });
-S({ id:'tempest',     name:'Tempest',      kind:'nova',       cd:5,   cost:{mana:24},  dmg:30, scale:'intelligence', radius:175, stun:1, knock:70, color:'#9adcff', rar:4, desc:'A storm ring that flings and stuns.' });
-S({ id:'vampiricblade',name:'Vampiric Blade',kind:'melee',     cd:1.4, cost:{endurance:15}, dmg:24, scale:'force', arc:2.1, reach:84, leech:0.5, selfHeal:8, crit:true, color:'#c03090', rar:4, desc:'Each strike drinks.' });
-S({ id:'fenmire',     name:'Fen Mire',     kind:'cloud',      cd:4,   cost:{mana:20},  dmg:10, scale:'intelligence', radius:140, ticks:7, duration:3, chill:2.5, color:'#6a9a6a', rar:4, desc:'Freezing bogwater spreads over the floor.' });
+S({ id:'spark',       name:'Spark',        kind:'projectile', cd:0.5, cost:{mana:5},   dmg:7,  scale:'intelligence', speed:460, size:5, color:'#ffe9a0', rar:0, desc:'Fires a projectile for 7 base damage.' });
+S({ id:'javelin',     name:'Javelin',      kind:'projectile', cd:0.8, cost:{endurance:5}, dmg:13, scale:'force', speed:430, size:6, knock:30, color:'#cfd8e8', desc:'Fires a projectile for 13 base damage. Knocks back.' });
+S({ id:'stonefist',   name:'Stone Fist',   kind:'melee',      cd:0.8, cost:{endurance:6}, dmg:13, scale:'force', arc:1.3, reach:70, knock:44, color:'#a89878', desc:'A melee sweep that strikes every enemy in a 70px arc for 13 base damage. Knocks back.' });
+S({ id:'backstep',    name:'Backstep',     kind:'dash',       cd:1.4, cost:{endurance:6}, dmg:5,  scale:'force', dashDist:190, color:'#9aa8c8', rar:0, desc:'Dashes 190px forward. Hits enemies you pass for 5 base.' });
+S({ id:'emberfist',   name:'Ember Fist',   kind:'melee',      cd:0.9, cost:{endurance:7}, dmg:11, scale:'force', arc:1.7, reach:78, burn:2, color:'#ff8a4a', rar:1, desc:'A melee sweep that strikes every enemy in a 78px arc for 11 base damage. Applies burn stacks.' });
+S({ id:'chilltouch',  name:'Chill Touch',  kind:'projectile', cd:0.7, cost:{mana:7},   dmg:9,  scale:'intelligence', speed:350, size:7, chill:1.2, color:'#9ad8ff', rar:1, desc:'Fires a projectile for 9 base damage. Applies chill 1.2s.' });
+S({ id:'mendwort',    name:'Mendwort',     kind:'heal',       cd:2.6, cost:{mana:10},  heal:170, scale:'intelligence', color:'#8fe88f', rar:1, desc:'Restores 170 HP instantly.' });
+S({ id:'splashtide',  name:'Splash Tide',  kind:'nova',       cd:2.6, cost:{mana:13},  dmg:15, scale:'intelligence', radius:135, knock:50, color:'#5aa8d8', rar:2, desc:'Detonates around you: 15 base damage in a 135px radius. Hurls enemies back.' });
+S({ id:'emberwake',   name:'Ember Wake',   kind:'cloud',      cd:3.0, cost:{mana:14},  dmg:8,  scale:'intelligence', radius:95, ticks:5, duration:2.6, burn:3, color:'#ff9a4a', rar:2, desc:'A zone at the cursor: 5 pulses of 8 base damage over 2.6s. Applies burn stacks.' });
+S({ id:'thornwhip',   name:'Thorn Whip',   kind:'chain',      cd:1.8, cost:{mana:11},  dmg:13, scale:'intelligence', jumps:3, color:'#7fc832', rar:2, desc:'Lightning arcs from you to up to 3 enemies, dealing 13 base on the first hit and −15% per bounce.' });
+S({ id:'gravemine',   name:'Grave Mine',   kind:'mine',       cd:3.0, cost:{mana:12},  dmg:24, scale:'intelligence', radius:95, chill:1.5, color:'#8a9ab8', rar:2, desc:'Plants a mine at the cursor; it erupts for 24 base in a 95px radius when an enemy nears it (or after 12s). Applies chill 1.5s.' });
+S({ id:'bulwark',     name:'Bulwark',      kind:'buff',       cd:9,   cost:{endurance:10}, buff:'stoneskin', dur:6, amount:0.4, color:'#b8c8d8', rar:2, desc:'Grants Stoneskin: +40% armor for 6s.' });
+S({ id:'quicken',     name:'Quicken',      kind:'buff',       cd:9,   cost:{endurance:10}, buff:'haste', dur:5, amount:0.35, color:'#ffe95a', rar:2, desc:'Grants Haste: +35% movement speed for 5s.' });
+S({ id:'stonebolt',   name:'Stone Bolt',   kind:'projectile', cd:0.9, cost:{mana:9},   dmg:17, scale:'intelligence', speed:310, size:9, stun:0.5, color:'#b8a888', rar:2, desc:'Fires a projectile for 17 base damage. Applies stun 0.7s.' });
+S({ id:'riftstep',    name:'Rift Step',    kind:'blink',      cd:2.2, cost:{mana:12},  blinkDist:360, color:'#a08ad8', rar:2, desc:'Teleports 360px forward.' });
+S({ id:'stormlance',  name:'Storm Lance',  kind:'projectile', cd:1.1, cost:{mana:13},  dmg:22, scale:'intelligence', speed:500, size:9, pierce:1, jumps:1, critBonus:10, color:'#ffe95a', rar:3, desc:'Fires a projectile for 22 base damage. Pierces 1 enemies. Bounces to 1 more enemies. +10% crit chance.' });
+S({ id:'hexburst',    name:'Hex Burst',    kind:'nova',       cd:3.0, cost:{mana:15},  dmg:15, scale:'intelligence', radius:125, curse:4, fear:1, color:'#c04ad8', rar:3, desc:'Detonates around you: 15 base damage in a 125px radius. Applies fear 1.6s, curse 4s.' });
+S({ id:'blightwall',  name:'Blight Wall',  kind:'wall',       cd:5,   cost:{mana:18},  dmg:8,  scale:'intelligence', segs:8, wallDur:6, dot:6, dotDur:3, block:true, color:'#7fc832', rar:3, desc:'A wall of 8 segments at the cursor, lasting 6s. Deals 8 to anything touching it. Applies poison stacks. Blocks passage.' });
+S({ id:'phantomleap', name:'Phantom Leap', kind:'leap',       cd:2.4, cost:{endurance:13}, dmg:20, scale:'force', radius:105, leapDist:300, fear:1.5, color:'#b08ae8', rar:3, desc:'Leaps 300px forward and slams: 20 base damage in a 105px radius. Applies fear.' });
+S({ id:'soulrend',    name:'Soul Rend',    kind:'drain',      cd:1.5, cost:{mana:13},  dmg:19, scale:'intelligence', speed:300, size:11, leech:1.0, color:'#c03090', rar:3, desc:'Fires a draining bolt for 19 base that heals you for 100% of the damage dealt.' });
+S({ id:'rimetrap',     name:'Rime Trap',    kind:'mine',       cd:3.0, cost:{mana:14},  dmg:20, scale:'intelligence', radius:115, chill:2, stun:1, color:'#7ad8ff', rar:3, desc:'Plants a mine at the cursor; it erupts for 20 base in a 115px radius when an enemy nears it (or after 12s). Applies chill 2s, stun 1.3s.' });
+S({ id:'holynova',    name:'Holy Nova',    kind:'nova',       cd:4.0, cost:{mana:20},  dmg:24, scale:'intelligence', radius:150, selfHeal:15, color:'#ffe9a0', rar:3, desc:'Detonates around you: 24 base damage in a 150px radius. Heals you 15.' });
+S({ id:'twinfangs',   name:'Twin Fangs',   kind:'projectile', cd:0.9, cost:{mana:12},  dmg:11, scale:'intelligence', speed:390, size:7, count:2, spread:0.18, color:'#d86a9a', rar:3, desc:'Fires 3 projectiles (11 base each) in a spread.' });
+S({ id:'rimechain',    name:'Rime Chain',   kind:'chain',      cd:2.2, cost:{mana:17},  dmg:24, scale:'intelligence', jumps:5, chill:2, color:'#7ad8ff', rar:4, desc:'Lightning arcs from you to up to 5 enemies, dealing 24 base on the first hit and −15% per bounce. Applies chill 2.9s.' });
+S({ id:'meteorshower',name:'Meteor Shower',kind:'strike',     cd:3.4, cost:{mana:22},  dmg:26, scale:'intelligence', radius:95, count:3, delay:0.6, burn:4, color:'#ff8a3a', rar:4, desc:'6 delayed blasts strike the cursor area (26 base each). Applies burn stacks.' });
+S({ id:'voidmaelstrom',name:'Void Maelstrom',kind:'cloud',    cd:4.5, cost:{mana:24},  dmg:14, scale:'intelligence', radius:130, ticks:8, duration:3.5, curse:3, dot:8, dotDur:4, color:'#d84aff', rar:4, desc:'A zone at the cursor: 8 pulses of 14 base damage over 3.5s. Applies poison stacks. Applies curse 4s.' });
+S({ id:'aegiswall',   name:'Aegis Wall',   kind:'wall',       cd:6,   cost:{mana:20},  dmg:5,  scale:'intelligence', segs:10, wallDur:8, block:true, color:'#8fb0c8', rar:4, desc:'A wall of 10 segments at the cursor, lasting 8s. Deals 5 to anything touching it. Blocks passage.' });
+S({ id:'spectralarchers',name:'Spectral Archers',kind:'summon',cd:10,  cost:{mana:34},  summon:'skel_archer', count:2, color:'#d8c8a8', rar:4, desc:'Summons 2× Bone Archer that fight for you.' });
+S({ id:'tempest',     name:'Tempest',      kind:'nova',       cd:5,   cost:{mana:24},  dmg:30, scale:'intelligence', radius:175, stun:1, knock:70, color:'#9adcff', rar:4, desc:'Detonates around you: 30 base damage in a 175px radius. Applies stun 1.7s. Hurls enemies back.' });
+S({ id:'vampiricblade',name:'Vampiric Blade',kind:'melee',     cd:1.4, cost:{endurance:15}, dmg:24, scale:'force', arc:2.1, reach:84, leech:0.5, selfHeal:8, crit:true, color:'#c03090', rar:4, desc:'A melee sweep that strikes every enemy in a 84px arc for 24 base damage.' });
+S({ id:'fenmire',     name:'Fen Mire',     kind:'cloud',      cd:4,   cost:{mana:20},  dmg:10, scale:'intelligence', radius:140, ticks:7, duration:3, chill:2.5, color:'#6a9a6a', rar:4, desc:'A zone at the cursor: 7 pulses of 10 base damage over 3s. Applies chill 3s.' });
 S({ id:'dragonbreath',name:'Dragon Breath',kind:'nova',       cd:6,   cost:{mana:28},  dmg:34, scale:'intelligence', radius:195, burn:6, fear:2, color:'#ff7031', rar:5, desc:'Detonates around you: 34 base damage in a 195px radius. Applies burn stacks, fear 2.2s.' });
 S({ id:'stormcaller', name:'Storm Caller', kind:'strike',     cd:4,   cost:{mana:26},  dmg:40, scale:'intelligence', radius:110, count:3, stun:0.8, delay:0.4, color:'#ffe95a', rar:5, desc:'9 delayed blasts strike the cursor area (40 base each). Applies stun 2.7s.' });
 S({ id:'voidreaver',  name:'Void Reaver',  kind:'projectile', cd:1.8, cost:{mana:24},  dmg:36, scale:'intelligence', speed:560, size:12, pierce:4, jumps:2, crit:true, trail:true, color:'#d84aff', rar:5, desc:'Fires a fast projectile for 36 base damage. Pierces 4 enemies. Bounces to 2 more enemies. Guaranteed critical hits.' });
@@ -268,89 +268,89 @@ S({ id:'genesis',     name:'Genesis',      kind:'heal',       cd:20,  cost:{mana
 
 /* ------------------- Expanded grimoire II (v47b): 20 per rarity, 10 godly ------------------- */
 /* ---- Ok (rar 1) ---- */
-S({ id:'glint',       name:'Glint',        kind:'projectile', cd:0.5, cost:{mana:4},   dmg:8,  scale:'intelligence', speed:520, size:4, color:'#dff2ff', rar:0, desc:'A fleck of light, faster than the eye.' });
-S({ id:'dustdevil',   name:'Dust Devil',   kind:'cloud',      cd:2.6, cost:{mana:8},   dmg:4,  scale:'intelligence', radius:80, ticks:4, duration:2, color:'#cbb88a', rar:0, desc:'You kick up a loose swirl of grit. It annoys people.' });
-S({ id:'pebbletoss',  name:'Pebble Toss',  kind:'projectile', cd:0.7, cost:{endurance:4}, dmg:9, scale:'force', speed:360, size:6, knock:20, color:'#a89f8a', rar:0, desc:'It is exactly what it sounds like.' });
-S({ id:'cinder',      name:'Cinder',       kind:'projectile', cd:0.7, cost:{mana:6},   dmg:8,  scale:'intelligence', speed:400, size:6, burn:1, color:'#ff9a5a', rar:1, desc:'A lazy ember that still smoulders on impact.' });
-S({ id:'dewdrop',     name:'Dewdrop',      kind:'heal',       cd:2.4, cost:{mana:8},   heal:120, scale:'intelligence', color:'#9fe8d8', rar:0, desc:'Cool water on a wound.' });
-S({ id:'splint',      name:'Splint',       kind:'buff',       cd:8,   cost:{endurance:7}, buff:'stoneskin', dur:3, amount:.15, color:'#b8a888', rar:0, desc:'A stick, some strips of cloth. Battlefield carpentry for your ribs.' });
-S({ id:'jog',         name:'Jog',          kind:'buff',       cd:8,   cost:{endurance:7}, buff:'haste', dur:3, amount:.2, color:'#c8e8a0', rar:0, desc:'A brisk, undignified scramble. No magic to it.' });
-S({ id:'chinup',      name:'Chin Up',      kind:'buff',       cd:9,   cost:{mana:7},   buff:'blessing', dur:4, amount:.1, color:'#ffe9a0', rar:0, desc:'A deep breath and a straighter spine. It could be worse. Probably.' });
-S({ id:'slap',        name:'Slap',         kind:'melee',      cd:0.6, cost:{endurance:4}, dmg:8,  scale:'force', arc:1.4, reach:60, knock:30, color:'#e8c8a0', rar:0, desc:'Disrespectful, effective.' });
-S({ id:'headbutt',    name:'Headbutt',     kind:'melee',      cd:1.0, cost:{endurance:6}, dmg:10, scale:'force', arc:1.1, reach:58, stun:.3, color:'#c8a888', rar:0, desc:'The skull is a tool.' });
-S({ id:'sidestep',    name:'Sidestep',     kind:'dash',       cd:1.5, cost:{endurance:5}, dashDist:170, color:'#a8c8d8', rar:0, desc:'Not today.' });
-S({ id:'vent',        name:'Vent',         kind:'nova',       cd:2.4, cost:{mana:9},   dmg:10, scale:'intelligence', radius:100, knock:30, color:'#ffb060', rar:0, desc:'A short, angry exhale. Rude, but only hot air.' });
-S({ id:'ripple',      name:'Ripple',       kind:'nova',       cd:2.4, cost:{mana:9},   dmg:9,  scale:'intelligence', radius:105, chill:.6, color:'#8ac8e8', rar:0, desc:'A cold shiver across the floor.' });
-S({ id:'prod',        name:'Prod',         kind:'strike',     cd:1.6, cost:{mana:8},   dmg:9,  scale:'intelligence', count:1, radius:55, delay:.15, color:'#e8e0b0', rar:0, desc:'Poke. It complicates their day.' });
-S({ id:'trapjaw',     name:'Trapjaw',      kind:'mine',       cd:2.8, cost:{mana:8},   dmg:16, scale:'intelligence', radius:70, color:'#8a7a6a', rar:1, desc:'Bites the unwary.' });
-S({ id:'wispbolt',    name:'Wisp Bolt',    kind:'projectile', cd:0.8, cost:{mana:7},   dmg:10, scale:'intelligence', speed:400, size:6, color:'#b0ffd8', rar:1, desc:'A friendly little spirit with an unfriendly tip.' });
-S({ id:'hexnail',     name:'Hex Nail',     kind:'projectile', cd:0.9, cost:{mana:7},   dmg:9,  scale:'intelligence', speed:380, size:6, curse:2, color:'#a07ac8', rar:1, desc:'A rusty spike of bad luck.' });
-S({ id:'briarpatch',  name:'Briar Patch',  kind:'wall',       cd:3.4, cost:{mana:9},   segs:3, wallDur:4, dot:3, color:'#7aa84a', rar:1, desc:'Prickly landscaping.' });
-S({ id:'tithe',       name:'Tithe',        kind:'drain',      cd:1.8, cost:{mana:9},   dmg:10, scale:'intelligence', speed:300, size:8, leech:.7, color:'#c86a9a', rar:1, desc:'Ten percent, payable in blood.' });
-S({ id:'hop',         name:'Hop',          kind:'leap',       cd:2.2, cost:{endurance:6}, leapDist:180, radius:60, dmg:8, scale:'force', color:'#c8d8a8', rar:0, desc:'A small jump with a small landing.' });
+S({ id:'glint',       name:'Glint',        kind:'projectile', cd:0.5, cost:{mana:4},   dmg:8,  scale:'intelligence', speed:520, size:4, color:'#dff2ff', rar:0, desc:'Fires a projectile for 8 base damage.' });
+S({ id:'dustdevil',   name:'Dust Devil',   kind:'cloud',      cd:2.6, cost:{mana:8},   dmg:4,  scale:'intelligence', radius:80, ticks:4, duration:2, color:'#cbb88a', rar:0, desc:'A zone at the cursor: 4 pulses of 4 base damage over 2s.' });
+S({ id:'pebbletoss',  name:'Pebble Toss',  kind:'projectile', cd:0.7, cost:{endurance:4}, dmg:9, scale:'force', speed:360, size:6, knock:20, color:'#a89f8a', rar:0, desc:'Fires a projectile for 9 base damage. Knocks back.' });
+S({ id:'cinder',      name:'Cinder',       kind:'projectile', cd:0.7, cost:{mana:6},   dmg:8,  scale:'intelligence', speed:400, size:6, burn:1, color:'#ff9a5a', rar:1, desc:'Fires a projectile for 8 base damage. Applies burn stacks.' });
+S({ id:'dewdrop',     name:'Dewdrop',      kind:'heal',       cd:2.4, cost:{mana:8},   heal:120, scale:'intelligence', color:'#9fe8d8', rar:0, desc:'Restores 120 HP instantly.' });
+S({ id:'splint',      name:'Splint',       kind:'buff',       cd:8,   cost:{endurance:7}, buff:'stoneskin', dur:3, amount:.15, color:'#b8a888', rar:0, desc:'Grants Stoneskin: +15% armor for 3s.' });
+S({ id:'jog',         name:'Jog',          kind:'buff',       cd:8,   cost:{endurance:7}, buff:'haste', dur:3, amount:.2, color:'#c8e8a0', rar:0, desc:'Grants Haste: +20% movement speed for 3s.' });
+S({ id:'chinup',      name:'Chin Up',      kind:'buff',       cd:9,   cost:{mana:7},   buff:'blessing', dur:4, amount:.1, color:'#ffe9a0', rar:0, desc:'Grants Blessing: +10% armor and magic armor for 4s.' });
+S({ id:'slap',        name:'Slap',         kind:'melee',      cd:0.6, cost:{endurance:4}, dmg:8,  scale:'force', arc:1.4, reach:60, knock:30, color:'#e8c8a0', rar:0, desc:'A melee sweep that strikes every enemy in a 60px arc for 8 base damage. Knocks back.' });
+S({ id:'headbutt',    name:'Headbutt',     kind:'melee',      cd:1.0, cost:{endurance:6}, dmg:10, scale:'force', arc:1.1, reach:58, stun:.3, color:'#c8a888', rar:0, desc:'A melee sweep that strikes every enemy in a 58px arc for 10 base damage. Stuns 0.3s.' });
+S({ id:'sidestep',    name:'Sidestep',     kind:'dash',       cd:1.5, cost:{endurance:5}, dashDist:170, color:'#a8c8d8', rar:0, desc:'Dashes 170px forward.' });
+S({ id:'vent',        name:'Vent',         kind:'nova',       cd:2.4, cost:{mana:9},   dmg:10, scale:'intelligence', radius:100, knock:30, color:'#ffb060', rar:0, desc:'Detonates around you: 10 base damage in a 100px radius. Hurls enemies back.' });
+S({ id:'ripple',      name:'Ripple',       kind:'nova',       cd:2.4, cost:{mana:9},   dmg:9,  scale:'intelligence', radius:105, chill:.6, color:'#8ac8e8', rar:0, desc:'Detonates around you: 9 base damage in a 105px radius. Applies chill 0.6s.' });
+S({ id:'prod',        name:'Prod',         kind:'strike',     cd:1.6, cost:{mana:8},   dmg:9,  scale:'intelligence', count:1, radius:55, delay:.15, color:'#e8e0b0', rar:0, desc:'A blast crashes on the cursor after 0.15s for 9 base damage.' });
+S({ id:'trapjaw',     name:'Trapjaw',      kind:'mine',       cd:2.8, cost:{mana:8},   dmg:16, scale:'intelligence', radius:70, color:'#8a7a6a', rar:1, desc:'Plants a mine at the cursor; it erupts for 16 base in a 70px radius when an enemy nears it (or after 12s).' });
+S({ id:'wispbolt',    name:'Wisp Bolt',    kind:'projectile', cd:0.8, cost:{mana:7},   dmg:10, scale:'intelligence', speed:400, size:6, color:'#b0ffd8', rar:1, desc:'Fires a projectile for 10 base damage.' });
+S({ id:'hexnail',     name:'Hex Nail',     kind:'projectile', cd:0.9, cost:{mana:7},   dmg:9,  scale:'intelligence', speed:380, size:6, curse:2, color:'#a07ac8', rar:1, desc:'Fires a projectile for 9 base damage. Applies curse 2s.' });
+S({ id:'briarpatch',  name:'Briar Patch',  kind:'wall',       cd:3.4, cost:{mana:9},   segs:3, wallDur:4, dot:3, color:'#7aa84a', rar:1, desc:'A wall of 3 segments at the cursor, lasting 4s. Applies poison stacks.' });
+S({ id:'tithe',       name:'Tithe',        kind:'drain',      cd:1.8, cost:{mana:9},   dmg:10, scale:'intelligence', speed:300, size:8, leech:.7, color:'#c86a9a', rar:1, desc:'Fires a draining bolt for 10 base that heals you for 70% of the damage dealt.' });
+S({ id:'hop',         name:'Hop',          kind:'leap',       cd:2.2, cost:{endurance:6}, leapDist:180, radius:60, dmg:8, scale:'force', color:'#c8d8a8', rar:0, desc:'Leaps 180px forward and slams: 8 base damage in a 60px radius.' });
 /* ---- nearly good (rar 2) ---- */
-S({ id:'geyser',      name:'Geyser',       kind:'nova',       cd:2.8, cost:{mana:12},  dmg:18, scale:'intelligence', radius:130, knock:40, chill:1, color:'#6ac8e8', rar:2, desc:'The floor erupts in scalding spray.' });
-S({ id:'bonfire',     name:'Bonfire',      kind:'cloud',      cd:3.0, cost:{mana:12},  dmg:9,  scale:'intelligence', radius:100, ticks:6, duration:3, burn:3, color:'#ff8a3a', rar:2, desc:'Everyone gathers around. Everyone.' });
-S({ id:'gustslam',    name:'Gust Slam',    kind:'strike',     cd:2.2, cost:{mana:11},  dmg:18, scale:'intelligence', count:1, radius:80, delay:.2, knock:60, color:'#b8e8ff', rar:2, desc:'A fist of falling air.' });
-S({ id:'oakskin',     name:'Oakskin',      kind:'buff',       cd:9,   cost:{endurance:9}, buff:'stoneskin', dur:5, amount:.3, color:'#9aB88a', rar:2, desc:'Bark up the right tree.' });
-S({ id:'adrenaline',  name:'Adrenaline',   kind:'buff',       cd:9,   cost:{endurance:9}, buff:'rage', dur:4, amount:.25, color:'#ff6a5a', rar:2, desc:'The heart agrees to a terrible plan.' });
-S({ id:'shardvolley', name:'Shard Volley', kind:'projectile', cd:1.3, cost:{mana:12},  dmg:8,  scale:'intelligence', count:3, spread:.25, speed:380, size:5, color:'#a8e0ff', rar:2, desc:'Three icy splinters, no refunds.' });
-S({ id:'cindervolley',name:'Cinder Volley',kind:'projectile', cd:1.3, cost:{mana:12},  dmg:7,  scale:'intelligence', count:3, spread:.3, speed:380, size:5, burn:1, color:'#ff9a5a', rar:2, desc:'A fan of dying embers.' });
-S({ id:'bonestake',   name:'Bone Stake',   kind:'melee',      cd:1.1, cost:{endurance:8}, dmg:18, scale:'force', arc:1.2, reach:80, curse:2, color:'#d8d0c0', rar:2, desc:'A femur, sharpened on spite.' });
-S({ id:'sweepkick',   name:'Sweep Kick',   kind:'melee',      cd:1.0, cost:{endurance:8}, dmg:14, scale:'force', arc:2.4, reach:70, knock:50, color:'#c8d8e8', rar:2, desc:'Legs go one way, dignity another.' });
-S({ id:'rolldodge',   name:'Roll Dodge',   kind:'dash',       cd:1.6, cost:{endurance:8}, dashDist:230, invuln:.3, color:'#c8c8b8', rar:2, desc:'A tumble, briefly invulnerable.' });
-S({ id:'shadowmist',  name:'Shadow Mist',  kind:'blink',      cd:2.4, cost:{mana:11},  blinkDist:300, color:'#8a7aa8', rar:2, desc:'Walk briefly through the dark.' });
-S({ id:'gravechill',  name:'Grave Chill',  kind:'cloud',      cd:3.0, cost:{mana:12},  dmg:6,  scale:'intelligence', radius:95, ticks:5, duration:2.5, chill:1.5, color:'#9aa8c8', rar:2, desc:'The cold under the headstone.' });
-S({ id:'thornmine',   name:'Thorn Mine',   kind:'mine',       cd:3.0, cost:{mana:11},  dmg:22, scale:'intelligence', radius:85, dot:4, color:'#8ac84a', rar:2, desc:'A flowerbed with opinions.' });
-S({ id:'sparkwall',   name:'Spark Wall',   kind:'wall',       cd:3.6, cost:{mana:13},  segs:4, wallDur:5, burn:2, color:'#ffd85a', rar:2, desc:'A fence of snapped static.' });
-S({ id:'mudwall',     name:'Mud Wall',     kind:'wall',       cd:3.6, cost:{mana:11},  segs:5, wallDur:6, color:'#9a8058', rar:2, desc:'Wet earth, raised and told to stay.' });
-S({ id:'spiritsnap',  name:'Spirit Snap',  kind:'chain',      cd:2.0, cost:{mana:12},  dmg:12, scale:'intelligence', jumps:3, color:'#b0a8d8', rar:2, desc:'A ghostly jaw that bites down the line.' });
-S({ id:'staticleap',  name:'Static Leap',  kind:'leap',       cd:2.6, cost:{mana:12},  leapDist:220, radius:70, dmg:14, scale:'intelligence', stun:.4, color:'#ffe95a', rar:2, desc:'Land charged. So do they.' });
-S({ id:'soulpull',    name:'Soul Pull',    kind:'drain',      cd:2.0, cost:{mana:12},  dmg:14, scale:'intelligence', speed:320, size:9, leech:.8, color:'#9a6ac8', rar:2, desc:'A sip of someone else.' });
-S({ id:'aegisring',   name:'Aegis Ring',   kind:'nova',       cd:3.0, cost:{endurance:11}, dmg:12, scale:'force', radius:120, knock:70, color:'#b8c8d8', rar:2, desc:'A shoveful of personal space.' });
-S({ id:'windstep',    name:'Windstep',     kind:'dash',       cd:1.8, cost:{endurance:8}, dashDist:260, dmg:6, scale:'force', color:'#d8f0ff', rar:2, desc:'You were there. Now here.' });
+S({ id:'geyser',      name:'Geyser',       kind:'nova',       cd:2.8, cost:{mana:12},  dmg:18, scale:'intelligence', radius:130, knock:40, chill:1, color:'#6ac8e8', rar:2, desc:'Detonates around you: 18 base damage in a 130px radius. Applies chill 1.3s. Hurls enemies back.' });
+S({ id:'bonfire',     name:'Bonfire',      kind:'cloud',      cd:3.0, cost:{mana:12},  dmg:9,  scale:'intelligence', radius:100, ticks:6, duration:3, burn:3, color:'#ff8a3a', rar:2, desc:'A zone at the cursor: 6 pulses of 9 base damage over 3s. Applies burn stacks.' });
+S({ id:'gustslam',    name:'Gust Slam',    kind:'strike',     cd:2.2, cost:{mana:11},  dmg:18, scale:'intelligence', count:1, radius:80, delay:.2, knock:60, color:'#b8e8ff', rar:2, desc:'2 delayed blasts strike the cursor area (18 base each).' });
+S({ id:'oakskin',     name:'Oakskin',      kind:'buff',       cd:9,   cost:{endurance:9}, buff:'stoneskin', dur:5, amount:.3, color:'#9aB88a', rar:2, desc:'Grants Stoneskin: +30% armor for 5s.' });
+S({ id:'adrenaline',  name:'Adrenaline',   kind:'buff',       cd:9,   cost:{endurance:9}, buff:'rage', dur:4, amount:.25, color:'#ff6a5a', rar:2, desc:'Grants Rage: +25% force for 4s.' });
+S({ id:'shardvolley', name:'Shard Volley', kind:'projectile', cd:1.3, cost:{mana:12},  dmg:8,  scale:'intelligence', count:3, spread:.25, speed:380, size:5, color:'#a8e0ff', rar:2, desc:'Fires 3 projectiles (8 base each) in a spread.' });
+S({ id:'cindervolley',name:'Cinder Volley',kind:'projectile', cd:1.3, cost:{mana:12},  dmg:7,  scale:'intelligence', count:3, spread:.3, speed:380, size:5, burn:1, color:'#ff9a5a', rar:2, desc:'Fires 3 projectiles (7 base each) in a spread. Applies burn stacks.' });
+S({ id:'bonestake',   name:'Bone Stake',   kind:'melee',      cd:1.1, cost:{endurance:8}, dmg:18, scale:'force', arc:1.2, reach:80, curse:2, color:'#d8d0c0', rar:2, desc:'A melee sweep that strikes every enemy in a 80px arc for 18 base damage.' });
+S({ id:'sweepkick',   name:'Sweep Kick',   kind:'melee',      cd:1.0, cost:{endurance:8}, dmg:14, scale:'force', arc:2.4, reach:70, knock:50, color:'#c8d8e8', rar:2, desc:'A melee sweep that strikes every enemy in a 70px arc for 14 base damage. Knocks back.' });
+S({ id:'rolldodge',   name:'Roll Dodge',   kind:'dash',       cd:1.6, cost:{endurance:8}, dashDist:230, invuln:.3, color:'#c8c8b8', rar:2, desc:'Dashes 230px forward. Untouchable for 0.3s.' });
+S({ id:'shadowmist',  name:'Shadow Mist',  kind:'blink',      cd:2.4, cost:{mana:11},  blinkDist:300, color:'#8a7aa8', rar:2, desc:'Teleports 300px forward.' });
+S({ id:'gravechill',  name:'Grave Chill',  kind:'cloud',      cd:3.0, cost:{mana:12},  dmg:6,  scale:'intelligence', radius:95, ticks:5, duration:2.5, chill:1.5, color:'#9aa8c8', rar:2, desc:'A zone at the cursor: 5 pulses of 6 base damage over 2.5s. Applies chill 1.5s.' });
+S({ id:'thornmine',   name:'Thorn Mine',   kind:'mine',       cd:3.0, cost:{mana:11},  dmg:22, scale:'intelligence', radius:85, dot:4, color:'#8ac84a', rar:2, desc:'Plants a mine at the cursor; it erupts for 22 base in a 85px radius when an enemy nears it (or after 12s). Applies poison stacks.' });
+S({ id:'sparkwall',   name:'Spark Wall',   kind:'wall',       cd:3.6, cost:{mana:13},  segs:4, wallDur:5, burn:2, color:'#ffd85a', rar:2, desc:'A wall of 4 segments at the cursor, lasting 5s. Applies burn stacks.' });
+S({ id:'mudwall',     name:'Mud Wall',     kind:'wall',       cd:3.6, cost:{mana:11},  segs:5, wallDur:6, color:'#9a8058', rar:2, desc:'A wall of 5 segments at the cursor, lasting 6s.' });
+S({ id:'spiritsnap',  name:'Spirit Snap',  kind:'chain',      cd:2.0, cost:{mana:12},  dmg:12, scale:'intelligence', jumps:3, color:'#b0a8d8', rar:2, desc:'Lightning arcs from you to up to 3 enemies, dealing 12 base on the first hit and −15% per bounce.' });
+S({ id:'staticleap',  name:'Static Leap',  kind:'leap',       cd:2.6, cost:{mana:12},  leapDist:220, radius:70, dmg:14, scale:'intelligence', stun:.4, color:'#ffe95a', rar:2, desc:'Leaps 220px forward and slams: 14 base damage in a 70px radius. Stuns 0.7s.' });
+S({ id:'soulpull',    name:'Soul Pull',    kind:'drain',      cd:2.0, cost:{mana:12},  dmg:14, scale:'intelligence', speed:320, size:9, leech:.8, color:'#9a6ac8', rar:2, desc:'Fires a draining bolt for 14 base that heals you for 80% of the damage dealt.' });
+S({ id:'aegisring',   name:'Aegis Ring',   kind:'nova',       cd:3.0, cost:{endurance:11}, dmg:12, scale:'force', radius:120, knock:70, color:'#b8c8d8', rar:2, desc:'Detonates around you: 12 base damage in a 120px radius. Hurls enemies back.' });
+S({ id:'windstep',    name:'Windstep',     kind:'dash',       cd:1.8, cost:{endurance:8}, dashDist:260, dmg:6, scale:'force', color:'#d8f0ff', rar:2, desc:'Dashes 260px forward. Hits enemies you pass for 6 base.' });
 /* ---- not bad (rar 3) ---- */
-S({ id:'thunderpike', name:'Thunder Pike', kind:'projectile', cd:1.2, cost:{mana:14},  dmg:26, scale:'intelligence', speed:520, size:9, pierce:1, stun:.4, color:'#ffe95a', rar:3, desc:'Skewers the first, dazes the brave.' });
-S({ id:'lavaburst',   name:'Lava Burst',   kind:'nova',       cd:3.0, cost:{mana:15},  dmg:24, scale:'intelligence', radius:135, burn:4, color:'#ff7031', rar:3, desc:'The floor remembers it was once molten.' });
-S({ id:'avalanche',   name:'Avalanche',    kind:'strike',     cd:3.2, cost:{mana:16},  dmg:16, scale:'intelligence', count:3, radius:75, delay:.3, stun:.5, color:'#c8c8d8', rar:3, desc:'Three slabs of scheduled mountain.' });
-S({ id:'bonewall',    name:'Bone Wall',    kind:'wall',       cd:3.8, cost:{mana:14},  segs:6, wallDur:7, color:'#e0d8c8', rar:3, desc:'Somebody else\u2019s skeletons, repurposed.' });
-S({ id:'mirrormist',  name:'Mirror Mist',  kind:'cloud',      cd:3.2, cost:{mana:14},  dmg:8,  scale:'intelligence', radius:100, ticks:6, duration:3, curse:3, color:'#b8c8e8', rar:3, desc:'Enemies meet their own worst reflection.' });
-S({ id:'bloodritual', name:'Blood Ritual', kind:'buff',       cd:10,  cost:{endurance:12}, buff:'rage', dur:6, amount:.4, color:'#d84a5a', rar:3, desc:'A deal struck in your own currency.' });
-S({ id:'cryptcall',   name:'Crypt Call',   kind:'summon',     cd:8,   cost:{mana:18},  summon:'grave_brute', count:1, color:'#8a7a9a', rar:3, desc:'One large deceased gentleman.' });
-S({ id:'fenpipers',   name:'Fen Pipers',   kind:'summon',     cd:8,   cost:{mana:17},  summon:'fen_wisp', count:2, color:'#7ad8a0', rar:3, desc:'Two marsh lights, humming off-key.' });
-S({ id:'soulcleave',  name:'Soul Cleave',  kind:'melee',      cd:1.4, cost:{endurance:11}, dmg:28, scale:'force', arc:2.0, reach:92, color:'#c090d8', rar:3, desc:'Cuts flesh and whatever else is in there.' });
-S({ id:'glacierspike',name:'Glacier Spike',kind:'projectile', cd:1.3, cost:{mana:14},  dmg:24, scale:'intelligence', speed:380, size:10, chill:2.5, color:'#9ad8ff', rar:3, desc:'An icepick with ambition.' });
-S({ id:'staticfield', name:'Static Field', kind:'cloud',      cd:3.4, cost:{mana:15},  dmg:7,  scale:'intelligence', radius:110, ticks:6, duration:2.5, color:'#f2e88a', rar:3, desc:'A room that bites.' });
-S({ id:'warhorn',     name:'Warhorn',      kind:'buff',       cd:11,  cost:{endurance:12}, buff:'rage', dur:5, amount:.3, color:'#e8a04a', rar:3, desc:'Somewhere, an army agrees with you.' });
-S({ id:'gravewalk',   name:'Gravewalk',    kind:'dash',       cd:2.4, cost:{mana:13},  dashDist:280, dmg:18, scale:'intelligence', curse:2, color:'#a8b8d8', rar:3, desc:'A short trip through the other side.' });
-S({ id:'sunflare',    name:'Sunflare',     kind:'strike',     cd:2.8, cost:{mana:15},  dmg:18, scale:'intelligence', count:2, radius:70, delay:.25, burn:3, color:'#ffcf4a', rar:3, desc:'Two pockets of noon, indoors.' });
-S({ id:'venomring',   name:'Venom Ring',   kind:'nova',       cd:3.0, cost:{mana:14},  dmg:18, scale:'intelligence', radius:125, dot:5, color:'#9ac83a', rar:3, desc:'A expanding ring of bad chemistry.' });
-S({ id:'icepivot',    name:'Ice Pivot',    kind:'leap',       cd:2.6, cost:{mana:13},  leapDist:240, radius:80, dmg:16, scale:'intelligence', chill:1.5, color:'#a8e0ff', rar:3, desc:'Reposition with frostbite.' });
-S({ id:'hexchain',    name:'Hex Chain',    kind:'chain',      cd:2.4, cost:{mana:15},  dmg:14, scale:'intelligence', jumps:4, curse:2, color:'#b86ad8', rar:3, desc:'Misfortune, relayed.' });
-S({ id:'bastion',     name:'Bastion',      kind:'wall',       cd:4.0, cost:{mana:16},  segs:6, wallDur:8, block:1, color:'#c8b088', rar:3, desc:'A proper wall. Blocks projectiles outright.' });
-S({ id:'nightmare',   name:'Nightmare',    kind:'projectile', cd:1.5, cost:{mana:14},  dmg:20, scale:'intelligence', speed:340, size:11, fear:2, curse:2, color:'#7a5ac8', rar:3, desc:'The thing under the bed, deliverable.' });
-S({ id:'mendfield',   name:'Mendfield',    kind:'cloud',      cd:3.6, cost:{mana:16},  healCloud:60, radius:100, duration:3, ticks:5, color:'#8fe89f', rar:3, desc:'A patch of ground that apologises.' });
+S({ id:'thunderpike', name:'Thunder Pike', kind:'projectile', cd:1.2, cost:{mana:14},  dmg:26, scale:'intelligence', speed:520, size:9, pierce:1, stun:.4, color:'#ffe95a', rar:3, desc:'Fires a projectile for 26 base damage. Pierces 1 enemies. Applies stun 1s.' });
+S({ id:'lavaburst',   name:'Lava Burst',   kind:'nova',       cd:3.0, cost:{mana:15},  dmg:24, scale:'intelligence', radius:135, burn:4, color:'#ff7031', rar:3, desc:'Detonates around you: 24 base damage in a 135px radius. Applies burn stacks.' });
+S({ id:'avalanche',   name:'Avalanche',    kind:'strike',     cd:3.2, cost:{mana:16},  dmg:16, scale:'intelligence', count:3, radius:75, delay:.3, stun:.5, color:'#c8c8d8', rar:3, desc:'4 delayed blasts strike the cursor area (16 base each). Applies stun 0.9s.' });
+S({ id:'bonewall',    name:'Bone Wall',    kind:'wall',       cd:3.8, cost:{mana:14},  segs:6, wallDur:7, color:'#e0d8c8', rar:3, desc:'A wall of 6 segments at the cursor, lasting 7s.' });
+S({ id:'mirrormist',  name:'Mirror Mist',  kind:'cloud',      cd:3.2, cost:{mana:14},  dmg:8,  scale:'intelligence', radius:100, ticks:6, duration:3, curse:3, color:'#b8c8e8', rar:3, desc:'A zone at the cursor: 6 pulses of 8 base damage over 3s. Applies curse 3s.' });
+S({ id:'bloodritual', name:'Blood Ritual', kind:'buff',       cd:10,  cost:{endurance:12}, buff:'rage', dur:6, amount:.4, color:'#d84a5a', rar:3, desc:'Grants Rage: +40% force for 6s.' });
+S({ id:'cryptcall',   name:'Crypt Call',   kind:'summon',     cd:8,   cost:{mana:18},  summon:'grave_brute', count:1, color:'#8a7a9a', rar:3, desc:'Summons 1× Grave Brute that fights for you.' });
+S({ id:'fenpipers',   name:'Fen Pipers',   kind:'summon',     cd:8,   cost:{mana:17},  summon:'fen_wisp', count:2, color:'#7ad8a0', rar:3, desc:'Summons 2× Marsh Wisp that fight for you.' });
+S({ id:'soulcleave',  name:'Soul Cleave',  kind:'melee',      cd:1.4, cost:{endurance:11}, dmg:28, scale:'force', arc:2.0, reach:92, color:'#c090d8', rar:3, desc:'A melee sweep that strikes every enemy in a 92px arc for 28 base damage.' });
+S({ id:'glacierspike',name:'Glacier Spike',kind:'projectile', cd:1.3, cost:{mana:14},  dmg:24, scale:'intelligence', speed:380, size:10, chill:2.5, color:'#9ad8ff', rar:3, desc:'Fires a projectile for 24 base damage. Applies chill 2.5s.' });
+S({ id:'staticfield', name:'Static Field', kind:'cloud',      cd:3.4, cost:{mana:15},  dmg:7,  scale:'intelligence', radius:110, ticks:6, duration:2.5, color:'#f2e88a', rar:3, desc:'A zone at the cursor: 6 pulses of 7 base damage over 2.5s.' });
+S({ id:'warhorn',     name:'Warhorn',      kind:'buff',       cd:11,  cost:{endurance:12}, buff:'rage', dur:5, amount:.3, color:'#e8a04a', rar:3, desc:'Grants Rage: +30% force for 5s.' });
+S({ id:'gravewalk',   name:'Gravewalk',    kind:'dash',       cd:2.4, cost:{mana:13},  dashDist:280, dmg:18, scale:'intelligence', curse:2, color:'#a8b8d8', rar:3, desc:'Dashes 280px forward. Hits enemies you pass for 18 base. Applies curse 3s.' });
+S({ id:'sunflare',    name:'Sunflare',     kind:'strike',     cd:2.8, cost:{mana:15},  dmg:18, scale:'intelligence', count:2, radius:70, delay:.25, burn:3, color:'#ffcf4a', rar:3, desc:'4 delayed blasts strike the cursor area (18 base each). Applies burn stacks.' });
+S({ id:'venomring',   name:'Venom Ring',   kind:'nova',       cd:3.0, cost:{mana:14},  dmg:18, scale:'intelligence', radius:125, dot:5, color:'#9ac83a', rar:3, desc:'Detonates around you: 18 base damage in a 125px radius. Applies poison stacks.' });
+S({ id:'icepivot',    name:'Ice Pivot',    kind:'leap',       cd:2.6, cost:{mana:13},  leapDist:240, radius:80, dmg:16, scale:'intelligence', chill:1.5, color:'#a8e0ff', rar:3, desc:'Leaps 240px forward and slams: 16 base damage in a 80px radius.' });
+S({ id:'hexchain',    name:'Hex Chain',    kind:'chain',      cd:2.4, cost:{mana:15},  dmg:14, scale:'intelligence', jumps:4, curse:2, color:'#b86ad8', rar:3, desc:'Lightning arcs from you to up to 4 enemies, dealing 14 base on the first hit and −15% per bounce. Applies curse 3s.' });
+S({ id:'bastion',     name:'Bastion',      kind:'wall',       cd:4.0, cost:{mana:16},  segs:6, wallDur:8, block:1, color:'#c8b088', rar:3, desc:'A wall of 6 segments at the cursor, lasting 8s. Blocks passage.' });
+S({ id:'nightmare',   name:'Nightmare',    kind:'projectile', cd:1.5, cost:{mana:14},  dmg:20, scale:'intelligence', speed:340, size:11, fear:2, curse:2, color:'#7a5ac8', rar:3, desc:'Fires a projectile for 20 base damage. Applies fear 2s, curse 3s.' });
+S({ id:'mendfield',   name:'Mendfield',    kind:'cloud',      cd:3.6, cost:{mana:16},  healCloud:60, radius:100, duration:3, ticks:5, color:'#8fe89f', rar:3, desc:'A 3s zone that heals you undefined per pulse while you stand in it.' });
 /* ---- cool (rar 4) ---- */
-S({ id:'sawstorm',    name:'Saw Storm',    kind:'orbit',      cd:6,   cost:{mana:20},  dmg:14, scale:'force', count:4, radius:95, duration:5, color:'#c8d8e8', rar:4, desc:'Four whirling blades with a payroll to meet.' });
-S({ id:'wyrmfire',    name:'Wyrmfire',     kind:'projectile', cd:1.4, cost:{mana:18},  dmg:30, scale:'intelligence', speed:420, size:11, burn:5, pierce:1, color:'#ff8a2a', rar:4, desc:'A draught of dragon\u2019s breath, second-hand.' });
-S({ id:'glaciersurge',name:'Glacier Surge',kind:'nova',       cd:3.4, cost:{mana:20},  dmg:30, scale:'intelligence', radius:150, chill:2.5, stun:.6, color:'#8ad8ff', rar:4, desc:'An age of winter in one shove.' });
-S({ id:'quakestamp',  name:'Quake Stamp',  kind:'strike',     cd:3.4, cost:{mana:20},  dmg:20, scale:'force', count:4, radius:80, delay:.25, knock:40, color:'#b8a888', rar:4, desc:'Four footfalls of something enormous.' });
-S({ id:'thornprison', name:'Thorn Prison', kind:'wall',       cd:4.2, cost:{mana:19},  segs:8, wallDur:6, dot:6, color:'#6ab84a', rar:4, desc:'A hedge that holds grudges.' });
-S({ id:'ravenousmist',name:'Ravenous Mist',kind:'cloud',      cd:3.8, cost:{mana:19},  dmg:10, scale:'intelligence', radius:105, ticks:7, duration:3, dot:6, color:'#8a6a9a', rar:4, desc:'It is eating. Slowly.' });
-S({ id:'ghoulpack',   name:'Ghoul Pack',   kind:'summon',     cd:9,   cost:{mana:22},  summon:'skel_minion', count:3, minionDmgMult:.9, color:'#c8c0b0', rar:4, desc:'Three ex-people, current employees.' });
-S({ id:'stormbrand',  name:'Storm Brand',  kind:'chain',      cd:2.6, cost:{mana:18},  dmg:18, scale:'intelligence', jumps:5, stun:.3, color:'#ffe95a', rar:4, desc:'Lightning that takes names.' });
-S({ id:'voidstep',    name:'Voidstep',     kind:'blink',      cd:3.0, cost:{mana:18},  blinkDist:400, color:'#8a5ad8', rar:4, desc:'A longer walk through nowhere.' });
-S({ id:'crimsonedge', name:'Crimson Edge', kind:'melee',      cd:1.5, cost:{endurance:13}, dmg:34, scale:'force', arc:1.8, reach:95, critBonus:15, color:'#e03a5a', rar:4, desc:'A blade that has seen enough to aim true.' });
-S({ id:'cyclonelance',name:'Cyclone Lance',kind:'projectile', cd:1.5, cost:{mana:19},  dmg:26, scale:'intelligence', count:2, spread:.15, speed:500, knock:50, color:'#a8e8ff', rar:4, desc:'Twin lances riding the same wind.' });
-S({ id:'sanctifiedground', name:'Sanctified Ground', kind:'cloud', cd:4.0, cost:{mana:21}, healCloud:90, radius:110, duration:4, ticks:6, color:'#ffe9a0', rar:4, desc:'Hallowed soil. Stand on it.' });
-S({ id:'runeshield',  name:'Runeshield',   kind:'buff',       cd:12,  cost:{endurance:14}, buff:'stoneskin', dur:7, amount:.5, color:'#a8c8d8', rar:4, desc:'Old words, load-bearing.' });
-S({ id:'frenzy',      name:'Frenzy',       kind:'buff',       cd:12,  cost:{endurance:14}, buff:'rage', dur:6, amount:.45, color:'#ff5a4a', rar:4, desc:'A tempo no metronome survives.' });
-S({ id:'cometfall',   name:'Cometfall',    kind:'strike',     cd:4.0, cost:{mana:22},  dmg:45, scale:'intelligence', count:1, radius:110, delay:.5, burn:4, shake:.3, color:'#ffb04a', rar:4, desc:'Delivery from orbit. Somebody signed for it.' });
-S({ id:'webveil',     name:'Webveil',      kind:'cloud',      cd:3.8, cost:{mana:18},  dmg:6,  scale:'intelligence', radius:115, ticks:6, duration:3, chill:2, color:'#d8d8e8', rar:4, desc:'Sticky air. Everything slows.' });
-S({ id:'spectrallance',name:'Spectral Lance',kind:'projectile',cd:1.5, cost:{mana:20},  dmg:30, scale:'intelligence', speed:460, size:10, pierce:2, color:'#b8a8ff', rar:4, desc:'Goes through one foe to politely visit the next.' });
-S({ id:'ironmaiden',  name:'Iron Maiden',  kind:'mine',       cd:4.0, cost:{mana:20},  dmg:40, scale:'intelligence', radius:100, dot:8, stun:.8, color:'#8a8a9a', rar:4, desc:'A hug with hardware.' });
-S({ id:'maelstromcage',name:'Maelstrom Cage',kind:'wall',      cd:4.2, cost:{mana:20},  segs:7, wallDur:7, chill:2, color:'#5a9ad8', rar:4, desc:'A ring of riptide.' });
-S({ id:'ashenleap',   name:'Ashen Leap',   kind:'leap',       cd:3.2, cost:{mana:18},  leapDist:280, radius:95, dmg:26, scale:'intelligence', burn:4, color:'#c8785a', rar:4, desc:'Arrive burning. Leave nothing.' });
+S({ id:'sawstorm',    name:'Saw Storm',    kind:'orbit',      cd:6,   cost:{mana:20},  dmg:14, scale:'force', count:4, radius:95, duration:5, color:'#c8d8e8', rar:4, desc:'4 blades orbit you for 5s, hitting anything close for 14 base per touch.' });
+S({ id:'wyrmfire',    name:'Wyrmfire',     kind:'projectile', cd:1.4, cost:{mana:18},  dmg:30, scale:'intelligence', speed:420, size:11, burn:5, pierce:1, color:'#ff8a2a', rar:4, desc:'Fires a projectile for 30 base damage. Pierces 1 enemies. Applies burn stacks.' });
+S({ id:'glaciersurge',name:'Glacier Surge',kind:'nova',       cd:3.4, cost:{mana:20},  dmg:30, scale:'intelligence', radius:150, chill:2.5, stun:.6, color:'#8ad8ff', rar:4, desc:'Detonates around you: 30 base damage in a 150px radius. Applies chill 2.6s, stun 1.3s.' });
+S({ id:'quakestamp',  name:'Quake Stamp',  kind:'strike',     cd:3.4, cost:{mana:20},  dmg:20, scale:'force', count:4, radius:80, delay:.25, knock:40, color:'#b8a888', rar:4, desc:'5 delayed blasts strike the cursor area (20 base each).' });
+S({ id:'thornprison', name:'Thorn Prison', kind:'wall',       cd:4.2, cost:{mana:19},  segs:8, wallDur:6, dot:6, color:'#6ab84a', rar:4, desc:'A wall of 8 segments at the cursor, lasting 6s. Applies poison stacks.' });
+S({ id:'ravenousmist',name:'Ravenous Mist',kind:'cloud',      cd:3.8, cost:{mana:19},  dmg:10, scale:'intelligence', radius:105, ticks:7, duration:3, dot:6, color:'#8a6a9a', rar:4, desc:'A zone at the cursor: 7 pulses of 10 base damage over 3s. Applies poison stacks.' });
+S({ id:'ghoulpack',   name:'Ghoul Pack',   kind:'summon',     cd:9,   cost:{mana:22},  summon:'skel_minion', count:3, minionDmgMult:.9, color:'#c8c0b0', rar:4, desc:'Summons 3× Skeleton that fight for you.' });
+S({ id:'stormbrand',  name:'Storm Brand',  kind:'chain',      cd:2.6, cost:{mana:18},  dmg:18, scale:'intelligence', jumps:5, stun:.3, color:'#ffe95a', rar:4, desc:'Lightning arcs from you to up to 5 enemies, dealing 18 base on the first hit and −15% per bounce. Applies stun 1.9s.' });
+S({ id:'voidstep',    name:'Voidstep',     kind:'blink',      cd:3.0, cost:{mana:18},  blinkDist:400, color:'#8a5ad8', rar:4, desc:'Teleports 400px forward.' });
+S({ id:'crimsonedge', name:'Crimson Edge', kind:'melee',      cd:1.5, cost:{endurance:13}, dmg:34, scale:'force', arc:1.8, reach:95, critBonus:15, color:'#e03a5a', rar:4, desc:'A melee sweep that strikes every enemy in a 95px arc for 34 base damage. +15% crit chance.' });
+S({ id:'cyclonelance',name:'Cyclone Lance',kind:'projectile', cd:1.5, cost:{mana:19},  dmg:26, scale:'intelligence', count:2, spread:.15, speed:500, knock:50, color:'#a8e8ff', rar:4, desc:'Fires 5 projectiles (26 base each) in a spread. Knocks back.' });
+S({ id:'sanctifiedground', name:'Sanctified Ground', kind:'cloud', cd:4.0, cost:{mana:21}, healCloud:90, radius:110, duration:4, ticks:6, color:'#ffe9a0', rar:4, desc:'A 4s zone that heals you undefined per pulse while you stand in it.' });
+S({ id:'runeshield',  name:'Runeshield',   kind:'buff',       cd:12,  cost:{endurance:14}, buff:'stoneskin', dur:7, amount:.5, color:'#a8c8d8', rar:4, desc:'Grants Stoneskin: +50% armor for 7s.' });
+S({ id:'frenzy',      name:'Frenzy',       kind:'buff',       cd:12,  cost:{endurance:14}, buff:'rage', dur:6, amount:.45, color:'#ff5a4a', rar:4, desc:'Grants Rage: +45% force for 6s.' });
+S({ id:'cometfall',   name:'Cometfall',    kind:'strike',     cd:4.0, cost:{mana:22},  dmg:45, scale:'intelligence', count:1, radius:110, delay:.5, burn:4, shake:.3, color:'#ffb04a', rar:4, desc:'5 delayed blasts strike the cursor area (45 base each). Applies burn stacks.' });
+S({ id:'webveil',     name:'Webveil',      kind:'cloud',      cd:3.8, cost:{mana:18},  dmg:6,  scale:'intelligence', radius:115, ticks:6, duration:3, chill:2, color:'#d8d8e8', rar:4, desc:'A zone at the cursor: 6 pulses of 6 base damage over 3s. Applies chill 2.8s.' });
+S({ id:'spectrallance',name:'Spectral Lance',kind:'projectile',cd:1.5, cost:{mana:20},  dmg:30, scale:'intelligence', speed:460, size:10, pierce:2, color:'#b8a8ff', rar:4, desc:'Fires a projectile for 30 base damage. Pierces 2 enemies.' });
+S({ id:'ironmaiden',  name:'Iron Maiden',  kind:'mine',       cd:4.0, cost:{mana:20},  dmg:40, scale:'intelligence', radius:100, dot:8, stun:.8, color:'#8a8a9a', rar:4, desc:'Plants a mine at the cursor; it erupts for 40 base in a 100px radius when an enemy nears it (or after 12s). Applies poison stacks, stun 1.6s.' });
+S({ id:'maelstromcage',name:'Maelstrom Cage',kind:'wall',      cd:4.2, cost:{mana:20},  segs:7, wallDur:7, chill:2, color:'#5a9ad8', rar:4, desc:'A wall of 7 segments at the cursor, lasting 7s. Applies chill.' });
+S({ id:'ashenleap',   name:'Ashen Leap',   kind:'leap',       cd:3.2, cost:{mana:18},  leapDist:280, radius:95, dmg:26, scale:'intelligence', burn:4, color:'#c8785a', rar:4, desc:'Leaps 280px forward and slams: 26 base damage in a 95px radius. Applies burn stacks.' });
 /* ---- amazing (rar 5) ---- */
 S({ id:'drakonid',    name:'Drakonid',     kind:'summon',     cd:10,  cost:{mana:26},  summon:'imp_minion', count:3, minionDmgMult:1.2, color:'#ff7031', rar:5, desc:'Summons 3× Imp that fight for you. +20% damage. Their hits apply burn.' });
 S({ id:'judgment',    name:'Judgment',     kind:'strike',     cd:4.2, cost:{mana:26},  dmg:35, scale:'intelligence', count:3, radius:90, delay:.3, burn:3, shake:.3, color:'#ffd85a', rar:5, desc:'10 delayed blasts strike the cursor area (35 base each). Applies burn stacks.' });
@@ -428,7 +428,7 @@ S({ id:'finalword',   name:'Final Word',   kind:'melee',      cd:2.6, cost:{endu
 S({ id:'aeonstorm',    name:'Aeonstorm',     kind:'cloud',      cd:7.0, cost:{mana:55},  dmg:40, scale:'intelligence', radius:460, duration:25, ticks:25, stun:.4, chill:1, color:'#9adcff', rar:7, desc:'A zone at the cursor: 25 pulses of 40 base damage over 25s. Applies chill 5.1s, stun 6.1s.' });
 S({ id:'singularity',  name:'Singularity',   kind:'cloud',      cd:8.0, cost:{mana:65},  dmg:25, scale:'intelligence', radius:480, duration:12, ticks:12, pull:240, maxHpDmg:.045, color:'#4a2a7a', rar:8, desc:'A zone at the cursor: 12 pulses of 25 base damage over 12s.' });
 S({ id:'bladetempest', name:'Bladetempest',  kind:'orbit',      cd:8.0, cost:{mana:55},  dmg:30, scale:'force', count:8, radius:140, duration:20, bleed:.01, bleedDur:4, color:'#c8d8e8', rar:7, desc:'17 blades orbit you for 20s, hitting anything close for 30 base per touch.' });
-S({ id:'phasefrenzy',  name:'Phase Frenzy',  kind:'blinkstorm', cd:9.0, cost:{mana:50},  dmg:55, scale:'intelligence', count:6, interval:.8, radius:130, burn:4, color:'#b88aff', rar:7, desc:'Six wild blinks you do not choose: every arrival and departure detonates.' });
+S({ id:'phasefrenzy',  name:'Phase Frenzy',  kind:'blinkstorm', cd:9.0, cost:{mana:50},  dmg:55, scale:'intelligence', count:6, interval:.8, radius:130, burn:4, color:'#b88aff', rar:7, desc:'Phase frenzy: you flash 17 times, and every departure AND arrival detonates for 55 base in a 130px radius.' });
 S({ id:'thornspire',   name:'Thorn Spire',   kind:'summon',     cd:10,  cost:{mana:26},  summon:'thorn_spire', count:2, lifeBonus:10, color:'#6ab84a', rar:5, desc:'Summons 2× Thorn Spire that fight for you. Their hits apply poison. Lasts 10s longer.' });
 S({ id:'wallofsouls',  name:'Wall of Souls', kind:'wall',       cd:9.0, cost:{mana:40},  dmg:16, scale:'intelligence', segs:12, wallDur:18, pull:170, dot:8, color:'#a88ad8', rar:6, desc:'A wall of 12 segments at the cursor, lasting 18s. Deals 16 to anything touching it. Applies poison stacks.' });
 S({ id:'lavarift',     name:'Lava Rift',     kind:'cloud',      cd:8.0, cost:{mana:42},  dmg:20, scale:'intelligence', radius:150, duration:20, ticks:20, burn:6, minion:'imp_minion', minionEvery:5, color:'#ff5a2a', rar:6, desc:'A zone at the cursor: 20 pulses of 20 base damage over 20s. Applies burn stacks. Applies burn stacks.' });
