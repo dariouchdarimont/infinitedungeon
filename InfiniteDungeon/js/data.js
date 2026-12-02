@@ -1345,7 +1345,7 @@ function genRelic(rarIdx){
    ENEMY APPARITION — the dungeon keeps a difficulty SCORE: a plain
    number (not a coefficient) that grows every time you uncover a room.
    Each floor hands out a bigger random chunk per room: floor 1 gives
-   +0..5, floor 2 +2..10, floor 3 +5..20, and so on. The score maps onto
+   +1..5, floor 2 +2..8, floor 3 +3..10, and so on. The score maps onto
    the enemy DIFFICULTY TIER (1-20). There are 100 distinct enemy designs
    at tier 1, 95 at tier 2, … down to 5 at tier 20 (count = 105 - 5·tier).
 
@@ -1358,8 +1358,8 @@ function genRelic(rarIdx){
 
 /* ------------------- Difficulty score ------------------- */
 const DIFF_ROOM_GAIN = {
-  1:[0,5], 2:[2,10], 3:[5,20], 4:[10,32], 5:[15,45], 6:[22,60],
-  7:[30,80], 8:[40,105], 9:[52,130], 10:[65,160],
+  1:[1,5], 2:[2,8], 3:[3,10], 4:[4,12], 5:[5,14], 6:[6,17],
+  7:[7,19], 8:[8,21], 9:[9,23], 10:[10,25],
 };
 /* every newly uncovered room grants this much difficulty score on the current floor */
 function rollDiffGain(floor){

@@ -481,7 +481,7 @@ function beginFloorTransition(){
 function enterFloor(n){
   G.floor = n;
   G.floorCleared = 0; G.bossPhase = null;
-  G.floorRoll = rollDice(n+1); // each floor deeper adds another D6
+  G.floorRoll = rollDice(Math.min(n+1, 8)); // each floor deeper adds another D6, up to 8d6
   G.boss = pickBoss(n);        // every floor rolls its own champion
   if (Net.mode==='host') netSend({ t:'roll', n:G.floorRoll, b:G.boss.id });
   setFloorRooms(n);
