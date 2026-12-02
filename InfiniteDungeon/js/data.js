@@ -1345,7 +1345,7 @@ function genRelic(rarIdx){
    ENEMY APPARITION — the dungeon keeps a difficulty SCORE: a plain
    number (not a coefficient) that grows every time you uncover a room.
    Each floor hands out a bigger random chunk per room: floor 1 gives
-   +1..5, floor 2 +2..8, floor 3 +3..10, and so on. The score maps onto
+   +0..3, floor 2 +2..6, floor 3 +4..9, and so on. The score maps onto
    the enemy DIFFICULTY TIER (1-20). There are 100 distinct enemy designs
    at tier 1, 95 at tier 2, … down to 5 at tier 20 (count = 105 - 5·tier).
 
@@ -1358,22 +1358,23 @@ function genRelic(rarIdx){
 
 /* ------------------- Difficulty score ------------------- */
 const DIFF_ROOM_GAIN = {
-  1:[1,5], 2:[2,8], 3:[3,10], 4:[4,12], 5:[5,14], 6:[6,17],
-  7:[7,19], 8:[8,21], 9:[9,23], 10:[10,25],
+  1:[0,3], 2:[2,6], 3:[4,9], 4:[6,12], 5:[8,15], 6:[10,17],
+  7:[12,19], 8:[14,22], 9:[16,24], 10:[18,26],
 };
 /* every newly uncovered room grants this much difficulty score on the current floor */
 function rollDiffGain(floor){
   const [lo,hi] = DIFF_ROOM_GAIN[clamp(floor,1,10)];
   return R.i(lo,hi);
 }
-/* difficulty score → enemy tier (1-50). One tier per 50 score: tier 2 at ~50,
-   tier 7 at ~300, tier 20 at ~950 — the cap is
-   hit around score 2450, and deep floors keep climbing to tier 50. */
+/* difficulty score → enemy tier (1-50). A sqrt curve: stronger designs arrive
+   FAST (tier ~7 by score 50, ~11 by 130, ~17 by 300) so mid floors never grind
+   on the same low-tier mobs; the 50 cap is hit around score ~2400, near the
+   end of floor 10. */
 function diffTierFor(score){
   const s = score||0;
   if (s < 4) return 0.2;
   if (s < 9) return 0.5;
-  return clamp(1 + Math.floor(s/50), 1, 50);
+  return clamp(Math.floor(Math.sqrt(s)), 1, 50);
 }
 /* distinct designs per tier: 100 at tier 1 … 5 at tier 20 */
 function enemyCountForTier(t){ return 105 - 5*t; }
