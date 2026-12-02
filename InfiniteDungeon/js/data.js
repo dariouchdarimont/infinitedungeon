@@ -143,7 +143,7 @@ S({ id:'voidwall',  name:'Void Wall',      kind:'wall', cd:6, cost:{mana:24}, dm
 S({ id:'lightwall', name:'Wall of Dawn',   kind:'wall', cd:6, cost:{mana:22}, dmg:12, scale:'intelligence', segs:7, wallDur:6, rar:5, color:'#ffe9b0', desc:'A wall of 7 segments at the cursor, lasting 6s. Deals 12 to anything touching it.' });
 
 /* leaps — a forward jump that slams down */
-S({ id:'swordjump',   name:'Sword Leap',    kind:'leap', cd:2.4, cost:{endurance:14}, dmg:26, scale:'force', radius:100, leapDist:260, shake:3, color:'#e8e3d0', desc:'Leaps 260px forward and slams: 26 base damage in a 100px radius.' });
+S({ id:'swordjump',   name:'Sword Leap',    kind:'leap', cd:2.4, cost:{endurance:14}, dmg:26, scale:'force', radius:100, leapDist:260, shake:3, blade:true, rar:1, color:'#e8e3d0', desc:'Leaps 260px forward and slams: 26 base damage in a 100px radius. The landing sweeps the blade in a wide arc.' });
 S({ id:'seismicleap', name:'Seismic Leap',  kind:'leap', cd:3.0, cost:{endurance:18}, dmg:32, scale:'force', radius:130, leapDist:240, stun:.8, shake:5, rar:5, color:'#c8b088', desc:'Leaps 240px forward and slams: 32 base damage in a 130px radius. Stuns 3.4s. Shakes the screen.' });
 S({ id:'shadowpounce',name:'Shadow Pounce', kind:'leap', cd:2.6, cost:{mana:16}, dmg:22, scale:'intelligence', radius:100, leapDist:280, fear:2, color:'#a05ad8', desc:'Leaps 280px forward and slams: 22 base damage in a 100px radius. Applies fear.' });
 S({ id:'cometdive',   name:'Comet Dive',    kind:'leap', cd:3.2, cost:{mana:20}, dmg:30, scale:'intelligence', radius:120, leapDist:300, burn:4, shake:4, rar:5, color:'#ff5020', desc:'Leaps 300px forward and slams: 30 base damage in a 120px radius. Applies burn stacks. Shakes the screen.' });

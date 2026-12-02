@@ -611,8 +611,15 @@ function castSpell(p, def){
       break;
     }
     case 'leap': {
-      // forward jump, then a slam
+      // forward jump, then a slam — an arced trail traces the hop
+      const lx0 = p.x, ly0 = p.y;
       dashMove(p, p.aim, def.leapDist||240);
+      G.effects.push({ type:'leap', x0:lx0, y0:ly0, x:p.x, y:p.y, radius:def.radius||110, t:0, dur:.34, color:def.color });
+      if (Net.mode) netSend({ t:'fx', k:'fx', e:{ type:'leap', x0:Math.round(lx0), y0:Math.round(ly0), x:Math.round(p.x), y:Math.round(p.y), radius:def.radius||110, dur:.34, color:def.color } });
+      if (def.blade){ // sword-style leaps finish with a wide blade sweep
+        G.effects.push({ type:'slash', x:p.x, y:p.y, ang:p.aim, arc:3.4, reach:(def.radius||110)*1.4, t:0, dur:.22, color:def.color });
+        if (Net.mode) netSend({ t:'fx', k:'fx', e:{ type:'slash', x:Math.round(p.x), y:Math.round(p.y), ang:Math.round(p.aim*100)/100, arc:3.4, reach:(def.radius||110)*1.4, dur:.22, color:def.color } });
+      }
       G.effects.push({ type:'nova', x:p.x, y:p.y, radius:def.radius||110, t:0, dur:.4, color:def.color });
       if (Net.mode) netSend({ t:'fx', k:'fx', e:{ type:'nova', x:Math.round(p.x), y:Math.round(p.y), radius:def.radius||110, dur:.4, color:def.color } });
       for (const m of [...G.mobs]){

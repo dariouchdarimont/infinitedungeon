@@ -2054,6 +2054,18 @@ function render(){
     } else if (e.type==='nova'){
       c.strokeStyle = e.color; c.lineWidth = 8*(1-f)+2; c.globalAlpha = 1-f;
       c.beginPath(); c.arc(e.x,e.y,e.radius*f,0,7); c.stroke(); c.globalAlpha = 1;
+    } else if (e.type==='leap'){
+      // arced hop trail: a glowing streak from take-off to landing + landing ring
+      c.globalAlpha = (1-f)*.9;
+      c.strokeStyle = e.color; c.lineWidth = 7*(1-f)+1.5;
+      c.shadowColor = e.color; c.shadowBlur = 12;
+      c.beginPath();
+      c.moveTo(e.x0, e.y0);
+      c.quadraticCurveTo((e.x0+e.x)/2, (e.y0+e.y)/2 - 46, e.x, e.y);
+      c.stroke();
+      c.globalAlpha = (1-f)*.55;
+      c.beginPath(); c.arc(e.x, e.y, (e.radius||110)*(0.25+f*.6), 0, 7); c.stroke();
+      c.shadowBlur = 0; c.globalAlpha = 1;
     } else if (e.type==='ring'){
       c.strokeStyle = e.color; c.lineWidth=3; c.globalAlpha=1-f;
       c.beginPath(); c.arc(e.x,e.y,e.radius*(0.5+f*.5),0,7); c.stroke(); c.globalAlpha=1;
