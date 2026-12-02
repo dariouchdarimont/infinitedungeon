@@ -1282,7 +1282,8 @@ function renderInventory(){
     const d = document.createElement('div');
     d.className = 'act-slot';
     if (a.spell){
-      const def = SPELLS[a.spell];
+      const rawDef = SPELLS[a.spell];
+      const def = actionBoonList(a).length ? applyActionBoons(rawDef, a) : rawDef;
       const sr = RARITIES[def.rar||0];
       const from = a.bonus ? ' <span style="color:#c9a227;font-size:9px">(from item)</span>' : '';
       d.innerHTML = `<b>${i+1}.</b> ${rarNameHtml(def.rar||0, '<b>'+def.name+'</b>')} <span style="color:${sr.color};font-size:9px">${sr.name}</span>${from} <span style="color:#69f">(${def.cost.mana?def.cost.mana+'m':def.cost.endurance+'e'})</span></span>`;
@@ -4024,17 +4025,20 @@ function spellTipHtml(def, shift){
     const hpF = (sf<1?' ×'+sf+' (spell rarity)':'')+((def.minionHpMult||1)!==1?' ×'+def.minionHpMult+' (boon)':'');
     const dmgF = (sf<1?' ×'+sf+' (spell rarity)':'')+((def.minionDmgMult||1)!==1?' ×'+def.minionDmgMult+' (boon)':'');
     const spdF = ((def.minionAtkMult||1)!==1?' (boon: ×'+def.minionAtkMult+' attack speed)':'');
+    const baseCount = (SPELLS[def.id] && SPELLS[def.id].count) || 1;
+    const countF = ((def.count||1) > baseCount) ? ' (incl. +'+((def.count||1)-baseCount)+' boon)' : '';
+    const lifeF = (def.lifeBonus ? ' (+'+def.lifeBonus+'s boon)' : '');
     if (shift){
-      bits.push('Summons ×'+(def.count||1)+' '+md.name+' ('+atkDesc+')');
+      bits.push('Summons ×'+(def.count||1)+countF+' '+md.name+' ('+atkDesc+')');
       bits.push('HP: '+md.hp+' base ×(1+lvl×0.08) + '+hpStat+' '+STAT_LABEL[hpSw]+'×10'+hpF+' = <b>'+hp+'</b>');
       bits.push('Damage: '+md.dmg+' base ×(1+lvl×0.06) + '+dmgStat+' '+STAT_LABEL[dmgSw]+'×1.8'+dmgF+' = <b>'+dmg+'</b>');
-      bits.push('Speed '+(def.minionSpeed||md.speed)+' · attacks every '+atkInt+'s'+spdF+' · lasts '+md.life+'s');
+      bits.push('Speed '+(def.minionSpeed||md.speed)+' · attacks every '+atkInt+'s'+spdF+' · lasts '+(md.life+(def.lifeBonus||0))+'s'+lifeF);
       if (mFx) bits.push('Attacks apply: '+mFx);
       bits.push('Crit: '+(md.critWith==='crit' ? '= your Crit stat' : 'half your Crit stat (min 5%)'));
       bits.push('Count never scales with stats (future altars may raise it)');
     } else {
-      bits.push('Summons ×'+(def.count||1)+' '+md.name+' ('+atkDesc+')');
-      bits.push('HP '+hp+' · Damage '+dmg+' · attacks every '+atkInt+'s'+spdF+' · lasts '+md.life+'s');
+      bits.push('Summons ×'+(def.count||1)+countF+' '+md.name+' ('+atkDesc+')');
+      bits.push('HP '+hp+' · Damage '+dmg+' · attacks every '+atkInt+'s'+spdF+' · lasts '+(md.life+(def.lifeBonus||0))+'s'+lifeF);
       if (mFx) bits.push('Attacks apply: '+mFx);
       bits.push('Crit '+(md.critWith==='crit' ? 'your crit' : 'half your crit')+' · HP scales with your '+STAT_LABEL[hpSw]+', damage with your '+STAT_LABEL[dmgSw]);
     }
