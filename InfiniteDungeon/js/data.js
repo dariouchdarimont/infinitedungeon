@@ -260,7 +260,7 @@ S({ id:'cataclysmwall',name:'Cataclysm Wall',kind:'wall',      cd:7,   cost:{man
 S({ id:'phoenixmend', name:'Phoenix Mend', kind:'heal',       cd:12,  cost:{mana:40},  heal:900, scale:'intelligence', hot:60, hotDur:5, color:'#ff9a4a', rar:6, desc:'Restores 900 HP instantly, then 60/s for 5s.' });
 S({ id:'soulstorm',   name:'Soul Storm',   kind:'orbit',      cd:9,   cost:{mana:30},  dmg:22, scale:'intelligence', count:6, radius:95, duration:8, color:'#b06aff', rar:6, desc:'13 blades orbit you for 8s, hitting anything close for 22 base per touch.' });
 S({ id:'wormhole',    name:'Wormhole',     kind:'blink',      cd:1.6, cost:{mana:18},  blinkDist:520, dmg:42, radius:140, color:'#8a6aff', rar:6, desc:'Cross the arena in a thought; the wormhole’s mouths detonate on arrival and departure.' });
-S({ id:'godlance',    name:'Godlance',     kind:'projectile', cd:3,   cost:{mana:40},  dmg:60, scale:'intelligence', speed:700, size:14, pierce:8, jumps:3, crit:true, execBonus:1, trueDmg:0.25, trail:true, projLife:3, color:'#ffd700', rar:7, desc:'Fires a fast projectile for 60 base damage. Pierces 8 enemies. Bounces to 3 more enemies. Guaranteed critical hits. 25% of the damage ignores armor. Doubles damage against foes below 30% HP.' });
+S({ id:'godlance',    name:'Godlance',     kind:'projectile', cd:3,   cost:{mana:40},  dmg:60, scale:'intelligence', speed:700, size:14, pierce:8, jumps:3, crit:true, execBonus:1, trueDmg:0.25, spear:1, trail:true, projLife:3, color:'#ffd700', rar:7, desc:'Hurls a golden spear for 60 base damage. Pierces 8 enemies. Bounces to 3 more enemies. Guaranteed critical hits. 25% of the damage ignores armor. Doubles damage against foes below 30% HP.' });
 S({ id:'legiondoom',  name:'Legion of Doom',kind:'summon',    cd:16,  cost:{mana:55},  summon:'grave_brute', count:2, minionDmgMult:1.3, color:'#9a5ad8', rar:7, desc:'Summons 2× Grave Brute that fight for you. +30% damage. Their hits apply fear.' });
 S({ id:'chronozeal',  name:'Chrono Zeal',  kind:'dash',       cd:10,  cost:{mana:30},  dashDist:300, invuln:2.5, dmg:20, stun:1.5, scale:'force', color:'#c8e8ff', rar:7, desc:'Dashes 300px forward. Hits enemies you pass for 20 base. Untouchable for 2.5s. Applies stun 6.1s.' });
 S({ id:'armageddon',  name:'Armageddon',   kind:'mine',       cd:8,   cost:{mana:45},  dmg:70, scale:'intelligence', radius:150, stun:1.5, burn:8, fear:2, color:'#ff3a1a', rar:8, desc:'Plants a mine at the cursor; it erupts for 70 base in a 150px radius when an enemy nears it (or after 12s). Applies burn stacks, stun 6s, fear 3.7s.' });
@@ -422,8 +422,8 @@ S({ id:'eternity',    name:'Eternity',     kind:'heal',       cd:8.0, cost:{mana
 S({ id:'lightyears',  name:'Lightyears',   kind:'dash',       cd:4.5, cost:{mana:48},  dashDist:600, dmg:100, scale:'force', invuln:2.5, chill:3, color:'#d8ffff', rar:8, desc:'Dashes 600px forward. Hits enemies you pass for 100 base. Untouchable for 2.5s. Applies chill 5.5s.' });
 S({ id:'blackhole',   name:'Black Hole',   kind:'mine',       cd:6.0, cost:{mana:52},  dmg:90, scale:'intelligence', radius:560, stun:3, fear:4, color:'#2a1a4a', rar:8, desc:'Plants a mine at the cursor; it erupts for 90 base in a 560px radius when an enemy nears it (or after 12s). Applies stun 5.4s, fear 4.1s.' });
 S({ id:'heavenfall',  name:'Heavenfall',   kind:'cloud',      cd:6.5, cost:{mana:52},  dmg:25, scale:'intelligence', healCloud:200, radius:560, duration:30, ticks:30, color:'#fff2c8', rar:8, desc:'A 30s zone that heals you undefined per pulse while you stand in it. Also burns enemies (25 per pulse).' });
-S({ id:'godwrath',    name:'Godwrath',     kind:'judgment',   cd:4.0, cost:{mana:48},  dmg:500, scale:'intelligence', targets:20, healBase:100, healOnDmg:1, color:'#ffe95a', rar:8, desc:'Beams of judgment light fall from the top of the room onto the 20 nearest enemies, each hit for 500 base damage, and burst on impact. Heals you 100 plus your Intelligence scaling plus every point of damage dealt.' });
-S({ id:'antimat',     name:'Antimatter',   kind:'projectile', cd:2.2, cost:{mana:50},  dmg:45, scale:'intelligence', count:10, spread:.4, speed:500, size:9, pierce:6, trueDmg:.25, trail:1, color:'#c8a8ff', rar:8, desc:'Fires 22 projectiles (45 base each) in a spread. Pierces 6 enemies. 25% of the damage ignores armor.' });
+S({ id:'godwrath',    name:'Godwrath',     kind:'judgment',   cd:4.0, cost:{mana:48},  dmg:2500, scale:'intelligence', sclPow:5, cdOverride:40, targets:20, healBase:100, healOnDmg:1, color:'#ffe95a', rar:8, desc:'Beams of judgment light fall from the top of the room onto the 20 nearest enemies, each hit for 2500 base damage, and burst on impact. Heals you 100 plus 5× your Intelligence plus every point of damage dealt.' });
+S({ id:'antimat',     name:'Antimatter',   kind:'antimat',    cd:2.2, cost:{mana:50},  dmg:45, scale:'intelligence', count:24, charge:1.1, zigAmp:.55, zigFreq:11, speed:460, size:9, pierce:6, trueDmg:.25, radius:150, color:'#2a2440', rar:8, desc:'Charges a zone of dark antimatter around you for 1.1s while reality cracks, then erupts: 24 zig-zagging black shining missiles burst in all directions, 45 base each. Pierces 6 enemies. 25% of the damage ignores armor.' });
 S({ id:'finalword',   name:'Final Word',   kind:'melee',      cd:2.6, cost:{endurance:40}, dmg:110, scale:'force', arc:6.3, reach:200, knock:200, stun:1.2, color:'#ffd700', rar:8, desc:'A melee sweep that strikes every enemy in a 200px arc for 110 base damage. Stuns 6.4s. Knocks back hard.' });
 S({ id:'aeonstorm',    name:'Aeonstorm',     kind:'cloud',      cd:7.0, cost:{mana:55},  dmg:40, scale:'intelligence', radius:460, duration:25, ticks:25, stun:.4, chill:1, color:'#9adcff', rar:7, desc:'A zone at the cursor: 25 pulses of 40 base damage over 25s. Applies chill 5.1s, stun 6.1s.' });
 S({ id:'singularity',  name:'Singularity',   kind:'cloud',      cd:8.0, cost:{mana:65},  dmg:25, scale:'intelligence', radius:480, duration:12, ticks:12, pull:240, maxHpDmg:.045, color:'#4a2a7a', rar:8, desc:'A zone at the cursor: 12 pulses of 25 base damage over 12s.' });
@@ -792,8 +792,8 @@ function summonScaleFactor(rar){ return SUMMON_SCALE_BY_RARITY[clamp(rar||0,0,8)
    per point), every rarity above scales noticeably more, and inside a rarity a
    spell's role nudges the factor — control-heavy spells hit a touch softer,
    pure nukes a touch harder. The hidden Scale stat strengthens all of it. */
-const SCL_RARITY_BASE = [.14,.22,.34,.46,.60,.78,.98,1.20,1.50];
-const SCL_KIND_WEIGHT = { melee:1.25, projectile:1, drain:.95, strike:.95, leap:1, mine:.95, chain:.8, judgment:.8, nova:.75, orbit:.65, cloud:.6, wall:.5, dash:.7, blink:0, heal:1.15, buff:0, summon:0, blinkstorm:.7 };
+const SCL_RARITY_BASE = [.14,.22,.34,.46,.60,.78,.98,1.20,4.0];
+const SCL_KIND_WEIGHT = { melee:1.25, projectile:1, antimat:1, drain:.95, strike:.95, leap:1, mine:.95, chain:.8, judgment:.8, nova:.75, orbit:.65, cloud:.6, wall:.5, dash:.7, blink:0, heal:1.15, buff:0, summon:0, blinkstorm:.7 };
 const SCL_ELEMENT_STAT = { earth:'force', air:'force', fire:'intelligence', water:'intelligence', life:'intelligence', death:'intelligence', void:'intelligence', time:'intelligence' };
 const SCL_EFFECT_GROWTH = [0,0,.06,.09,.13,.18,.24,.3,.38];
 const r2 = v => Math.round(v*100)/100;
@@ -810,7 +810,8 @@ function spellSclFor(d){
   if ((d.dmg||0)>=45) f*=.92; else if ((d.dmg||0)>=25) f*=.96;
   const pow = {};
   const prim = d.scale==='force' ? 'force' : 'intelligence';
-  if (f>0) pow[prim] = r2(f);
+  if (d.sclPow) pow[prim] = d.sclPow; // hand-tuned godly: exact scaling, bypasses kind/role modifiers
+  else if (f>0) pow[prim] = r2(f);
   const els = d.elements||[];
   if (els.length>=2 && r>=4 && f>0){
     const second = SCL_ELEMENT_STAT[els[1]] || 'intelligence';
@@ -887,11 +888,12 @@ for (const id in SPELLS){
    - the result is clamped into a per-rarity BAND: lame and Ok live in the
      0.3-3s range, every tier above opens a longer range, GODLY!! reaches 2.5-12s
      (summons and buffs may stretch 40% past their band — their payload is time). */
-const CD_KIND = { melee:1.0, projectile:.85, drain:1.3, strike:2.0, leap:2.0, dash:1.2, blink:2.0, nova:2.8, cloud:3.0, wall:3.4, orbit:4.5, mine:2.4, chain:1.8, judgment:2.8, heal:2.6, buff:7.5, summon:6.5, blinkstorm:4.5 };
-const CD_RARITY = [.55,.7,.85,1,1.12,1.22,1.32,1.42,1.55];
-const CD_BAND = [[.3,3],[.4,3],[.5,4.5],[.8,6],[1,7],[1.2,8],[1.5,9],[2,10],[2.5,12]];
+const CD_KIND = { melee:1.0, projectile:.85, antimat:2.2, drain:1.3, strike:2.0, leap:2.0, dash:1.2, blink:2.0, nova:2.8, cloud:3.0, wall:3.4, orbit:4.5, mine:2.4, chain:1.8, judgment:2.8, heal:2.6, buff:7.5, summon:6.5, blinkstorm:4.5 };
+const CD_RARITY = [.55,.7,.85,1,1.12,1.22,1.32,1.42,6.5];
+const CD_BAND = [[.3,3],[.4,3],[.5,4.5],[.8,6],[1,7],[1.2,8],[1.5,9],[2,10],[20,60]];
 for (const id in SPELLS){
   const d = SPELLS[id], r = clamp(d.rar||0,0,8), k = d.kind;
+  if (d.cdOverride){ d.cd = d.cdOverride; continue; } // hand-tuned godly cooldown
   let cd;
   if (k==='buff'){ cd = (d.dur||8) + 4 + r*.5; }
   else if (k==='summon'){

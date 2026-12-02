@@ -885,6 +885,19 @@ function sigilKind(k, c, rnd){
       s += `<path d="M${(Math.cos(t)*8).toFixed(1)},${(2+Math.sin(t)*8).toFixed(1)} L${(Math.cos(t)*15).toFixed(1)},${(2+Math.sin(t)*15).toFixed(1)}" stroke="${c}" stroke-width="2"/>`; }
     return s;
   }
+  if (k==='antimat'){
+    let s = '';
+    for (let i=0;i<2;i++){ const r = 8+i*4.5;
+      s += `<circle cx="0" cy="0" r="${r}" stroke="${c}" stroke-width="1.2" fill="none" stroke-dasharray="${3+i} ${2+i}" opacity="${(.8-i*.25).toFixed(2)}" transform="rotate(${Math.floor(a()*60)})"/>`; }
+    const n = 4+Math.floor(a()*3);
+    for (let i=0;i<n;i++){
+      const t = a()*6.283; let x = Math.cos(t)*4, y = Math.sin(t)*4, d = `M${x.toFixed(1)},${y.toFixed(1)}`;
+      for (let s2=0;s2<3;s2++){ x += Math.cos(t+((s2%2)?1:-1)*.8)*4.5; y += Math.sin(t+((s2%2)?1:-1)*.8)*4.5; d += ` L${x.toFixed(1)},${y.toFixed(1)}`; }
+      s += `<path d="${d}" stroke="${c}" stroke-width="1.6" fill="none" stroke-linecap="round"/>`;
+    }
+    s += `<circle cx="0" cy="0" r="4.2" fill="#0a0812" stroke="${c}" stroke-width="1.4"/><circle cx="1.2" cy="-1.2" r="1.1" fill="#fff"/>`;
+    return s;
+  }
   if (k==='judgment'){
     let s = `<circle cx="0" cy="-12" r="3.4" fill="${c}"/>`;
     const n = 5+Math.floor(a()*3);
@@ -1095,6 +1108,17 @@ function drawSpellIconFallback(c, def){
     const n = 4 + Math.floor(rnd()*3), off = rnd()*Math.PI;
     for (let i=0;i<n;i++){ const a = off + i*Math.PI*2/n;
       c.beginPath(); c.moveTo(Math.cos(a)*8, 2+Math.sin(a)*8); c.lineTo(Math.cos(a)*15, 2+Math.sin(a)*15); c.stroke(); }
+  } else if (k==='antimat'){
+    c.lineWidth = 1.2;
+    for (let i=0;i<2;i++){ c.globalAlpha = .8-i*.3; c.beginPath(); c.arc(0,0,8+i*4.5,0,7); c.stroke(); }
+    c.globalAlpha = 1;
+    for (let i=0;i<5;i++){ const t = rnd()*6.283; let x = Math.cos(t)*4, y = Math.sin(t)*4;
+      c.beginPath(); c.moveTo(x,y);
+      for (let s2=0;s2<3;s2++){ x += Math.cos(t+((s2%2)?1:-1)*.8)*4.5; y += Math.sin(t+((s2%2)?1:-1)*.8)*4.5; c.lineTo(x,y); }
+      c.stroke(); }
+    c.fillStyle = '#0a0812'; c.beginPath(); c.arc(0,0,4.2,0,7); c.fill();
+    c.strokeStyle = def.color; c.beginPath(); c.arc(0,0,4.2,0,7); c.stroke();
+    c.fillStyle = '#fff'; c.beginPath(); c.arc(1.2,-1.2,1.1,0,7); c.fill();
   } else if (k==='judgment'){
     c.beginPath(); c.arc(0,-11,3.4,0,7); c.fill();
     c.lineWidth = 2;
@@ -2044,6 +2068,51 @@ function render(){
 
   // projectiles (own + remote mob + mirrored co-op spells) — glowing core with a motion trail
   for (const pr of G.projectiles.concat(G.mobProjs||[], G.fxProjectiles||[])){
+    if (pr.spear){
+      // godlance: a golden spear — dark shaft, shining head, triangle aura
+      const a = Math.atan2(pr.vy||0, pr.vx||1);
+      c.save(); c.translate(pr.x, pr.y); c.rotate(a);
+      c.globalCompositeOperation = 'lighter';
+      drawGlow(c, 0, 0, pr.size*3.2, '#ffd700', .9);
+      c.globalCompositeOperation = 'source-over';
+      c.strokeStyle = '#8a6a1e'; c.lineWidth = 3; c.lineCap = 'round';
+      c.beginPath(); c.moveTo(-pr.size*2.6, 0); c.lineTo(-pr.size*.4, 0); c.stroke();
+      c.shadowColor = '#ffd700'; c.shadowBlur = 14;
+      c.fillStyle = '#ffd700';
+      c.beginPath(); c.moveTo(pr.size*1.8, 0); c.lineTo(-pr.size*.5, -pr.size*.62); c.lineTo(-pr.size*.5, pr.size*.62); c.closePath(); c.fill();
+      c.shadowBlur = 0;
+      c.fillStyle = '#fff';
+      c.beginPath(); c.moveTo(pr.size*1.8, 0); c.lineTo(-pr.size*.2, -pr.size*.2); c.lineTo(-pr.size*.2, pr.size*.2); c.closePath(); c.fill();
+      c.globalCompositeOperation = 'lighter';
+      c.strokeStyle = 'rgba(255,215,0,.75)'; c.lineWidth = 1.6;
+      c.save(); c.rotate(-G.time*4);
+      c.beginPath();
+      for (let k=0;k<3;k++){ const t = k*2.094, tx = Math.cos(t)*pr.size*2.6, ty = Math.sin(t)*pr.size*2.6; if (k) c.lineTo(tx,ty); else c.moveTo(tx,ty); }
+      c.closePath(); c.stroke();
+      c.restore();
+      c.globalCompositeOperation = 'source-over';
+      c.restore();
+      if (G.state==='playing' && G.particles.length < 180 && R.chance(.4)) G.particles.push({ x:pr.x, y:pr.y, vx:R.f(-14,14), vy:R.f(-14,14), t:0, dur:R.f(.25,.45), color:'#ffd700', size:R.f(1,2.4), glow:true, drag:.92 });
+      continue;
+    }
+    if (pr.antimat){
+      // antimatter missile: a black shining dart with a violet gleam
+      const a = Math.atan2(pr.vy||0, pr.vx||1);
+      c.save(); c.translate(pr.x, pr.y); c.rotate(a);
+      c.globalCompositeOperation = 'lighter';
+      drawGlow(c, 0, 0, pr.size*2.6, '#b090ff', .55);
+      c.globalCompositeOperation = 'source-over';
+      c.fillStyle = '#0a0812';
+      c.beginPath(); c.moveTo(pr.size*1.7, 0); c.quadraticCurveTo(0, -pr.size*.8, -pr.size*1.9, 0); c.quadraticCurveTo(0, pr.size*.8, pr.size*1.7, 0); c.closePath(); c.fill();
+      c.strokeStyle = '#e8e0ff'; c.lineWidth = 1.4; c.shadowColor = '#b090ff'; c.shadowBlur = 8;
+      c.beginPath(); c.moveTo(pr.size*1.7, 0); c.quadraticCurveTo(0, -pr.size*.8, -pr.size*1.9, 0); c.stroke();
+      c.shadowBlur = 0;
+      c.fillStyle = '#fff';
+      c.beginPath(); c.arc(pr.size*.5, 0, pr.size*.22, 0, 7); c.fill();
+      c.restore();
+      if (G.state==='playing' && G.particles.length < 180 && R.chance(.45)) G.particles.push({ x:pr.x, y:pr.y, vx:R.f(-10,10), vy:R.f(-10,10), t:0, dur:R.f(.2,.4), color:'#b090ff', size:R.f(1,2), glow:true, drag:.9 });
+      continue;
+    }
     if (pr.vx || pr.vy){
       const tl = Math.hypot(pr.vx||0, pr.vy||0)*0.06 + 6;
       const a = Math.atan2(pr.vy||0, pr.vx||0);
@@ -2148,6 +2217,39 @@ function render(){
           c.beginPath(); c.arc(b.x, b.y, 7*(.4+bf), 0, 7); c.fill();
         }
       }
+      c.restore();
+    } else if (e.type==='antimatCharge'){
+      // phase 1: a zone of dark antimatter condenses while reality cracks around it
+      const prog = e.t/e.dur;
+      c.save();
+      const g = c.createRadialGradient(e.x, e.y, 0, e.x, e.y, e.radius);
+      g.addColorStop(0, 'rgba(5,3,12,'+(.55*prog).toFixed(3)+')');
+      g.addColorStop(.7, 'rgba(30,18,60,'+(.4*prog).toFixed(3)+')');
+      g.addColorStop(1, 'rgba(0,0,0,0)');
+      c.fillStyle = g;
+      c.beginPath(); c.arc(e.x, e.y, e.radius, 0, 7); c.fill();
+      c.globalCompositeOperation = 'lighter';
+      c.strokeStyle = 'rgba(176,144,255,'+(.45+.35*Math.sin(G.time*20)).toFixed(3)+')';
+      c.lineWidth = 1.5;
+      for (let i=0;i<7;i++){
+        const ca = i*.897 + G.time*1.7, r0 = e.radius*(.45+.3*Math.sin(G.time*13+i*2.1));
+        let px = e.x+Math.cos(ca)*r0, py = e.y+Math.sin(ca)*r0;
+        c.beginPath(); c.moveTo(px, py);
+        for (let s=0;s<3;s++){ px += Math.cos(ca+R.f(-1,1))*e.radius*.12; py += Math.sin(ca+R.f(-1,1))*e.radius*.12; c.lineTo(px, py); }
+        c.stroke();
+      }
+      c.strokeStyle = 'rgba(232,224,255,'+(.6*prog).toFixed(3)+')'; c.lineWidth = 2;
+      c.beginPath(); c.arc(e.x, e.y, e.radius*.55*prog + Math.sin(G.time*17)*3, 0, 7); c.stroke();
+      c.restore();
+    } else if (e.type==='antimatBurst'){
+      // phase 2: dark ring blowing outward with a white core
+      c.save();
+      c.globalCompositeOperation = 'lighter';
+      c.globalAlpha = 1-f;
+      c.strokeStyle = '#b090ff'; c.lineWidth = 10*(1-f)+2; c.shadowColor = '#b090ff'; c.shadowBlur = 16;
+      c.beginPath(); c.arc(e.x, e.y, e.radius*(.3+f*.9), 0, 7); c.stroke();
+      c.fillStyle = '#fff'; c.globalAlpha = (1-f)*.8;
+      c.beginPath(); c.arc(e.x, e.y, 26*(1-f), 0, 7); c.fill();
       c.restore();
     }
   }
@@ -3934,7 +4036,7 @@ const EFFECT_EXPLAIN = {
   dot: 'Poison: damage per second for 3s',
   pierce: 'Pierce: the projectile passes through enemies',
   knock: 'Knockback: pushes the target away',
-  jumps: 'Bounces: jumps to another enemy on hit',
+  jumps: 'Bounces: recasts the spell from the enemy touched onto another enemy — full effect each time, once per stacked Bounce',
   block: 'Wall: enemies cannot walk through',
   selfHeal: 'Also heals you when it hits',
   healCloud: 'Standing inside regenerates your health',
@@ -3996,7 +4098,7 @@ function spellTipHtml(def, shift){
   if (def.dot) bits.push('Poison ×'+Math.round(def.dot)+' stack'+(Math.round(def.dot)>1?'s':'')+' (stacks on hit)');
   if (def.pierce) bits.push('Pierce ×'+def.pierce);
   if (def.knock) bits.push('Knockback');
-  if (def.jumps) bits.push('Bounces ×'+def.jumps);
+  if (def.jumps) bits.push('Bounces ×'+def.jumps+' (recasts)');
   if (def.count) bits.push('×'+def.count);
   if (def.radius) bits.push('Radius '+def.radius);
   if (def.dashDist || def.leapDist) bits.push('Distance '+(def.dashDist||def.leapDist));

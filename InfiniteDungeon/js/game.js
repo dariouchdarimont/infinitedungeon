@@ -8,7 +8,7 @@ const G = {
   ctx:null, room:null,
   player:null,
   mobs:[], projectiles:[], fxProjectiles:[], clouds:[], effects:[], texts:[], particles:[], drops:[], minions:[], decals:[],
-  strikes:[], walls:[], orbits:[], mines:[], blinkstorms:[],
+  strikes:[], walls:[], orbits:[], mines:[], blinkstorms:[], antimats:[],
   keys:{}, mouse:{ x:0, y:0, worldX:0, worldY:0, down:false },
   gold:0, inventory:[], potions:{},
   difficulty:1, diffGoldMult:1, deepest:0, inspected:null,
@@ -183,7 +183,7 @@ function startRun(soul, body, opts){
   G.floorRoll = rollDice(2); // 2d6: rooms to clear before the floor's boss can be challenged
   G.boss = pickBoss(1);      // roll this floor's champion now, so host & guests meet the same one
   G.minions=[];
-  G.mobs=[]; G.projectiles=[]; G.fxProjectiles=[]; G.clouds=[]; G.effects=[]; G.texts=[]; G.particles=[]; G.drops=[]; G.minions=[]; G.decals=[]; G.strikes=[]; G.walls=[]; G.orbits=[]; G.mines=[];
+  G.mobs=[]; G.projectiles=[]; G.fxProjectiles=[]; G.clouds=[]; G.effects=[]; G.texts=[]; G.particles=[]; G.drops=[]; G.minions=[]; G.decals=[]; G.strikes=[]; G.walls=[]; G.orbits=[]; G.mines=[]; G.antimats=[];
   G.inspected = null;
   document.getElementById('hub').classList.add('hidden');
   document.getElementById('game').classList.remove('hidden');
@@ -314,7 +314,7 @@ function enterRoomWrap(x,y){
   G.room = room;
   // minions survive room changes: keep them alive, just herd them into the new room
   G.mobs=[]; G.projectiles=[]; G.fxProjectiles=[]; G.clouds=[]; G.effects=[]; G.texts=[]; G.particles=[]; G.drops=[]; G.decals=[];
-  G.strikes=[]; G.walls=[]; G.orbits=[]; G.mines=[];
+  G.strikes=[]; G.walls=[]; G.orbits=[]; G.mines=[]; G.antimats=[];
   for (const mn of G.minions){ mn.x = clamp(G.player.x+R.f(-50,50), CV.wall+mn.r, CV.w-CV.wall-mn.r); mn.y = clamp(G.player.y+R.f(-50,50), CV.wall+mn.r, CV.h-CV.wall-mn.r); }
   closeInspect();
   G.player.roomKills = 0; G.player.secondWindUsed = false;
@@ -486,7 +486,7 @@ function enterFloor(n){
   if (Net.mode==='host') netSend({ t:'roll', n:G.floorRoll, b:G.boss.id });
   setFloorRooms(n);
   G.mobs=[]; G.projectiles=[]; G.fxProjectiles=[]; G.clouds=[]; G.effects=[]; G.texts=[]; G.particles=[]; G.drops=[]; G.decals=[];
-  G.strikes=[]; G.walls=[]; G.orbits=[]; G.mines=[]; // minions survive the descent if still alive
+  G.strikes=[]; G.walls=[]; G.orbits=[]; G.mines=[]; G.antimats=[]; // minions survive the descent if still alive
   closeInspect(); closePortalPrompt();
   // leaving a room closes the bazaar if it was somehow left open
   G.gateShopOpen = false;

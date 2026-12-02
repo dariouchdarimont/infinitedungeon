@@ -670,6 +670,13 @@ function castSpell(p, def){
       }
       break;
     }
+    case 'antimat': {
+      // phase 1: dark antimatter condenses around the caster while reality cracks
+      G.antimats.push({ t:0, dur:def.charge||1.1, x:p.x, y:p.y, def:{ ...def, dmg:def.dmg + stat }, type });
+      G.effects.push({ type:'antimatCharge', x:p.x, y:p.y, radius:def.radius||150, t:0, dur:def.charge||1.1, color:def.color });
+      if (Net.mode) netSend({ t:'fx', k:'fx', e:{ type:'antimatCharge', x:Math.round(p.x), y:Math.round(p.y), radius:def.radius||150, dur:def.charge||1.1, color:def.color } });
+      break;
+    }
     case 'orbit': {
       G.orbits.push({ ang:R.f(0,6.28), radius:def.radius||74, blades:def.count||3, dmg:def.dmg + stat, type,
         color:def.color, burn:def.burn, chill:def.chill, dot:def.dot, dotDur:def.dotDur, bleed:def.bleed, bleedDur:def.bleedDur, critChance:def.critChance, critDmgAdd:def.critDmgAdd, life:def.duration||6, t:0 });
@@ -804,7 +811,7 @@ function meleeHit(p, def){
 }
 
 function fireProjectile(p, def){
-  const ang = p.aim + (def.angOff||0);
+  const ang = def.absAng !== undefined ? def.absAng : p.aim + (def.angOff||0);
   const speed = def.speed||340;
   const pr = {
     x:p.x+Math.cos(ang)*16, y:p.y+Math.sin(ang)*16,
@@ -813,9 +820,11 @@ function fireProjectile(p, def){
     pierce:def.pierce||0, hits:new Set(),
     payload:{ burn:def.burn, chill:def.chill, dot:def.dot, dotDur:def.dotDur, stun:def.stun, fear:def.fear, curse:def.curse, leech:def.leech, knock:def.knock, critBonus:def.critBonus, critDmgAdd:def.critDmgAdd, trueDmg:def.trueDmg, execBonus:def.execBonus, selfHeal:def.selfHeal, jumps:def.jumps, critChance:def.critChance, color:def.color },
     from:'player', life:def.projLife||2.2, trail:!!def.trail,
+    spear:!!def.spear, antimat:def.kind==='antimat',
+    zig: def.zig ? { ang, amp:def.zigAmp||.5, freq:def.zigFreq||10, sp:speed, t:R.f(0,6.283) } : null,
   };
   G.projectiles.push(pr);
-  if (Net.mode) netSend({ t:'fx', k:'proj', x:Math.round(pr.x), y:Math.round(pr.y),
+  if (Net.mode) netSend({ t:'fx', k:'proj', spear:pr.spear?1:0, antimat:pr.antimat?1:0, x:Math.round(pr.x), y:Math.round(pr.y),
     vx:Math.round(pr.vx), vy:Math.round(pr.vy), color:pr.color, size:pr.size, life:pr.life });
 }
 
@@ -1011,9 +1020,33 @@ function updateCombat(dt){
     updateMinion(mn, dt);
   }
   updateSpellEntities(dt, Net.mode!=='guest');
+  // antimatter charges: condense with crack sparks, then erupt into missiles
+  for (const am of [...G.antimats]){
+    am.t += dt;
+    const rad = am.def.radius||150;
+    if (G.state==='playing' && G.particles.length < 180 && R.chance(.55)){
+      const ca = R.f(0,6.283), cr = rad*(.55+R.f(0,.45));
+      G.particles.push({ x:am.x+Math.cos(ca)*cr, y:am.y+Math.sin(ca)*cr, vx:Math.cos(ca+2.6)*R.f(30,90), vy:Math.sin(ca+2.6)*R.f(30,90), t:0, dur:R.f(.12,.28), color:'#c8b8ff', size:R.f(1,2.2), glow:true, drag:.9 });
+    }
+    if (am.t >= am.dur){
+      G.antimats.splice(G.antimats.indexOf(am),1);
+      G.effects.push({ type:'antimatBurst', x:am.x, y:am.y, radius:rad, t:0, dur:.5, color:am.def.color });
+      if (Net.mode) netSend({ t:'fx', k:'fx', e:{ type:'antimatBurst', x:Math.round(am.x), y:Math.round(am.y), radius:Math.round(rad), dur:.5, color:am.def.color } });
+      G.shake = Math.min(10, G.shake+5);
+      const n = am.def.count||24;
+      for (let i=0;i<n;i++){
+        fireProjectile(G.player, { ...am.def, type:am.type, absAng:(i/n)*Math.PI*2 + R.f(-.06,.06), zig:1 });
+      }
+    }
+  }
   // projectiles
   for (const pr of [...G.projectiles]){
     pr.life -= dt;
+    if (pr.zig){
+      pr.zig.t += dt;
+      const za = pr.zig.ang + Math.sin(pr.zig.t*pr.zig.freq)*pr.zig.amp;
+      pr.vx = Math.cos(za)*pr.zig.sp; pr.vy = Math.sin(za)*pr.zig.sp;
+    }
     pr.x += pr.vx*dt; pr.y += pr.vy*dt;
     if (pr.trail && R.chance(.5)) spawnParticles(pr.x, pr.y, pr.color, 1);
     if (pr.life<=0 || pr.x<CV.wall||pr.x>CV.w-CV.wall||pr.y<CV.wall||pr.y>CV.h-CV.wall){
@@ -1027,21 +1060,27 @@ function updateCombat(dt){
           damageMob(m, pr.dmg, pr.type, { ...pr.payload, color:pr.color });
           pr.hits.add(m);
           if (pr.pierce>0){ pr.pierce--; }
-          else {
-            const j = (pr.payload && pr.payload.jumps)||0;
-            let bounced = false;
-            if (j > 0){
+          else G.projectiles.splice(G.projectiles.indexOf(pr),1);
+          // Bounce: recast the spell from the touched enemy onto the nearest other
+          // enemy — full damage and payload per recast, once per stacked Bounce
+          const j = (pr.payload && pr.payload.jumps)||0;
+          if (j > 0){
+            pr.payload = { ...pr.payload, jumps: 0 };
+            const arcs = [{ x:m.x, y:m.y }];
+            let from = m;
+            for (let b=0; b<j; b++){
               let nxt = null, nd = 280;
-              for (const m2 of G.mobs){ if (pr.hits.has(m2)) continue; const dd = dist(pr.x,pr.y,m2.x,m2.y); if (dd < nd){ nd = dd; nxt = m2; } }
-              if (nxt){
-                pr.payload = { ...pr.payload, jumps: j-1 };
-                const sp = Math.hypot(pr.vx, pr.vy)||340;
-                const a2 = Math.atan2(nxt.y-pr.y, nxt.x-pr.x);
-                pr.vx = Math.cos(a2)*sp; pr.vy = Math.sin(a2)*sp;
-                bounced = true;
-              }
+              for (const m2 of G.mobs){ if (pr.hits.has(m2)) continue; const dd = dist(from.x,from.y,m2.x,m2.y); if (dd < nd){ nd = dd; nxt = m2; } }
+              if (!nxt) break;
+              pr.hits.add(nxt);
+              damageMob(nxt, pr.dmg, pr.type, { ...pr.payload, color:pr.color });
+              arcs.push({ x:nxt.x, y:nxt.y });
+              from = nxt;
             }
-            if (!bounced) G.projectiles.splice(G.projectiles.indexOf(pr),1);
+            if (arcs.length > 1){
+              G.effects.push({ type:'chain', pts:arcs, t:0, dur:.28, color:pr.color });
+              if (Net.mode) netSend({ t:'fx', k:'fx', e:{ type:'chain', pts:arcs.map(pt=>({x:Math.round(pt.x), y:Math.round(pt.y)})), dur:.28, color:pr.color } });
+            }
           }
           break;
         }

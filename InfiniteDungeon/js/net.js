@@ -418,7 +418,7 @@ function guestEnterFloor(n){
   Net.shopStock = null; Net.shopReqKey = null;
   G.viewFeats = null;
   G.mobs=[]; G.projectiles=[]; G.fxProjectiles=[]; G.clouds=[]; G.effects=[]; G.texts=[]; G.particles=[]; G.drops=[]; G.decals=[];
-  G.strikes=[]; G.walls=[]; G.orbits=[]; G.mines=[]; // minions survive the descent if still alive
+  G.strikes=[]; G.walls=[]; G.orbits=[]; G.mines=[]; G.antimats=[]; // minions survive the descent if still alive
   closeInspect(); closePortalPrompt();
   G.room = { key:'0,0', x:0, y:0, depth:0, type:'start',
     doors:{N:true,S:true,E:true,W:true}, state:'idle', visited:true, cleared:true, seed:R.f(0,1) };
@@ -449,7 +449,7 @@ function syncGuestMap(list){
 // caster's own hit messages, so mirrors must never deal damage.
 function netFxMirror(d){
   if (d.k==='proj' && G.fxProjectiles){
-    G.fxProjectiles.push({ x:d.x, y:d.y, vx:d.vx, vy:d.vy, color:d.color, size:d.size, life:d.life||2 });
+    G.fxProjectiles.push({ x:d.x, y:d.y, vx:d.vx, vy:d.vy, color:d.color, size:d.size, life:d.life||2, spear:!!d.spear, antimat:!!d.antimat });
   }
   else if (d.k==='cloud'){
     G.clouds.push({ x:d.x, y:d.y, radius:d.radius, duration:d.duration, t:-(d.delay||0),
