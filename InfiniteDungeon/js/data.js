@@ -1213,7 +1213,7 @@ function genScroll(luck){
   const w = scrollRarityWeights(G.diffScore);
   if (G.testMode){ w[0] = 0; w[1] = 0; } // test descent: never lame/Ok, whatever the difficulty
   const lk = Math.max(0, (luck===undefined ? (G.player ? statOf(G.player,'luck')||0 : 0) : luck));
-  for (let i=1;i<9;i++) w[i] *= 1 + lk*0.0035*i; // luck slightly bends the curve toward rarer tiers; zero tiers stay zero
+  for (let i=1;i<9;i++) w[i] *= 1 + lk*0.008*i; // luck slightly bends the curve toward rarer tiers; zero tiers stay zero
   const byRar = [[],[],[],[],[],[],[],[],[]];
   for (const id in SPELLS) byRar[SPELLS[id].rar||0].push(id);
   const entries = [];
