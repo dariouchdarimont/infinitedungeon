@@ -2145,6 +2145,36 @@ function render(){
     if (e.type==='slash'){
       c.strokeStyle = e.color; c.lineWidth = 5*(1-f)+1;
       c.beginPath(); c.arc(e.x,e.y,e.reach*.8, e.ang-e.arc/2, e.ang+e.arc/2); c.stroke();
+    } else if (e.type==='hand'){
+      // Godhand: a giant divine palm slapping down through the arc
+      const prog = clamp(f, 0, 1), p2 = prog*prog*(3-2*prog);
+      const a = e.ang - e.arc/2 + e.arc*p2;
+      const px = e.x + Math.cos(a)*e.reach*.8, py = e.y + Math.sin(a)*e.reach*.8;
+      const s = e.reach*.45;
+      // radiant trail along the part of the arc already swept
+      c.globalAlpha = .4*(1-prog*.7);
+      c.strokeStyle = e.color; c.lineWidth = s*.7;
+      c.shadowColor = e.color; c.shadowBlur = 16;
+      c.beginPath(); c.arc(e.x, e.y, e.reach*.8, e.ang - e.arc/2, Math.max(e.ang - e.arc/2 + .01, a)); c.stroke();
+      c.shadowBlur = 0; c.globalAlpha = 1;
+      // the palm: fingers lead the slap, thumb on the trailing side
+      c.save();
+      c.translate(px, py); c.rotate(a);
+      c.shadowColor = e.color; c.shadowBlur = 22;
+      c.fillStyle = '#fff7dc';
+      c.beginPath(); c.ellipse(0, -s*.15, s*.5, s*.55, 0, 0, 7); c.fill();            // palm
+      for (let fi=-1.5; fi<=1.5; fi++){
+        c.beginPath(); c.ellipse(fi*s*.26, s*.42, s*.12, s*.38, fi*.09, 0, 7); c.fill(); // four fingers
+      }
+      c.beginPath(); c.ellipse(-s*.52, -s*.2, s*.15, s*.3, -.9, 0, 7); c.fill();      // thumb
+      c.shadowBlur = 0;
+      c.strokeStyle = e.color; c.lineWidth = 2; c.globalAlpha = .85;
+      c.beginPath(); c.ellipse(0, -s*.15, s*.5, s*.55, 0, 0, 7); c.stroke();
+      for (let fi=-1.5; fi<=1.5; fi++){
+        c.beginPath(); c.ellipse(fi*s*.26, s*.42, s*.12, s*.38, fi*.09, 0, 7); c.stroke();
+      }
+      c.globalAlpha = 1;
+      c.restore();
     } else if (e.type==='nova'){
       c.strokeStyle = e.color; c.lineWidth = 8*(1-f)+2; c.globalAlpha = 1-f;
       c.beginPath(); c.arc(e.x,e.y,e.radius*f,0,7); c.stroke(); c.globalAlpha = 1;

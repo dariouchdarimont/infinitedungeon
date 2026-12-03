@@ -573,7 +573,16 @@ function castSpell(p, def){
   if ((def.rar||0) >= 5){ G.shake = Math.max(G.shake, 2); spawnParticles(p.x, p.y, def.color, 12); }
   switch(def.kind){
     case 'melee':
-      meleeHit(p, { ...def, dmg: def.dmg + stat, type, color:def.color });
+      if (def.slap){
+        // Godhand: a giant divine palm sweeps down through the arc and slaps
+        // every enemy it touches \u2014 damage lands on contact during the swing
+        G.shake = Math.max(G.shake, 4);
+        G.effects.push({ type:'hand', x:p.x, y:p.y, ang:p.aim, arc:def.arc||2.4, reach:def.reach||110,
+          t:0, dur:.55, color:def.color, dmg:def.dmg + stat, dtype:type, stun:def.stun, knock:def.knock,
+          critChance:def.critChance, critDmgAdd:def.critDmgAdd, hit:[] });
+        if (Net.mode) netSend({ t:'fx', k:'fx', e:{ type:'hand', x:Math.round(p.x), y:Math.round(p.y),
+          ang:Math.round(p.aim*100)/100, arc:def.arc||2.4, reach:def.reach||110, dur:.55, color:def.color, mir:1 } });
+      } else meleeHit(p, { ...def, dmg: def.dmg + stat, type, color:def.color });
       break;
     case 'projectile': {
       const n = def.count||1;
@@ -1732,6 +1741,22 @@ function applyWallAura(w){
    hits in co-op), but walls only physically block mobs on the host. */
 function updateSpellEntities(dt, isHost){
   const p = G.player;
+  // godhand: the palm hurts enemies on contact as it sweeps down the arc
+  for (const e of G.effects){
+    if (e.type!=='hand' || e.mir || !e.dmg) continue;
+    const prog = clamp(e.t/e.dur, 0, 1), p2 = prog*prog*(3-2*prog);
+    const a = e.ang - e.arc/2 + e.arc*p2;
+    const px = e.x + Math.cos(a)*e.reach*.8, py = e.y + Math.sin(a)*e.reach*.8;
+    for (const m of G.mobs){
+      if (e.hit.includes(m)) continue;
+      if (dist(px,py,m.x,m.y) <= e.reach*.45 + m.r){
+        e.hit.push(m);
+        damageMob(m, e.dmg, e.dtype||'phys', { color:e.color, stun:e.stun, knock:e.knock, critChance:e.critChance, critDmgAdd:e.critDmgAdd });
+        G.effects.push({ type:'ring', x:m.x, y:m.y, radius:m.r+12, t:0, dur:.3, color:e.color });
+        spawnParticles(m.x, m.y, e.color, 8);
+      }
+    }
+  }
   for (const st of [...G.strikes]){
     st.t += dt;
     if (!st.done && st.t >= st.delay){
