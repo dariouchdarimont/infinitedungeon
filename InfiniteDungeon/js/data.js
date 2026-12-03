@@ -1175,9 +1175,11 @@ const BONUS_SPELL_POOL = ['cleave','whirlwind','execution','charge','fireball','
    concentrated on 1-5 stats instead of the soul's 7), and one point buys
    SOUL_STAT_SCALE units of that stat — so a godly item's signature stat is a
    real addition next to a godly soul instead of a rounding error. Signature
-   stats take a bigger share, exactly like on souls. Pools, regens and HP roll
-   as small slices of the souls' own per-rarity ranges (SOUL_MANA_RANGES /
-   SOUL_HP_RANGES) so items never redefine the stat scale. */
+   stats take a bigger share, exactly like on souls. Crit and penetration ride
+   their own capped ladders (ITEM_CRIT_RANGES / ITEM_PEN_RANGES) instead of the
+   budget. Pools, regens and HP roll as small slices of the souls' own
+   per-rarity ranges (SOUL_MANA_RANGES / SOUL_HP_RANGES) so items never redefine
+   the stat scale. */
 const ITEM_POINT_RANGES = [
   [1,6],        // lame
   [3,15],       // Ok
@@ -1189,6 +1191,15 @@ const ITEM_POINT_RANGES = [
   [1000,4000],  // MOTHERFUCKER
   [2400,9600],  // GODLY!!
 ];
+/* crit and penetration on items DON'T ride the point budget (scale 1.8-1.4
+   would push them into the thousands): they roll from their own per-rarity
+   ladders. Crit chance caps at 600% (MOTHERFUCKER tops at 480); penetration
+   caps where penEff() lands just under 60% effective (PEN_SOFT = 85):
+   lame ~1-4.5% ... MOTHERFUCKER ~31-51% ... GODLY ~39-60% effective. */
+const ITEM_CRIT_RANGES = [[4,18],[9,35],[15,55],[25,85],[42,130],[70,200],[110,300],[180,480],[260,600]];
+const ITEM_PEN_RANGES  = [[1,4],[2,8],[4,14],[7,22],[11,32],[17,45],[26,62],[38,88],[55,127]];
+/* the point budget only spreads over the raw stats — crit/pen use the ladders above */
+const ITEM_BUDGET_KEYS = ['force','intelligence','armor','magicArmor'];
 function genItem(rarIdx){
   if (G.testMode) rarIdx = Math.max(rarIdx||0, 5); // test descent: nothing below amazing
   const ri = clamp(rarIdx, 0, 8);
@@ -1196,7 +1207,7 @@ function genItem(rarIdx){
   const slot = R.pick(ITEM_SLOTS);
   const bonus = {};
   const n = 1 + Math.floor(ri/2) + (R.chance(.3)?1:0);
-  const pool = R.shuffle(OFFDEF_KEYS).slice(0, Math.min(n, 5));
+  const pool = R.shuffle(ITEM_BUDGET_KEYS).slice(0, Math.min(n, 4));
   const [plo, phi] = ITEM_POINT_RANGES[ri];
   const budget = R.f(plo, phi);
   const sig = R.shuffle(pool).slice(0, Math.max(1, Math.floor(ri/3)));
@@ -1205,6 +1216,16 @@ function genItem(rarIdx){
   const wsum = pool.reduce((s,k)=>s+weights[k], 0);
   for (const k of pool){
     bonus[k] = Math.max(1, Math.round(budget * weights[k] / wsum * (SOUL_STAT_SCALE[k]||1) * 10)/10);
+  }
+  if (R.chance(.35 + ri*.06)){ // crit: coherent ladder, never the budget's thousands
+    const [lo,hi] = ITEM_CRIT_RANGES[ri];
+    bonus.crit = Math.round(R.f(lo,hi)*10)/10;
+  }
+  for (const k of ['armorPen','magicPen']){
+    if (R.chance(.25 + ri*.05)){
+      const [lo,hi] = ITEM_PEN_RANGES[ri];
+      bonus[k] = Math.round(R.f(lo,hi)*10)/10;
+    }
   }
   // t: 0 for lame items, 1 for GODLY items — sizes the pool/regen/HP slices
   const t = clamp((rar.mult - 0.55) / (3.4 - 0.55), 0, 1);
