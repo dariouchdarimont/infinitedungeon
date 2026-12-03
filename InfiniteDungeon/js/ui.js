@@ -1961,6 +1961,16 @@ function render(){
   // clouds (under entities)
   for (const cl of G.clouds){
     if (cl.t<0) { c.strokeStyle=cl.color; c.setLineDash([6,6]); c.beginPath(); c.arc(cl.x,cl.y,cl.radius,0,7); c.stroke(); c.setLineDash([]); continue; }
+    if (cl.comet){ // cometstorm: no permanent red zone — just a faint flickering ember rim
+      c.globalAlpha = .16 + .07*Math.sin(G.time*2.3);
+      c.strokeStyle = cl.color; c.lineWidth = 2; c.setLineDash([10,16]);
+      c.beginPath(); c.arc(cl.x,cl.y,cl.radius,0,7); c.stroke(); c.setLineDash([]);
+      c.globalAlpha = .05;
+      c.fillStyle = cl.color;
+      c.beginPath(); c.arc(cl.x,cl.y,cl.radius,0,7); c.fill();
+      c.globalAlpha = 1;
+      continue;
+    }
     c.globalAlpha = .28;
     c.fillStyle = cl.color;
     c.beginPath(); c.arc(cl.x,cl.y,cl.radius,0,7); c.fill();
@@ -2174,6 +2184,80 @@ function render(){
         c.beginPath(); c.ellipse(fi*s*.26, s*.42, s*.12, s*.38, fi*.09, 0, 7); c.stroke();
       }
       c.globalAlpha = 1;
+      c.restore();
+    } else if (e.type==='comet'){
+      // Cometstorm: a meteor wreathed in fire falls slowly from the sky
+      const prog = clamp(f, 0, 1), ease = prog*prog;
+      const hx = e.x, hy = e.y - 300*(1-ease);
+      // landing telegraph on the ground
+      c.globalAlpha = .25 + .35*prog;
+      c.strokeStyle = e.color; c.lineWidth = 2; c.setLineDash([6,8]);
+      c.beginPath(); c.arc(e.x, e.y, 46*(1-prog*.4), 0, 7); c.stroke(); c.setLineDash([]);
+      c.globalAlpha = 1;
+      // embers shed along the fall
+      if (G.state==='playing' && G.particles.length < 220){
+        for (let i=0;i<2;i++) G.particles.push({ x:hx+R.f(-7,7), y:hy+R.f(-12,4), vx:R.f(-34,34), vy:R.f(-14,26), t:0, dur:R.f(.3,.7), color:R.pick(['#ffd27a','#ff9a3c','#ff5f2e']), size:R.f(1.5,3.5), glow:true, drag:.94, soft:true });
+      }
+      // the fire tail: a layered, flickering tapered streak pointing back up to the sky
+      c.save();
+      c.globalCompositeOperation = 'lighter';
+      const tail = 150 + 55*Math.sin(G.time*9 + hx);
+      const grad = c.createLinearGradient(hx, hy, hx, hy - tail);
+      grad.addColorStop(0, 'rgba(255,240,190,.95)');
+      grad.addColorStop(.35, 'rgba(255,150,50,.55)');
+      grad.addColorStop(1, 'rgba(255,60,20,0)');
+      c.fillStyle = grad;
+      c.beginPath();
+      c.moveTo(hx-9, hy-6);
+      c.quadraticCurveTo(hx-26 + R.f(-6,6), hy-tail*.4, hx-4 + R.f(-9,9), hy-tail);
+      c.lineTo(hx+4 + R.f(-9,9), hy-tail);
+      c.quadraticCurveTo(hx+26 + R.f(-6,6), hy-tail*.4, hx+9, hy-6);
+      c.closePath(); c.fill();
+      // outer aura of the head
+      const aur = c.createRadialGradient(hx, hy, 2, hx, hy, 34);
+      aur.addColorStop(0, 'rgba(255,190,90,.5)');
+      aur.addColorStop(1, 'rgba(255,80,30,0)');
+      c.fillStyle = aur;
+      c.beginPath(); c.arc(hx, hy, 34, 0, 7); c.fill();
+      c.restore();
+      // the meteor head: a dark rock with a molten rim and a white-hot heart
+      c.save();
+      c.translate(hx, hy); c.rotate(Math.sin(G.time*7 + hx)*.14);
+      c.shadowColor = e.color; c.shadowBlur = 24;
+      c.fillStyle = '#3a2418';
+      c.beginPath(); c.ellipse(0, 0, 13, 16, 0, 0, 7); c.fill();
+      c.shadowBlur = 0;
+      c.strokeStyle = e.color; c.lineWidth = 3; c.globalAlpha = .9;
+      c.beginPath(); c.ellipse(0, 0, 13, 16, 0, 0, 7); c.stroke();
+      c.globalAlpha = 1;
+      c.fillStyle = '#ff8a3a';
+      c.beginPath(); c.ellipse(0, 6, 7, 6, 0, 0, 7); c.fill();
+      c.fillStyle = '#fff3d0';
+      c.beginPath(); c.arc(0, 8, 3.2, 0, 7); c.fill();
+      c.restore();
+    } else if (e.type==='firering'){
+      // Cometstorm impact: a double flame ring propagating to the edge of the zone
+      const prog = clamp(f, 0, 1);
+      const rr = 20 + ((e.maxR||380)-20)*prog;
+      c.save();
+      c.globalCompositeOperation = 'lighter';
+      c.shadowColor = e.color; c.shadowBlur = 22;
+      c.globalAlpha = (1-prog)*.9;
+      c.strokeStyle = e.color; c.lineWidth = 14*(1-prog)+3; c.lineCap = 'round';
+      c.beginPath();
+      for (let a2=0; a2<=7.001; a2+=.3){
+        const wr = rr + Math.sin(a2*5 + G.time*14)*6;
+        const px2 = e.x+Math.cos(a2)*wr, py2 = e.y+Math.sin(a2)*wr;
+        if (a2===0) c.moveTo(px2,py2); else c.lineTo(px2,py2);
+      }
+      c.stroke();
+      c.globalAlpha = (1-prog)*.85;
+      c.strokeStyle = '#ffe9a8'; c.lineWidth = 4*(1-prog)+1;
+      c.beginPath(); c.arc(e.x, e.y, rr, 0, 7); c.stroke();
+      c.globalAlpha = (1-prog)*.22;
+      c.fillStyle = e.color;
+      c.beginPath(); c.arc(e.x, e.y, rr, 0, 7); c.fill();
+      c.shadowBlur = 0;
       c.restore();
     } else if (e.type==='nova'){
       c.strokeStyle = e.color; c.lineWidth = 8*(1-f)+2; c.globalAlpha = 1-f;
@@ -2733,6 +2817,7 @@ function drawMob(c, m){
       c.globalAlpha = clamp(prog*1.4, .15, 1);
     }
   }
+  const p = G.player;
   // movement ability visuals: wind-up ring, dash streaks, haste speed lines
   if (m.dashWind > 0){
     c.strokeStyle = m.color; c.globalAlpha = .5; c.lineWidth = 2;
@@ -2764,7 +2849,6 @@ function drawMob(c, m){
     g.addColorStop(0, shade(col,hi)); g.addColorStop(1, shade(col,lo)); return g;
   };
   const dot = (dx,dy,rr,col) => { c.fillStyle=col; c.beginPath(); c.arc(px+dx, py+dy, rr, 0, 7); c.fill(); };
-  const p = G.player;
   const fa = Math.atan2(p.y-py, p.x-px);
 
   switch(m.def){

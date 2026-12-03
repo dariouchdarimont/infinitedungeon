@@ -471,7 +471,7 @@ function netFxMirror(d){
   }
   else if (d.k==='cloud'){
     G.clouds.push({ x:d.x, y:d.y, radius:d.radius, duration:d.duration, t:-(d.delay||0),
-      tickT:0, ticks:1, dmg:0, type:'none', color:d.color, dot:0, dotDur:0, ticked:0, mirror:true });
+      tickT:0, ticks:1, dmg:0, type:'none', color:d.color, dot:0, dotDur:0, ticked:0, comet:!!d.comet, mirror:true });
   }
   else if (d.k==='fx' && d.e){
     G.effects.push(Object.assign({ t:0 }, d.e));
@@ -591,8 +591,9 @@ function updateCombatGuest(dt){
     cl.t += dt;
     if (cl.t < 0) continue;
     cl.tickT += dt;
+    if (cl.comet && !cl.mirror) cometTick(cl, dt);
     const tickEvery = cl.duration/cl.ticks;
-    if (cl.tickT >= tickEvery && cl.ticked < cl.ticks && !cl.mirror){
+    if (!cl.comet && cl.tickT >= tickEvery && cl.ticked < cl.ticks && !cl.mirror){
       cl.tickT = 0; cl.ticked++;
       if (cl.boom){ G.shake = Math.min(12, G.shake + cl.boom); G.effects.push({ type:'nova', x:cl.x, y:cl.y, radius:cl.radius, t:0, dur:.5, color:cl.color }); spawnParticles(cl.x, cl.y, cl.color, 24); }
       if (cl.healCloud){
@@ -601,7 +602,15 @@ function updateCombatGuest(dt){
         if (dist(cl.x,cl.y,m.x,m.y) <= cl.radius + m.r) damageMob(m, cl.dmg, cl.type, { color:cl.color, dot:cl.dot, dotDur:cl.dotDur });
       }
     }
-    if (cl.t >= cl.duration) G.clouds.splice(G.clouds.indexOf(cl),1);
+    if (cl.t >= cl.duration){
+      if (cl.comet && !cl.mirror && cl.boom){ // the storm ends in a final shockwave
+        G.shake = Math.min(12, G.shake + cl.boom);
+        G.effects.push({ type:'nova', x:cl.x, y:cl.y, radius:cl.radius, t:0, dur:.5, color:cl.color });
+        spawnParticles(cl.x, cl.y, cl.color, 24);
+        if (Net.mode) netSend({ t:'fx', k:'fx', e:{ type:'nova', x:Math.round(cl.x), y:Math.round(cl.y), radius:cl.radius, dur:.5, color:cl.color, mir:1 } });
+      }
+      G.clouds.splice(G.clouds.indexOf(cl),1);
+    }
   }
   // spell entities (strikes, walls, orbits, mines) & minions — the guest's own casts live here too
   updateSpellEntities(dt, false);
@@ -611,7 +620,7 @@ function updateCombatGuest(dt){
     updateMinion(mn, dt);
   }
   // fx
-  for (const e of [...G.effects]){ e.t += dt; if (e.t>=e.dur || e.t>10) G.effects.splice(G.effects.indexOf(e),1); }
+  for (const e of [...G.effects]){ e.t += dt; if (e.type==='comet' && !e.mir && e.t>=e.dur) cometImpact(e); if (e.t>=e.dur || e.t>10) G.effects.splice(G.effects.indexOf(e),1); }
   for (const t of [...G.texts]){ t.t += dt; t.y -= 24*dt; if (t.t>0.9) G.texts.splice(G.texts.indexOf(t),1); }
   G.particles = G.particles.filter(pa=>{
     pa.t += dt;

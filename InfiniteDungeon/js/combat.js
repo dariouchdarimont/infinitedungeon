@@ -729,8 +729,8 @@ function castSpell(p, def){
     }
     case 'cloud': {
       const mx = G.mouse.worldX, my = G.mouse.worldY;
-      G.clouds.push({ x:mx, y:my, radius:def.radius, duration:def.duration, t:-1*(def.delay||0), tickT:0, ticks:def.ticks, dmg: def.dmg + stat, type, color:def.color, dot:def.dot, dotDur:def.dotDur, fear:def.fear, curse:def.curse, ticked:0, boom:def.boom, healCloud:def.healCloud, heal:def.heal, critChance:def.critChance, critDmgAdd:def.critDmgAdd, pull:def.pull||0, maxHpDmg:def.maxHpDmg||0, stun:def.stun||0, minion:def.minion||null, minionEvery:def.minionEvery||5, spawnT:0, rar:def.rar||0 });
-      if (Net.mode) netSend({ t:'fx', k:'cloud', x:Math.round(mx), y:Math.round(my), radius:def.radius, duration:def.duration, delay:def.delay||0, color:def.color });
+      G.clouds.push({ x:mx, y:my, radius:def.radius, duration:def.duration, t:-1*(def.delay||0), tickT:0, ticks:def.ticks, comet:def.comet||0, nextComet:def.comet?R.f(1,4):0, burn:def.burn||0, dmg: def.dmg + stat, type, color:def.color, dot:def.dot, dotDur:def.dotDur, fear:def.fear, curse:def.curse, ticked:0, boom:def.boom, healCloud:def.healCloud, heal:def.heal, critChance:def.critChance, critDmgAdd:def.critDmgAdd, pull:def.pull||0, maxHpDmg:def.maxHpDmg||0, stun:def.stun||0, minion:def.minion||null, minionEvery:def.minionEvery||5, spawnT:0, rar:def.rar||0 });
+      if (Net.mode) netSend({ t:'fx', k:'cloud', x:Math.round(mx), y:Math.round(my), radius:def.radius, duration:def.duration, delay:def.delay||0, color:def.color, comet:def.comet||0 });
       break;
     }
     case 'heal': {
@@ -1137,6 +1137,7 @@ function updateCombat(dt){
     cl.t += dt;
     if (cl.t < 0) continue;
     cl.tickT += dt;
+    if (cl.comet && !cl.mirror) cometTick(cl, dt);
     if (cl.pull && !cl.mirror){ // vortex zones drag everything toward the heart
       for (const m of G.mobs){
         const d = dist(cl.x,cl.y,m.x,m.y);
@@ -1148,7 +1149,7 @@ function updateCombat(dt){
       }
     }
     const tickEvery = cl.duration/cl.ticks;
-    if (cl.tickT >= tickEvery && cl.ticked < cl.ticks && !cl.mirror){
+    if (!cl.comet && cl.tickT >= tickEvery && cl.ticked < cl.ticks && !cl.mirror){
       cl.tickT = 0; cl.ticked++;
       if (cl.boom){ // big one-shot clouds (Meteor): shake the screen and bloom
         G.shake = Math.min(12, G.shake + cl.boom);
@@ -1172,7 +1173,15 @@ function updateCombat(dt){
         if (cl.spawnT >= cl.minionEvery){ cl.spawnT = 0; spawnPlayerMinion(cl.minion, cl.x, cl.y, 1, 1, 0, cl.rar); }
       }
     }
-    if (cl.t >= cl.duration) G.clouds.splice(G.clouds.indexOf(cl),1);
+    if (cl.t >= cl.duration){
+      if (cl.comet && !cl.mirror && cl.boom){ // the storm ends in a final shockwave
+        G.shake = Math.min(12, G.shake + cl.boom);
+        G.effects.push({ type:'nova', x:cl.x, y:cl.y, radius:cl.radius, t:0, dur:.5, color:cl.color });
+        spawnParticles(cl.x, cl.y, cl.color, 24);
+        if (Net.mode) netSend({ t:'fx', k:'fx', e:{ type:'nova', x:Math.round(cl.x), y:Math.round(cl.y), radius:cl.radius, dur:.5, color:cl.color, mir:1 } });
+      }
+      G.clouds.splice(G.clouds.indexOf(cl),1);
+    }
   }
   // mob status dots
   for (const m of G.mobs){
@@ -1184,7 +1193,7 @@ function updateCombat(dt){
     if (!(m.hp > 0)) killMob(m); // also catches NaN hp, which would otherwise never die
   }
   // effects & texts & particles
-  for (const e of [...G.effects]){ e.t += dt; if (e.t>=e.dur || e.t>10) G.effects.splice(G.effects.indexOf(e),1); }
+  for (const e of [...G.effects]){ e.t += dt; if (e.type==='comet' && !e.mir && e.t>=e.dur) cometImpact(e); if (e.t>=e.dur || e.t>10) G.effects.splice(G.effects.indexOf(e),1); }
   for (const t of [...G.texts]){ t.t += dt; t.y -= 24*dt; if (t.t>0.9) G.texts.splice(G.texts.indexOf(t),1); }
   G.particles = G.particles.filter(pa=>{
     pa.t += dt;
@@ -1739,6 +1748,24 @@ function applyWallAura(w){
 /* ------------------- Spell entities: strikes, walls, orbits, mines -------------------
    These run on BOTH sides (each side damages its own view of the mobs and reports
    hits in co-op), but walls only physically block mobs on the host. */
+function cometTick(cl, dt){
+  cl.nextComet -= dt;
+  if (cl.nextComet > 0) return;
+  cl.nextComet = R.f(1, 4); // the next comet always falls 1-4s later
+  const a = R.f(0, Math.PI*2), d = cl.radius*Math.sqrt(R.f(0,1));
+  const ix = cl.x + Math.cos(a)*d, iy = cl.y + Math.sin(a)*d;
+  const fallDur = R.f(1.1, 1.5), maxR = cl.radius + d; // the fire spreads exactly to the far edge of the zone
+  const zx = cl.x, zy = cl.y, zr = cl.radius;
+  G.effects.push({ type:'comet', x:ix, y:iy, t:0, dur:fallDur, color:cl.color, maxR, zx, zy, zr, dmg:cl.dmg, dtype:cl.type, burn:cl.burn, critChance:cl.critChance, critDmgAdd:cl.critDmgAdd });
+  if (Net.mode) netSend({ t:'fx', k:'fx', e:{ type:'comet', x:Math.round(ix), y:Math.round(iy), dur:fallDur, color:cl.color, maxR, zx, zy, zr, mir:1 } });
+}
+function cometImpact(e){
+  G.effects.push({ type:'strikeFlash', x:e.x, y:e.y, radius:70, t:0, dur:.25, color:e.color });
+  G.effects.push({ type:'firering', x:e.x, y:e.y, t:0, dur:.65, maxR:e.maxR||380, zx:e.zx, zy:e.zy, zr:e.zr, color:e.color, dmg:e.dmg, dtype:e.dtype||'fire', burn:e.burn, critChance:e.critChance, critDmgAdd:e.critDmgAdd, hit:[] });
+  G.shake = Math.min(12, G.shake + 4);
+  spawnParticles(e.x, e.y, e.color, 26);
+  if (Net.mode) netSend({ t:'fx', k:'fx', e:{ type:'firering', x:Math.round(e.x), y:Math.round(e.y), dur:.65, maxR:e.maxR||380, zx:e.zx, zy:e.zy, zr:e.zr, color:e.color, mir:1 } });
+}
 function updateSpellEntities(dt, isHost){
   const p = G.player;
   // godhand: the palm hurts enemies on contact as it sweeps down the arc
@@ -1754,6 +1781,19 @@ function updateSpellEntities(dt, isHost){
         damageMob(m, e.dmg, e.dtype||'phys', { color:e.color, stun:e.stun, knock:e.knock, critChance:e.critChance, critDmgAdd:e.critDmgAdd });
         G.effects.push({ type:'ring', x:m.x, y:m.y, radius:m.r+12, t:0, dur:.3, color:e.color });
         spawnParticles(m.x, m.y, e.color, 8);
+      }
+    }
+  }
+  // the fire ring burns every enemy it touches as it sweeps to the edge of the zone
+  for (const e of G.effects){
+    if (e.type!=='firering' || e.mir || !e.dmg) continue;
+    const rr = 20 + ((e.maxR||380)-20) * clamp(e.t/e.dur, 0, 1);
+    for (const m of G.mobs){
+      if (e.hit.includes(m)) continue;
+      if (e.zr && dist(m.x,m.y,e.zx,e.zy) > e.zr + m.r) continue; // the storm's fire stays inside its zone
+      if (dist(e.x,e.y,m.x,m.y) <= rr + 26 + m.r){
+        e.hit.push(m);
+        damageMob(m, e.dmg, e.dtype||'fire', { color:e.color, burn:e.burn, critChance:e.critChance, critDmgAdd:e.critDmgAdd });
       }
     }
   }
