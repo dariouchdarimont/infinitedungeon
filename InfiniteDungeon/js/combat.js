@@ -729,8 +729,8 @@ function castSpell(p, def){
     }
     case 'cloud': {
       const mx = G.mouse.worldX, my = G.mouse.worldY;
-      G.clouds.push({ x:mx, y:my, radius:def.radius, duration:def.duration, t:-1*(def.delay||0), tickT:0, ticks:def.ticks, comet:def.comet||0, nextComet:def.comet?R.f(1,4):0, burn:def.burn||0, dmg: def.dmg + stat, type, color:def.color, dot:def.dot, dotDur:def.dotDur, fear:def.fear, curse:def.curse, ticked:0, boom:def.boom, healCloud:def.healCloud, heal:def.heal, critChance:def.critChance, critDmgAdd:def.critDmgAdd, pull:def.pull||0, maxHpDmg:def.maxHpDmg||0, stun:def.stun||0, minion:def.minion||null, minionEvery:def.minionEvery||5, spawnT:0, rar:def.rar||0 });
-      if (Net.mode) netSend({ t:'fx', k:'cloud', x:Math.round(mx), y:Math.round(my), radius:def.radius, duration:def.duration, delay:def.delay||0, color:def.color, comet:def.comet||0 });
+      G.clouds.push({ x:mx, y:my, radius:def.radius, duration:def.duration, t:-1*(def.delay||0), tickT:0, ticks:def.ticks, comet:def.comet||0, mapRain:def.mapRain||0, boomR:def.boomR||0, left:def.comet?(def.count||40):0, nextComet:def.comet?(def.mapRain?R.f(.2,.5):R.f(1,4)):0, burn:def.burn||0, dmg: def.dmg + stat, type, color:def.color, dot:def.dot, dotDur:def.dotDur, fear:def.fear, curse:def.curse, ticked:0, boom:def.boom, healCloud:def.healCloud, heal:def.heal, critChance:def.critChance, critDmgAdd:def.critDmgAdd, pull:def.pull||0, maxHpDmg:def.maxHpDmg||0, stun:def.stun||0, minion:def.minion||null, minionEvery:def.minionEvery||5, spawnT:0, rar:def.rar||0 });
+      if (Net.mode) netSend({ t:'fx', k:'cloud', x:Math.round(mx), y:Math.round(my), radius:def.radius, duration:def.duration, delay:def.delay||0, color:def.color, comet:def.comet||0, mapRain:def.mapRain||0 });
       break;
     }
     case 'heal': {
@@ -1751,6 +1751,20 @@ function applyWallAura(w){
 function cometTick(cl, dt){
   cl.nextComet -= dt;
   if (cl.nextComet > 0) return;
+  if (cl.mapRain){ // armageddon: staggered volleys of meteors crashing everywhere on the map
+    const volley = Math.min(cl.left, R.i(2, 4));
+    for (let i=0;i<volley;i++){
+      const ix = R.f(CV.wall+50, CV.w-CV.wall-50), iy = R.f(CV.wall+50, CV.h-CV.wall-50);
+      const fallDur = R.f(1.0, 1.4);
+      G.effects.push({ type:'comet', x:ix, y:iy, t:-R.f(0,.35), dur:fallDur, color:cl.color, boomR:cl.boomR||100, dmg:cl.dmg, dtype:cl.type, burn:cl.burn, critChance:cl.critChance, critDmgAdd:cl.critDmgAdd });
+      if (Net.mode) netSend({ t:'fx', k:'fx', e:{ type:'comet', x:Math.round(ix), y:Math.round(iy), dur:fallDur, color:cl.color, boomR:cl.boomR||100, mir:1 } });
+    }
+    cl.left -= volley;
+    // keep the bombardment on schedule: tighten the gaps if the budget risks outliving the duration
+    const remainT = Math.max(.3, cl.duration - cl.t);
+    cl.nextComet = cl.left > 0 ? clamp(remainT / Math.max(1, Math.ceil(cl.left/3)) * R.f(.7, 1.2), .12, 1.2) : 99;
+    return;
+  }
   cl.nextComet = R.f(1, 4); // the next comet always falls 1-4s later
   const a = R.f(0, Math.PI*2), d = cl.radius*Math.sqrt(R.f(0,1));
   const ix = cl.x + Math.cos(a)*d, iy = cl.y + Math.sin(a)*d;
@@ -1760,6 +1774,17 @@ function cometTick(cl, dt){
   if (Net.mode) netSend({ t:'fx', k:'fx', e:{ type:'comet', x:Math.round(ix), y:Math.round(iy), dur:fallDur, color:cl.color, maxR, zx, zy, zr, mir:1 } });
 }
 function cometImpact(e){
+  if (e.boomR){ // meteor rain: a small explosion where the meteor lands
+    G.effects.push({ type:'strikeFlash', x:e.x, y:e.y, radius:e.boomR, t:0, dur:.28, color:e.color });
+    spawnParticles(e.x, e.y, e.color, 16);
+    G.shake = Math.min(12, G.shake + 2);
+    for (const m of [...G.mobs]){
+      if (dist(e.x,e.y,m.x,m.y) <= e.boomR + m.r)
+        damageMob(m, e.dmg, e.dtype||'fire', { color:e.color, burn:e.burn, critChance:e.critChance, critDmgAdd:e.critDmgAdd });
+    }
+    if (Net.mode) netSend({ t:'fx', k:'fx', e:{ type:'strikeFlash', x:Math.round(e.x), y:Math.round(e.y), radius:e.boomR, dur:.28, color:e.color, mir:1 } });
+    return;
+  }
   G.effects.push({ type:'strikeFlash', x:e.x, y:e.y, radius:70, t:0, dur:.25, color:e.color });
   G.effects.push({ type:'firering', x:e.x, y:e.y, t:0, dur:.65, maxR:e.maxR||380, zx:e.zx, zy:e.zy, zr:e.zr, color:e.color, dmg:e.dmg, dtype:e.dtype||'fire', burn:e.burn, critChance:e.critChance, critDmgAdd:e.critDmgAdd, hit:[] });
   G.shake = Math.min(12, G.shake + 4);

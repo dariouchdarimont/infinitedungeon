@@ -471,7 +471,7 @@ function netFxMirror(d){
   }
   else if (d.k==='cloud'){
     G.clouds.push({ x:d.x, y:d.y, radius:d.radius, duration:d.duration, t:-(d.delay||0),
-      tickT:0, ticks:1, dmg:0, type:'none', color:d.color, dot:0, dotDur:0, ticked:0, comet:!!d.comet, mirror:true });
+      tickT:0, ticks:1, dmg:0, type:'none', color:d.color, dot:0, dotDur:0, ticked:0, comet:!!d.comet, mapRain:!!d.mapRain, mirror:true });
   }
   else if (d.k==='fx' && d.e){
     G.effects.push(Object.assign({ t:0 }, d.e));

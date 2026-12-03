@@ -1961,7 +1961,7 @@ function render(){
   // clouds (under entities)
   for (const cl of G.clouds){
     if (cl.t<0) { c.strokeStyle=cl.color; c.setLineDash([6,6]); c.beginPath(); c.arc(cl.x,cl.y,cl.radius,0,7); c.stroke(); c.setLineDash([]); continue; }
-    if (cl.comet){ // cometstorm: no permanent red zone — just a faint flickering ember rim
+    if (cl.comet && !cl.mapRain){ // cometstorm: no permanent red zone — just a faint flickering ember rim
       c.globalAlpha = .16 + .07*Math.sin(G.time*2.3);
       c.strokeStyle = cl.color; c.lineWidth = 2; c.setLineDash([10,16]);
       c.beginPath(); c.arc(cl.x,cl.y,cl.radius,0,7); c.stroke(); c.setLineDash([]);

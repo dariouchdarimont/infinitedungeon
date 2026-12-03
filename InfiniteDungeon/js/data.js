@@ -278,7 +278,7 @@ S({ id:'wormhole',    name:'Wormhole',     kind:'blink',      cd:1.6, cost:{mana
 S({ id:'godlance',    name:'Godlance',     kind:'projectile', cd:3,   cost:{mana:40},  dmg:60, scale:'intelligence', speed:700, size:14, pierce:8, jumps:3, crit:true, execBonus:1, trueDmg:0.25, spear:1, trail:true, projLife:3, color:'#ffd700', rar:7, desc:'Hurls a golden spear for 60 base damage. Pierces 8 enemies. Bounces to 3 more enemies. Guaranteed critical hits. 25% of the damage ignores armor. Doubles damage against foes below 30% HP.' });
 S({ id:'legiondoom',  name:'Legion of Doom',kind:'summon',    cd:16,  cost:{mana:55},  summon:'grave_brute', count:2, minionDmgMult:1.3, color:'#9a5ad8', rar:7, desc:'Summons 2× Grave Brute that fight for you. +30% damage. Their hits apply fear.' });
 S({ id:'chronozeal',  name:'Chrono Zeal',  kind:'dash',       cd:10,  cost:{mana:30},  dashDist:300, invuln:2.5, dmg:20, stun:1.5, scale:'force', color:'#c8e8ff', rar:7, desc:'Dashes 300px forward. Hits enemies you pass for 20 base. Untouchable for 2.5s. Applies stun 6.1s.' });
-S({ id:'armageddon',  name:'Armageddon',   kind:'mine',       cd:8,   cost:{mana:45},  dmg:70, scale:'intelligence', radius:150, stun:1.5, burn:8, fear:2, color:'#ff3a1a', rar:8, desc:'Plants a mine at the cursor; it erupts for 70 base in a 150px radius when an enemy nears it (or after 12s). Applies burn stacks, stun 6s, fear 3.7s.' });
+S({ id:'armageddon',  name:'Armageddon',   kind:'cloud',      cd:8,   cost:{mana:45},  dmg:70, scale:'intelligence', count:40, radius:0, duration:10, boomR:100, burn:8, comet:1, mapRain:1, color:'#ff3a1a', rar:8, desc:'The sky burns for 10s: 40 meteors crash everywhere on the map in staggered volleys, each impact detonating a 100px explosion for 70 base damage and piling burn stacks on everything caught in the blast.' });
 S({ id:'genesis',     name:'Genesis',      kind:'heal',       cd:20,  cost:{mana:70},  heal:1500, scale:'intelligence', hot:120, hotDur:8, buff:'blessing', buffDur:8, color:'#7dffb0', rar:8, desc:'Restores 1500 HP instantly, then 120/s for 8s. Grants Blessing for 8s.' });
 
 /* ------------------- Expanded grimoire II (v47b): 20 per rarity, 10 godly ------------------- */
@@ -877,6 +877,9 @@ for (const id in SPELLS){
   if (d.count && APEX_COUNT_KINDS.includes(d.kind)){
     const band = APEX_COUNT[rar];
     d.count = Math.max(d.count, Math.round(band[0] + apexHash(id+':n')*(band[1]-band[0])));
+  }
+  if (d.mapRain && d.count){ // meteor rains: upgrades widen the bombardment instead of retargeting it
+    d.count += Math.round(apexHash(id+':rain')*12);
   }
   if (d.summon && rar >= 5){
     d.minionSpeed = 150 + Math.round(apexHash(id+':spd')*50);
