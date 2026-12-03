@@ -606,8 +606,14 @@ function castSpell(p, def){
         const off = (i-(segs-1)/2)*spacing;
         pts.push({ x: clamp(mx+Math.cos(ang)*off, CV.wall+16, CV.w-CV.wall-16), y: clamp(my+Math.sin(ang)*off, CV.wall+16, CV.h-CV.wall-16) });
       }
-      G.walls.push({ pts, t:0, life:def.wallDur||5, tickT:0, dmg:(def.dmg||0) + stat, type, color:def.color, burn:def.burn, chill:def.chill, dot:def.dot, dotDur:def.dotDur, critChance:def.critChance, critDmgAdd:def.critDmgAdd, block:!!def.block, pull:def.pull||0 });
-      if (Net.mode) netSend({ t:'fx', k:'fx', e:{ type:'wall', pts:pts.map(pt=>({x:Math.round(pt.x), y:Math.round(pt.y)})), dur:def.wallDur||5, color:def.color, block:!!def.block } });
+      // Scale stat: stretches the wall's lifetime, widens each segment's aura
+      // zone and strengthens the aura effect (WALL_AURA in data.js)
+      const sc = 1 + (statOf(p,'scale')||0)/100;
+      const wa = WALL_AURA[(def.elements||[])[0]];
+      const aura = {};
+      if (wa) for (const k in wa) aura[k] = wa[k]*sc;
+      G.walls.push({ pts, t:0, life:(def.wallDur||5)*sc, tickT:0, dmg:(def.dmg||0) + stat, type, color:def.color, burn:def.burn, chill:def.chill, dot:def.dot, dotDur:def.dotDur, critChance:def.critChance, critDmgAdd:def.critDmgAdd, block:!!def.block, pull:def.pull||0, zoneR:72*sc, aura });
+      if (Net.mode) netSend({ t:'fx', k:'fx', e:{ type:'wall', pts:pts.map(pt=>({x:Math.round(pt.x), y:Math.round(pt.y)})), dur:(def.wallDur||5)*sc, color:def.color, block:!!def.block, zoneR:Math.round(72*sc) } });
       break;
     }
     case 'leap': {
@@ -1685,6 +1691,33 @@ function updateMinion(mn, dt){
   }
 }
 
+/* wall auras: an element-linked zone around every segment — earth/water/time
+   chill, fire ignites, death terrifies, void curses, air shoves, life mends
+   the caster. Strengths were scaled by the Scale stat at cast time. */
+function applyWallAura(w){
+  const a = w.aura;
+  if (!a) return;
+  const p = G.player, zr = w.zoneR||70;
+  for (const m of [...G.mobs]){
+    let nd = 1e9, np = null;
+    for (const pt of w.pts){ const d = dist(pt.x,pt.y,m.x,m.y); if (d < nd){ nd = d; np = pt; } }
+    if (!np || nd > zr + m.r) continue;
+    const immune = m.immune||[];
+    if (a.chill && !immune.includes('chill')) m.statuses.chill = Math.max(m.statuses.chill||0, a.chill);
+    if (a.burn && !immune.includes('burn')) addBurn(m, a.burn);
+    if (a.fear && !immune.includes('fear')) m.statuses.fear = Math.max(m.statuses.fear||0, a.fear);
+    if (a.curse && !immune.includes('fear')) m.statuses.curse = Math.max(m.statuses.curse||0, a.curse);
+    if (a.push && nd > 1){
+      m.x = clamp(m.x + (m.x-np.x)/nd*a.push, CV.wall+m.r, CV.w-CV.wall-m.r);
+      m.y = clamp(m.y + (m.y-np.y)/nd*a.push, CV.wall+m.r, CV.h-CV.wall-m.r);
+    }
+  }
+  if (a.mend){
+    for (const pt of w.pts){
+      if (dist(pt.x,pt.y,p.x,p.y) <= zr + p.r){ healPlayer(p, p.stats.hp*a.mend); break; }
+    }
+  }
+}
 /* ------------------- Spell entities: strikes, walls, orbits, mines -------------------
    These run on BOTH sides (each side damages its own view of the mobs and reports
    hits in co-op), but walls only physically block mobs on the host. */
@@ -1707,16 +1740,17 @@ function updateSpellEntities(dt, isHost){
   }
   for (const w of [...G.walls]){
     w.t += dt; w.tickT += dt;
-    if (w.tickT >= .8 && w.dmg > 0){
+    if (w.tickT >= .8){
       w.tickT = 0;
       for (const m of [...G.mobs]){
         for (const pt of w.pts){
           if (dist(pt.x,pt.y,m.x,m.y) <= 24 + m.r){
-            damageMob(m, w.dmg, w.type, { color:w.color, burn:w.burn, chill:w.chill, dot:w.dot, dotDur:w.dotDur, critChance:w.critChance, critDmgAdd:w.critDmgAdd });
+            if (w.dmg > 0) damageMob(m, w.dmg, w.type, { color:w.color, burn:w.burn, chill:w.chill, dot:w.dot, dotDur:w.dotDur, critChance:w.critChance, critDmgAdd:w.critDmgAdd });
             break;
           }
         }
       }
+      applyWallAura(w);
     }
     if (w.pull){ // wall of souls: drags enemies in and holds them
       for (const m of G.mobs){

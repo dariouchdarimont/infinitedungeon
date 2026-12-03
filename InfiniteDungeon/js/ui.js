@@ -2003,6 +2003,16 @@ function render(){
     const a = Math.min(1, (w.life - w.t)/1);
     c.globalAlpha = a;
     for (const pt of w.pts){
+      if (w.zoneR){ // element aura zone: a breathing tinted disc + dashed ring
+        c.globalAlpha = a * (.09 + .04*Math.sin(G.time*3 + pt.x*.07));
+        c.fillStyle = w.color;
+        c.beginPath(); c.arc(pt.x, pt.y, w.zoneR, 0, 7); c.fill();
+        c.globalAlpha = a * .32;
+        c.setLineDash([4,7]); c.strokeStyle = w.color; c.lineWidth = 1;
+        c.beginPath(); c.arc(pt.x, pt.y, w.zoneR*(.95 + .04*Math.sin(G.time*2.4 + pt.y*.05)), 0, 7); c.stroke();
+        c.setLineDash([]);
+        c.globalAlpha = a;
+      }
       if (w.block){
         c.fillStyle = shade(w.color, -0.15);
         c.fillRect(pt.x-10, pt.y-16, 20, 24);
@@ -2184,7 +2194,18 @@ function render(){
       c.globalAlpha = (1-f)*.85;
       c.fillStyle = e.color || '#a08a68';
       c.strokeStyle = 'rgba(0,0,0,.4)'; c.lineWidth = 1;
-      for (const pt of (e.pts||[])){ c.fillRect(pt.x-9, pt.y-13, 18, 26); c.strokeRect(pt.x-9, pt.y-13, 18, 26); }
+      for (const pt of (e.pts||[])){
+        if (e.zoneR){
+          c.globalAlpha = (1-f)*.1;
+          c.beginPath(); c.arc(pt.x, pt.y, e.zoneR, 0, 7); c.fill();
+          c.globalAlpha = (1-f)*.3;
+          c.setLineDash([4,7]); c.strokeStyle = e.color || '#a08a68';
+          c.beginPath(); c.arc(pt.x, pt.y, e.zoneR, 0, 7); c.stroke();
+          c.setLineDash([]);
+          c.globalAlpha = (1-f)*.85;
+        }
+        c.fillRect(pt.x-9, pt.y-13, 18, 26); c.strokeRect(pt.x-9, pt.y-13, 18, 26);
+      }
       c.globalAlpha = 1;
     } else if (e.type==='strikeFlash'){
       c.globalAlpha = 1-f;
