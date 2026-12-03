@@ -1082,7 +1082,7 @@ const SOUL_TRAITS = [
   { id:'greed',        name:'Gilded Soul',        desc:'+60% gold from kills' },
   { id:'scavenger',    name:'Scavenger',          desc:'+40% drop chance' },
   { id:'phoenix',      name:'Phoenix Ember',      desc:'Revive at full HP once per run' },
-  { id:'vampiric',     name:'Crimson Thirst',     desc:'Heal 4 HP on kill' },
+  { id:'vampiric',     name:'Crimson Thirst',     desc:'On kill: heal the dungeon difficulty + 20% Intelligence + 20% Force' },
   { id:'swift',        name:'Fleet Soul',         desc:'+18% movement speed' },
   { id:'iron_hide',    name:'Iron Hide',          desc:'+15% effective armor', not:['magic'] },
   { id:'arcane_mind',  name:'Arcane Mind',        desc:'+50% mana regeneration', only:['magic'] },

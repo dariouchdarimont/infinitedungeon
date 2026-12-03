@@ -410,7 +410,7 @@ function killMob(mob){
     if (hasPow(p,'greed')) gold = Math.round(gold*1.6);
     G.gold += gold;
     addText(mob.x, mob.y-26, '+'+gold+'g', '#c9a227', 12);
-    if (hasPow(p,'vampiric')) healPlayer(p, 4);
+    if (hasPow(p,'vampiric')) healPlayer(p, Math.round((G.diffScore||0) + statOf(p,'intelligence')*.2 + statOf(p,'force')*.2)); // Crimson Thirst: dungeon difficulty + 20% Intelligence + 20% Force
   }
   // drops — one roll per player, each a bit leaner than a solo roll; each drop belongs to one player
   const lk = statOf(p,'luck')||0;
