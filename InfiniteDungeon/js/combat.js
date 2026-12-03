@@ -587,12 +587,21 @@ function castSpell(p, def){
       // delayed AOE at the cursor (or spread around it when count > 1)
       const n = def.count||1;
       for (let i=0;i<n;i++){
-        const ox = n>1 ? R.f(-70,70) : 0, oy = n>1 ? R.f(-70,70) : 0;
+        let ox = 0, oy = 0, dl = def.delay||.5;
+        if (n>1){
+          if (def.spread){
+            // wide-area volley: golden-angle disc so the blasts spread evenly
+            // over a huge circle instead of piling up on the cursor
+            const dr = def.spread*Math.sqrt((i+.5)/n), da = i*2.39996;
+            ox = Math.cos(da)*dr; oy = Math.sin(da)*dr;
+          } else { ox = R.f(-70,70); oy = R.f(-70,70); }
+          dl += (def.stagger||0)*i; // successive blasts land one after another
+        }
         const sx = clamp(G.mouse.worldX+ox, CV.wall+20, CV.w-CV.wall-20);
         const sy = clamp(G.mouse.worldY+oy, CV.wall+20, CV.h-CV.wall-20);
-        G.strikes.push({ x:sx, y:sy, radius:def.radius, delay:def.delay||.5, t:0,
+        G.strikes.push({ x:sx, y:sy, radius:def.radius, delay:dl, t:0,
           dmg:def.dmg + stat, type, color:def.color, burn:def.burn, chill:def.chill, stun:def.stun, fear:def.fear, curse:def.curse, dot:def.dot, dotDur:def.dotDur, leech:def.leech, critBonus:def.critBonus, critDmgAdd:def.critDmgAdd, critChance:def.critChance, selfHeal:def.selfHeal, shake:def.shake, done:false });
-        if (Net.mode) netSend({ t:'fx', k:'fx', e:{ type:'strike', x:Math.round(sx), y:Math.round(sy), radius:def.radius, delay:def.delay||.5, dur:(def.delay||.5)+.25, color:def.color } });
+        if (Net.mode) netSend({ t:'fx', k:'fx', e:{ type:'strike', x:Math.round(sx), y:Math.round(sy), radius:def.radius, delay:dl, dur:dl+.25, color:def.color } });
       }
       break;
     }
