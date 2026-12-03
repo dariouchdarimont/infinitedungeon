@@ -20,6 +20,16 @@ const Net = {
   shopStock: null,       // guest: mirror of the host's bazaar shelf
   shopReqKey: null,      // guest: room we last asked for bazaar stock in
   lastSent: 0, lastPos: 0,
+  // guest watchdog: the state stream itself is the host's heartbeat. If it
+  // stalls we freeze the guest's world with a warning instead of letting it
+  // silently desync, and we only give up after a long grace - a broker blip
+  // or a throttled host tab (mqtt keepalive timers stop ticking in background
+  // tabs) must NOT destroy the run, and a hostleft will is usually followed
+  // by the host's automatic reconnect a few seconds later.
+  lastStateAt: 0,        // guest: when the last host state snapshot arrived
+  hostStaleT: 0,         // guest: when the stream was first noticed as stalled
+  hostLeftT: 0,          // guest: when the host's last-will message arrived
+  guestStale: false,     // guest: true while the local sim is frozen waiting for the host
 };
 
 // Public brokers, tried in order; anonymous MQTT over TLS WebSocket.
@@ -41,7 +51,7 @@ function netConnect(clientId, willTopic, willMsg, onConnected){
     try {
       client = mqtt.connect(url, {
         clientId: clientId + '-' + netRandId(''),
-        keepalive: 30,
+        keepalive: 60,
         reconnectPeriod: 3000,
         connectTimeout: 8000,
         clean: true,
@@ -290,7 +300,13 @@ function netJoin(code, onStatus){
       if (topic === base+'/hostleft'){
         clearTimeout(timeout);
         onStatus('Disconnected from host.');
-        if (G.state==='playing') backToHub();
+        // the will also fires on every ungraceful broker hiccup - the host's
+        // client auto-reconnects within 3s, so hold the run open for a grace
+        // window instead of instantly tearing it down
+        if (G.state==='playing'){
+          if (!Net.hostLeftT) banner('Connection to the host lost \u2014 holding on\u2026', 4000);
+          Net.hostLeftT = performance.now();
+        } else backToHub();
         return;
       }
       if (topic === base+'/guest/'+Net.myId){
@@ -308,6 +324,8 @@ function netGuestData(d){
   if (!d || typeof d !== 'object') return;
   if (d.t==='ack') return;
   if (d.t==='state'){
+    Net.lastStateAt = performance.now();
+    if (Net.hostStaleT || Net.hostLeftT){ Net.hostStaleT = 0; Net.hostLeftT = 0; banner('The host is back!', 2500); }
     Net.hostState = d; G.viewFeats = d.feats;
     const prevP = Net.remotePlayer;
     Net.remotePlayer = (d.players && d.players[0]) || null;
@@ -659,6 +677,27 @@ function updateCombatGuest(dt){
     Net.lastPos = now;
     netSend({ t:'pos', x:Math.round(p.x), y:Math.round(p.y), aim:Math.round(p.aim*100)/100, walk:Math.round((p.walk||0)*10)/10 });
   }
+}
+
+/* guest heartbeat: freezes the local sim when the host's state stream stalls,
+   resumes automatically when it flows again, and only ends the run when the
+   stall (or the host's last will) outlasts the grace window */
+function netGuestWatchdog(){
+  const now = performance.now();
+  if (Net.hostLeftT && now - Net.hostLeftT > 15000){
+    backToHub(); toast('The host has left the dungeon.', 'bad');
+    return;
+  }
+  if (!Net.lastStateAt) return;
+  if (!Net.hostStaleT && now - Net.lastStateAt > 3000){
+    Net.hostStaleT = now;
+    banner('The host is not responding \u2014 waiting\u2026', 4000);
+  }
+  if (Net.hostStaleT && now - Net.lastStateAt > 30000){
+    backToHub(); toast('Lost the host \u2014 the run ends here.', 'bad');
+    return;
+  }
+  Net.guestStale = !!(Net.hostStaleT || Net.hostLeftT);
 }
 
 function guestCheckTransitions(){

@@ -503,6 +503,7 @@ function enterFloor(n){
 
 function backToHub(){
   G.state = 'hub';
+  Net.lastStateAt = 0; Net.hostStaleT = 0; Net.hostLeftT = 0; Net.guestStale = false;
   if (G.player && G.player.alive){
     SAVE.gold += G.gold;
     SAVE.crateItems = SAVE.crateItems||[];
@@ -635,26 +636,39 @@ let lastTs = 0;
 function loop(ts){
   const dt = Math.min(0.05, (ts-lastTs)/1000 || 0);
   lastTs = ts;
+  // the three subsystems below are deliberately isolated: an exception in one
+  // must never take down the others. Most critically, the host's state stream
+  // (netHostTick) has to keep publishing even when combat throws, the game is
+  // paused on a modal, or rendering fails — the moment it stops, every guest
+  // sees a frozen boss and the run looks dead.
   try {
     if (G.state==='playing' && G.player){
       G.time += dt;
       healStuckModals();
       if ((G.keys[' '] || G.mouse.down)) tryBasicAttack(G.player);
       if (Net.mode==='guest'){
-        updateCombatGuest(dt);
-        guestCheckTransitions();
+        netGuestWatchdog();
+        if (!Net.guestStale){
+          updateCombatGuest(dt);
+          guestCheckTransitions();
+        }
       } else {
         updateCombat(dt);
         checkTransitions();
-        if (Net.mode==='host') netHostTick();
       }
-      updateHUD();
-      render();
     }
   } catch(e){
     // never let one bad frame kill the rAF loop — an uncaught throw here used
     // to freeze the whole game permanently
     console.error('loop error:', e);
   }
+  try {
+    if (G.state==='playing' && G.player){ updateHUD(); render(); }
+  } catch(e){ console.error('render error:', e); }
+  try {
+    // heartbeat for the guests: runs while paused (boon choices, level-ups,
+    // end screens) too — a paused host must not look like a dead host
+    if (Net.mode==='host' && G.player && G.room) netHostTick();
+  } catch(e){ console.error('netHostTick error:', e); }
   requestAnimationFrame(loop);
 }
