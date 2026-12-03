@@ -2259,6 +2259,51 @@ function render(){
       c.beginPath(); c.arc(e.x, e.y, rr, 0, 7); c.fill();
       c.shadowBlur = 0;
       c.restore();
+    } else if (e.type==='omega'){
+      // Omega Point: a golden omega blooms out of the caster, vibrates, then bursts
+      const grow = clamp(e.t/.65, 0, 1);
+      const vibe = clamp((e.t-.65)/Math.max(.01,(e.dur-.65)), 0, 1);
+      const ease = grow*grow*(3-2*grow);
+      const R2 = e.radius*(.08 + .92*ease);
+      const jit = vibe*vibe*12;
+      const jx = R.f(-jit,jit), jy = R.f(-jit,jit);
+      if (grow < 1){ // halo ring racing ahead of the symbol while it blooms
+        c.globalAlpha = .35*(1-grow*.5);
+        c.strokeStyle = e.color; c.lineWidth = 2;
+        c.beginPath(); c.arc(e.x, e.y, R2*1.12, 0, 7); c.stroke();
+        c.globalAlpha = 1;
+      }
+      c.save();
+      c.translate(e.x+jx, e.y+jy);
+      c.globalAlpha = .8 + .2*Math.sin(G.time*(20+40*vibe));
+      c.shadowColor = e.color; c.shadowBlur = 18 + 34*vibe;
+      c.strokeStyle = e.color;
+      c.lineWidth = Math.max(3, R2*.03)*(1+vibe*.6);
+      c.lineCap = 'round';
+      const r0 = R2*.6, gapA = .5;
+      const aL = Math.PI/2 + gapA, aR = Math.PI/2 - gapA;
+      const Lx = Math.cos(aL)*r0, Ly = Math.sin(aL)*r0;
+      const Rx = Math.cos(aR)*r0, Ry = Math.sin(aR)*r0;
+      c.beginPath();
+      c.moveTo(Lx - r0*.3, Ly + r0*.14);   // left foot serif
+      c.lineTo(Lx, Ly);
+      c.arc(0, 0, r0, aL, aR + Math.PI*2); // the omega body, open at the bottom
+      c.lineTo(Rx + r0*.3, Ry + r0*.14);   // right foot serif
+      c.stroke();
+      c.globalAlpha = .45;                  // inner echo of the symbol
+      c.lineWidth = Math.max(1.5, R2*.012);
+      c.beginPath();
+      c.moveTo(Math.cos(aL)*r0*.72, Math.sin(aL)*r0*.72);
+      c.arc(0, 0, r0*.72, aL, aR + Math.PI*2);
+      c.stroke();
+      c.globalAlpha = 1;
+      c.fillStyle = '#fff8d8';              // white-hot heart
+      c.beginPath(); c.arc(0, 0, Math.max(2, R2*.045)*(1+vibe), 0, 7); c.fill();
+      c.restore();
+      if (G.state==='playing' && vibe > 0 && G.particles.length < 200 && R.chance(.6)){ // crackle while it strains
+        const a = R.f(0, 7);
+        G.particles.push({ x:e.x+jx+Math.cos(a)*R2*.65, y:e.y+jy+Math.sin(a)*R2*.65, vx:R.f(-50,50), vy:R.f(-50,50), t:0, dur:R.f(.2,.45), color:R.pick([e.color,'#fff3c0']), size:R.f(1.5,3), glow:true, drag:.92, soft:true });
+      }
     } else if (e.type==='nova'){
       c.strokeStyle = e.color; c.lineWidth = 8*(1-f)+2; c.globalAlpha = 1-f;
       c.beginPath(); c.arc(e.x,e.y,e.radius*f,0,7); c.stroke(); c.globalAlpha = 1;

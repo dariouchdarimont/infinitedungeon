@@ -714,6 +714,13 @@ function castSpell(p, def){
       break;
     }
     case 'nova': {
+      if (def.omega){ // Omega Point: freeze the whole map while the symbol blooms, then detonate
+        G.effects.push({ type:'omega', x:p.x, y:p.y, t:0, dur:1.5, radius:def.radius, color:def.color, dmg:def.dmg + stat, dtype:type, trueDmg:def.trueDmg, curse:def.curse, fear:def.fear, stun:def.stun, critChance:def.critChance, critDmgAdd:def.critDmgAdd });
+        for (const m of G.mobs) m.statuses.stun = Math.max(m.statuses.stun||0, 1.7); // everything on the map is frozen while it blooms
+        spawnParticles(p.x, p.y, def.color, 12);
+        if (Net.mode) netSend({ t:'fx', k:'fx', e:{ type:'omega', x:Math.round(p.x), y:Math.round(p.y), dur:1.5, radius:def.radius, color:def.color, mir:1 } });
+        break;
+      }
       G.effects.push({ type:'nova', x:p.x, y:p.y, radius:def.radius, t:0, dur:.4, color:def.color });
       if (Net.mode) netSend({ t:'fx', k:'fx', e:{ type:'nova', x:Math.round(p.x), y:Math.round(p.y), radius:def.radius, dur:.4, color:def.color } });
       if (def.novaStun) {} // warcry handled in buff
@@ -1193,7 +1200,7 @@ function updateCombat(dt){
     if (!(m.hp > 0)) killMob(m); // also catches NaN hp, which would otherwise never die
   }
   // effects & texts & particles
-  for (const e of [...G.effects]){ e.t += dt; if (e.type==='comet' && !e.mir && e.t>=e.dur) cometImpact(e); if (e.t>=e.dur || e.t>10) G.effects.splice(G.effects.indexOf(e),1); }
+  for (const e of [...G.effects]){ e.t += dt; if (e.type==='comet' && !e.mir && e.t>=e.dur) cometImpact(e); if (e.type==='omega' && !e.mir && e.t>=e.dur) omegaDetonate(e); if (e.t>=e.dur || e.t>10) G.effects.splice(G.effects.indexOf(e),1); }
   for (const t of [...G.texts]){ t.t += dt; t.y -= 24*dt; if (t.t>0.9) G.texts.splice(G.texts.indexOf(t),1); }
   G.particles = G.particles.filter(pa=>{
     pa.t += dt;
@@ -1790,6 +1797,17 @@ function cometImpact(e){
   G.shake = Math.min(12, G.shake + 4);
   spawnParticles(e.x, e.y, e.color, 26);
   if (Net.mode) netSend({ t:'fx', k:'fx', e:{ type:'firering', x:Math.round(e.x), y:Math.round(e.y), dur:.65, maxR:e.maxR||380, zx:e.zx, zy:e.zy, zr:e.zr, color:e.color, mir:1 } });
+}
+function omegaDetonate(e){
+  G.effects.push({ type:'nova', x:e.x, y:e.y, radius:e.radius, t:0, dur:.6, color:e.color });
+  G.effects.push({ type:'strikeFlash', x:e.x, y:e.y, radius:130, t:0, dur:.3, color:e.color });
+  G.shake = Math.min(12, G.shake + 8);
+  spawnParticles(e.x, e.y, e.color, 30);
+  for (const m of [...G.mobs]){
+    if (dist(e.x,e.y,m.x,m.y) <= e.radius + m.r)
+      damageMob(m, e.dmg, e.dtype||'magic', { color:e.color, trueDmg:e.trueDmg, curse:e.curse, fear:e.fear, stun:e.stun, critChance:e.critChance, critDmgAdd:e.critDmgAdd });
+  }
+  if (Net.mode) netSend({ t:'fx', k:'fx', e:{ type:'nova', x:Math.round(e.x), y:Math.round(e.y), radius:e.radius, dur:.6, color:e.color, mir:1 } });
 }
 function updateSpellEntities(dt, isHost){
   const p = G.player;
